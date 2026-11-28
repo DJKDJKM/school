@@ -1,18 +1,17 @@
 # Questlings 🥚
 
-A 3D learning game: explore 10 islands, answer math questions that adapt to each student, and hatch pets that help on your adventures.
+A giant 3D learning world: one island per grade, maths that adapts to each student, pets that help you, and other explorers walking around with you.
 
-- **10 islands, 10 topics**, joined to a central plaza by bridges:
-  Place Value & Rounding · Add & Subtract · Multiply & Divide · Time & Measurement · Fractions · Geometry · Decimals & Percents · Word Problems · Ratios & Rates · Equations.
-  Each island has 12 challenges ending in a boss; beating it opens the next island.
-- **On every island:** a landmark, a guide with a topic tip and Khan Academy link, and 5 hidden treasure chests (answer a question to open).
-- **36 pets** to hatch, level up and evolve.
-- **Level check:** 1–2 questions per topic places each student at the right level (and opens islands they're already good at).
-- **Adaptive:** questions get harder as you improve; missed ones come back for review; every mistake shows a worked explanation.
-- **🤷 I don't know:** shows how to solve it without guessing, and costs less than a wrong answer.
-- Links to the matching **Khan Academy** lessons for each topic.
+- **8 grade islands (Grades 1–8)** around a central plaza, each split into **4 topic zones** that match that grade
+  (e.g. Grade 4: time & conversions, rounding big numbers, what fractions mean, equal-groups word problems). 13 challenges per island, ending in a boss.
+- **Pick your grade** at the start: your grade's island and every grade below it open right away; beating a boss opens the next grade up.
+- **A guide at the start of every island** gives a full lesson: an overview of the island, then for each zone the key words, a step-by-step method, live worked examples, common mistakes, and a practice question.
+- **Multiplayer:** everyone shares one big world. You see other explorers, their outfits and pets, and can send emotes.
+- **36 pets** to hatch, level up and evolve, plus a **Wardrobe** with items you buy or earn by learning.
+- **Adaptive:** questions get harder as you improve; missed ones come back for review; every mistake shows a worked explanation. **🤷 I don't know** shows how to solve it without guessing.
+- Optional **student logins**, **cloud saves** and a **teacher dashboard** (below).
 
-Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open island (M makes the map bigger).
+Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open island (M makes the map bigger). Keys 1–8 or the 😀 button send emotes.
 
 ## Student logins (names + passcodes)
 
@@ -39,9 +38,30 @@ Each student gets a passcode like `maple-otter-42`. Open **`codes-PRIVATE.html`*
 ## Put it online (GitHub Pages)
 
 1. The repository is https://github.com/DJKDJKM/school (public).
-2. Upload `index.html`, `teacher.html`, `accounts.js`, `google-sheet-sync.gs`, `make-codes.py`, `.gitignore`, `README.md`.
+2. Everything in this folder goes in the repo except the private files listed in `.gitignore`.
 3. **Settings → Pages → Branch: main → Save.** After a minute it's live at `https://djkdjkm.github.io/school/`.
 4. When students are added or removed, upload the new `accounts.js` again.
+
+## Multiplayer server (Render, free)
+
+The game works on its own; the server only lets players see each other.
+
+1. On https://render.com click **New + → Blueprint**, pick the `DJKDJKM/school` repository, and click **Apply**. (`render.yaml` sets everything up: it runs `server/server.js`.)
+2. When it says **Live**, copy its address, e.g. `https://questlings-server.onrender.com`.
+3. Put it in `config.js` with **wss://** in front instead of https:// and push:
+   ```js
+   window.QUEST_SERVER = 'wss://questlings-server.onrender.com';
+   ```
+4. Open the game: the top bar shows 🌍 and how many explorers are online.
+
+**Safety (it's a public world with kids in it):**
+- **No chat.** Players can only send 8 emotes (👋🎉❤️😂👍🤔⭐🔥), at most one every 1.2 s.
+- **No real names.** The server gives every player a random nickname like "Brave Otter". Logins and real names never leave the player's computer.
+- The server only accepts positions, outfit items from the wardrobe list, real pet names, and emote numbers. Anything else is thrown away. Floods get disconnected.
+- Only the game's own website can connect (`ALLOWED_ORIGINS`), up to `MAX_PLAYERS` (400) at once. Nothing is stored.
+- On Render's free plan the server sleeps after 15 minutes without players; the first player to arrive waits ~30–60 seconds while it wakes up (the game keeps working meanwhile).
+
+To test locally: `cd server && npm install && node server.js`, then open the game with `?server=ws://localhost:8080` at the end of its address.
 
 ## Teacher view + saves that follow students (optional, ~10 minutes, free)
 
@@ -57,7 +77,7 @@ This uses a Google Sheet that the **teacher owns**. Each student's game sends it
    ```
 5. The teacher opens `https://djkdjkm.github.io/school/teacher.html`, pastes the same URL, and types the teacher key.
 
-The teacher page shows every student's last play time, minutes practised, questions answered, % right, **level in each topic** (colour-coded), lands and bosses, and **who needs help with what**. It refreshes every minute and can download a CSV. The Sheet's **Progress** tab has the same data.
+The teacher page shows every student's grade, last play time, minutes practised, questions answered, % right, **level in each topic** (colour-coded), lands and bosses, and **who needs help with what**. It refreshes every minute and can download a CSV. The Sheet's **Progress** tab has the same data.
 
 - Students see **☁️ ✓** at the top when their progress is saved to the class.
 - If you give a student a **new passcode**, delete their row in the Sheet's **Saves** tab, or their cloud save stays locked to the old passcode.

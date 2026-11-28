@@ -1,0 +1,14 @@
+# Render blueprint: New + → Blueprint → pick this repo, and Render sets up the multiplayer server.
+services:
+  - type: web
+    name: questlings-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://djkdjkm.github.io,http://localhost,http://127.0.0.1
+      - key: MAX_PLAYERS
+        value: "400"

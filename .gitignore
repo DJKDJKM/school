@@ -2,3 +2,6 @@
 codes-PRIVATE.csv
 codes-PRIVATE.html
 class.txt
+
+# Server dependencies
+server/node_modules/

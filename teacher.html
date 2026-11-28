@@ -113,7 +113,7 @@ function draw(){
     const hp=DATA.filter(s=>(s.help||[]).some(h=>h.startsWith(n.split(' ')[0]))).length;
     return`<div class="topic"><b>${ic} ${n}</b><div class="bar"><i style="width:${avg*20}%"></i></div>
       <span class="dim">Avg level ${avg?avg.toFixed(1):'–'} · ${aa==null?'no answers yet':aa+'% right'}${hp?` · <b style="color:var(--bad)">${hp} need help</b>`:''}</span></div>`}).join('');
-  const cols=[['name','Student'],['updated','Last played'],['playSec','Minutes'],['answered','Answered'],['accAll','% right'],
+  const cols=[['name','Student'],['grade','Grade'],['updated','Last played'],['playSec','Minutes'],['answered','Answered'],['accAll','% right'],
     ...TOPICS.map(([k,n,ic])=>['lv_'+k,ic+' '+n.split(' ')[0]]),['unlocked','Lands'],['bosses','Bosses'],['pets','Pets'],['helpN','Needs help with']];
   $('#head').innerHTML=cols.map(([k,n])=>`<th data-k="${k}">${n}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('');
   document.querySelectorAll('#head th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortDir=sortKey===k?-sortDir:(k==='name'?1:-1);sortKey=k;draw()});
@@ -122,15 +122,15 @@ function draw(){
   const rows=DATA.filter(s=>(!q||String(s.name).toLowerCase().includes(q))&&(!only||(s.help||[]).length))
     .sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return(typeof x==='string'?x.localeCompare(y):x-y)*sortDir});
   $('#rows').innerHTML=rows.map(s=>`<tr><td><b>${esc(s.name)}</b>${s.placed?'':' <span class="tag off" title="Has not taken the level check">no level check</span>'}</td>
-    <td>${ago(s.updated)}</td><td>${Math.round((s.playSec||0)/60)}</td><td>${s.answered||0}</td><td>${s.answered?pct(s.right,s.answered)+'%':'–'}</td>
+    <td>${s.grade||'–'}</td><td>${ago(s.updated)}</td><td>${Math.round((s.playSec||0)/60)}</td><td>${s.answered||0}</td><td>${s.answered?pct(s.right,s.answered)+'%':'–'}</td>
     ${TOPICS.map(([k])=>{const L=s.levels?.[k]||1,a=s.acc?.[k];return`<td class="lv l${L}" title="${a==null?'Not tried yet':a+'% right'}">${L}</td>`}).join('')}
-    <td>${s.unlocked||1}/10</td><td>${s.bosses||0}</td><td>${s.pets||0}</td><td class="help">${esc((s.help||[]).join(', '))}</td></tr>`).join('')
-    ||'<tr><td colspan="19" class="dim">No students yet. Progress shows up here after students log in and answer a few questions.</td></tr>';
+    <td>${s.unlocked||1}/8</td><td>${s.bosses||0}</td><td>${s.pets||0}</td><td class="help">${esc((s.help||[]).join(', '))}</td></tr>`).join('')
+    ||'<tr><td colspan="20" class="dim">No students yet. Progress shows up here after students log in and answer a few questions.</td></tr>';
 }
 function csv(){
-  const head=['Student','Last played','Minutes','Answered','% right',...TOPICS.map(t=>t[1]+' level'),...TOPICS.map(t=>t[1]+' % right'),'Lands open','Bosses','Pets','Needs help with'];
+  const head=['Student','Grade','Last played','Minutes','Answered','% right',...TOPICS.map(t=>t[1]+' level'),...TOPICS.map(t=>t[1]+' % right'),'Lands open','Bosses','Pets','Needs help with'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const lines=[head.map(q).join(',')].concat(DATA.map(s=>[s.name,s.updated?new Date(s.updated).toLocaleString():'',Math.round((s.playSec||0)/60),s.answered||0,
+  const lines=[head.map(q).join(',')].concat(DATA.map(s=>[s.name,s.grade||'',s.updated?new Date(s.updated).toLocaleString():'',Math.round((s.playSec||0)/60),s.answered||0,
     s.answered?pct(s.right,s.answered):'',...TOPICS.map(t=>s.levels?.[t[0]]??''),...TOPICS.map(t=>s.acc?.[t[0]]??''),s.unlocked||1,s.bosses||0,s.pets||0,(s.help||[]).join('; ')].map(q).join(',')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();

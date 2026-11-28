@@ -5,7 +5,7 @@
  */
 const TEACHER_KEY = 'CHANGE-ME'; // ← pick a secret word. You type it into teacher.html to see the class.
 
-const PROGRESS_COLS = ['Name', 'Last played', 'Minutes played', 'Questions answered', '% right',
+const PROGRESS_COLS = ['Name', 'Grade', 'Last played', 'Minutes played', 'Questions answered', '% right',
   'Place Value', 'Add & Subtract', 'Multiply & Divide', 'Time & Measurement', 'Fractions',
   'Geometry', 'Decimals & %', 'Word Problems', 'Ratios & Rates', 'Equations',
   'Lands open', 'Bosses beaten', 'Pets', 'Needs help with'];
@@ -59,7 +59,7 @@ function doPost(e) {
     const pr = sheet_('Progress', PROGRESS_COLS.concat(['id']));
     const L = s.levels || {};
     const num = v => (typeof v === 'number' && isFinite(v) ? v : '');
-    const row = [name, new Date(), Math.round(num(s.playSec) / 60 || 0), num(s.answered),
+    const row = [name, num(s.grade), new Date(), Math.round(num(s.playSec) / 60 || 0), num(s.answered),
       s.answered ? Math.round(100 * s.right / s.answered) : '',
       num(L.place), num(L.addsub), num(L.muldiv), num(L.measure), num(L.frac),
       num(L.geo), num(L.dec), num(L.word), num(L.ratio), num(L.alg),

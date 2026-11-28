@@ -1,0 +1,16 @@
+{
+  "name": "questlings-server",
+  "version": "1.0.0",
+  "description": "Multiplayer server for Questlings (positions, outfits and emotes only; no chat, no real names).",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

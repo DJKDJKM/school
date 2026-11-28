@@ -37,6 +37,11 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .panelhead h2{margin:0}
 #mini{position:fixed;right:12px;top:72px;z-index:4;width:180px;height:180px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #2b235033;cursor:pointer;transition:width .2s,height .2s}
 #mini.big{width:min(420px,80vw);height:min(420px,80vw)}
+#emotes{position:fixed;left:12px;bottom:14px;z-index:4;display:flex;align-items:center;gap:6px}
+#emoteBtn{width:52px;height:52px;border-radius:50%;border:0;background:#ffffffe6;font-size:26px;box-shadow:0 6px 20px #2b235033}
+#emoteRow{display:none;gap:4px;background:#ffffffe6;border-radius:16px;padding:6px;box-shadow:0 6px 20px #2b235033}
+#emotes.open #emoteRow{display:flex}
+#emoteRow button{border:0;background:var(--bg);border-radius:10px;font-size:22px;width:40px;height:40px}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;transition:opacity .3s}
 #fade.on{opacity:1}
 .story{font-size:20px;line-height:1.45;text-align:center;margin:10px 0 16px}
@@ -76,6 +81,21 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .witem small{color:var(--dim);font-size:12px}
 .witem.on{border-color:var(--pri);background:#efe9ff}
 .witem.locked{opacity:.55}
+.sheet.wide{width:min(760px,100%)}
+.lesson{line-height:1.5}
+.lesson h4{margin:16px 0 6px}
+.lesson ol,.lesson ul{padding-left:22px;margin:4px 0}
+.lesson li{margin:3px 0}
+.kw{border-collapse:collapse;width:100%}
+.kw td{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.ex{font-size:20px;font-weight:700;margin-left:6px}
+.exm{margin:6px 0}
+.zl li{margin:4px 0}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.gbtn{border:3px solid transparent;border-radius:14px;padding:12px 6px;color:#fff;text-shadow:0 1px 2px #0006;display:flex;flex-direction:column;align-items:center;gap:2px}
+.gbtn b{font-size:18px}.gbtn small{font-size:12px}
+.gbtn.on,.gbtn:hover{border-color:var(--ink)}
+#hud .btn{font-size:13px}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .team{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .slot{width:86px;height:86px;border-radius:18px;border:3px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--bg)}
@@ -121,7 +141,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .toast{background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;animation:pop .3s;box-shadow:0 6px 20px #0003}
 .conf{position:fixed;top:-20px;z-index:40;pointer-events:none;font-size:22px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-@media (max-width:640px){.wprev{width:100%}#mini{width:110px;height:110px;top:118px}#help{display:none}#dock button{min-width:54px;padding:6px 8px;font-size:12px}.logo{font-size:18px}#hud{top:118px}}
+@media (max-width:640px){#emotes{bottom:96px}#emoteRow{flex-wrap:wrap;width:184px}.grades{grid-template-columns:repeat(2,1fr)}.wprev{width:100%}#mini{width:110px;height:110px;top:118px}#help{display:none}#dock button{min-width:54px;padding:6px 8px;font-size:12px}.logo{font-size:18px}#hud{top:118px}}
 </style>
 </head>
 <body>
@@ -131,6 +151,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
   <div class="chip" title="Gems">💎 <span id="gems">0</span></div>
   <div class="chip" title="Answer streak">🔥 <span id="streak">0</span></div>
   <div class="chip" id="cloud" style="display:none">☁️</div>
+  <div class="chip" id="online" style="display:none">🌍</div>
   <div id="eggs" title="Your incubators: right answers warm your eggs"></div>
 </header>
 <div id="loading">Building the island…</div>
@@ -145,11 +166,13 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
   <button data-p="shop"><span>🛒</span>Shop</button>
   <button id="placeBtn"><span>🧭</span>Level check</button>
 </div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk into a glowing spot to start a challenge. Click the map to travel, <b>M</b> for a bigger map.</div>
+<div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk into a glowing spot to start a challenge. Click the map to travel, <b>M</b> for a bigger map. <b>1–8</b> = emotes.</div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="config.js"></script>
 <script src="accounts.js"></script>
 <script>
 "use strict";
@@ -169,46 +192,191 @@ function mc(ans,ds,filler){
   return shuffle([...out]);
 }
 
-// ================= content =================
-// Islands in unlock order (easiest topic first). Each island = one topic.
+// ================= content: one island per grade, each split into 4 topic zones =================
+// zone: [skill, lowest level, highest level, zone name]. Questions in a zone adapt between those levels.
 const WORLDS=[
-  {name:'Sunny Shore',icon:'🏖️',skill:'place',c1:'#ffe9a8',c2:'#f2b33d',ground:'#f1d58a',deco:'palm',landmark:'lighthouse',guide:'🏄',boss:['🦀','Captain Pinch'],ka:'place value and rounding',
-    tip:'Every place is worth 10 times the place to its right. In 4,352 the 3 means 3 hundreds = 300. To round, look at the digit just to the right of the place you want: 5 or more rounds up, 4 or less rounds down.'},
-  {name:'Mossy Meadow',icon:'🌿',skill:'addsub',c1:'#9be7a5',c2:'#3fae5a',ground:'#79cc7f',deco:'tree',landmark:'windmill',guide:'🧝',boss:['🐸','Grumbletoad'],ka:'addition and subtraction',
-    tip:'Add the tens first, then the ones. For subtraction you can count up from the smaller number: 52 − 38 → 38 + 2 = 40, then + 12 = 52, so the answer is 2 + 12 = 14.'},
-  {name:'Crystal Caves',icon:'💎',skill:'muldiv',c1:'#b9aefc',c2:'#5a47c9',ground:'#9488dc',deco:'crystal',landmark:'geode',guide:'🧙',boss:['🗿','Quartz Golem'],ka:'multiplication and division',
-    tip:'Multiplying is repeated adding: 4 × 6 = 6 + 6 + 6 + 6. Dividing asks "how many in each group?" 24 ÷ 6 = 4 because 4 × 6 = 24. Use the facts you know: 7 × 8 = 7 × 4 doubled.'},
-  {name:'Clockwork Canyon',icon:'⏰',skill:'measure',c1:'#ffd2a8',c2:'#c46a2b',ground:'#e3a574',deco:'cactus',landmark:'clocktower',guide:'🤠',boss:['🤖','Tick-Tock Titan'],ka:'time and measurement',
-    tip:'60 seconds = 1 minute, 60 minutes = 1 hour. 10 mm = 1 cm, 100 cm = 1 m, 1000 m = 1 km, 1000 g = 1 kg. For elapsed time, jump to the next whole hour first, then count the rest.'},
-  {name:'Cloudtop Isles',icon:'☁️',skill:'frac',c1:'#bfe6ff',c2:'#4895e0',ground:'#8fd0f7',deco:'cloud',landmark:'rainbow',guide:'🧚',boss:['🦅','Thunderhawk'],ka:'fractions',
-    tip:'The bottom number says how many equal parts there are; the top says how many you have. To add fractions, make the bottoms match first. To multiply, go tops × tops and bottoms × bottoms.'},
-  {name:'Prism Peaks',icon:'🔺',skill:'geo',c1:'#e6d8ff',c2:'#8a63d2',ground:'#c3b0ef',deco:'shapes',landmark:'pyramid',guide:'🧞',boss:['🦁','Prism Sphinx'],ka:'area and perimeter',
-    tip:'Perimeter is the distance all the way around: add every side. Area is the space inside: length × width for a rectangle, base × height ÷ 2 for a triangle. The angles in a triangle always add up to 180°.'},
-  {name:'Ember Peaks',icon:'🌋',skill:'dec',c1:'#ffc6a3',c2:'#df5633',ground:'#e8936a',deco:'lava',landmark:'volcano',guide:'👷',boss:['👹','Cinder King'],ka:'decimals and percents',
-    tip:'Line up the decimal points before adding. Compare decimals digit by digit from the left. 10% means divide by 10, 50% means half, 25% means a quarter.'},
-  {name:'Storybook Forest',icon:'📚',skill:'word',c1:'#cdeccb',c2:'#2f7d4f',ground:'#55a86d',deco:'forest',landmark:'book',guide:'🧓',boss:['🐺','Puzzlewolf'],ka:'word problems',
-    tip:'Read it twice. Find the actual question, then the numbers you need. Clue words: "more / in all" → add, "left / fewer" → subtract, "each / groups of" → multiply, "share equally" → divide. Check that your answer makes sense!'},
-  {name:'Frostbite Fjord',icon:'❄️',skill:'ratio',c1:'#e3f6ff',c2:'#5aa7d6',ground:'#e4f1fa',deco:'snow',landmark:'igloo',guide:'⛄',boss:['🦣','Mammoth Max'],ka:'ratios and rates',
-    tip:'A ratio compares amounts: 2 : 3 means "for every 2 of these, there are 3 of those". Multiply both sides by the same number to scale it. A rate is "per one": divide to find the amount for 1.'},
-  {name:'Starlit Deep',icon:'🌊',skill:'alg',c1:'#a9c6ff',c2:'#233a8a',ground:'#6f8ee0',deco:'coral',landmark:'castle',guide:'🧜',boss:['🦑','Kraken Queen'],ka:'solving equations',
-    tip:'Keep the equation balanced: whatever you do to one side, do to the other. Undo + with −, and × with ÷. Work backwards, undoing the last thing that happened to x first.'},
+  {grade:1,name:'Sunny Shore',icon:'🏖️',c1:'#ffe9a8',c2:'#f2b33d',ground:'#f1d58a',deco:'palm',landmark:'lighthouse',boss:['🦀','Captain Pinch'],
+    zones:[['addsub',1,1,'Adding & taking away within 10'],['addsub',2,2,'Adding & subtracting within 20'],['geo',1,1,'Shapes & their sides'],['word',1,1,'Story problems: putting together']]},
+  {grade:2,name:'Mossy Meadow',icon:'🌿',c1:'#9be7a5',c2:'#3fae5a',ground:'#79cc7f',deco:'tree',landmark:'windmill',boss:['🐸','Grumbletoad'],
+    zones:[['place',1,1,'What each digit is worth'],['place',2,2,'Expanded form'],['addsub',3,3,'Two-digit adding & subtracting'],['word',2,2,'Story problems: taking away']]},
+  {grade:3,name:'Crystal Caves',icon:'💎',c1:'#b9aefc',c2:'#5a47c9',ground:'#9488dc',deco:'crystal',landmark:'geode',boss:['🗿','Quartz Golem'],
+    zones:[['muldiv',1,2,'Times tables'],['muldiv',3,3,'Division facts'],['place',3,3,'Rounding to the nearest 10'],['geo',2,2,'Perimeter']]},
+  {grade:4,name:'Clockwork Canyon',icon:'⏰',c1:'#ffd2a8',c2:'#c46a2b',ground:'#e3a574',deco:'cactus',landmark:'clocktower',boss:['🤖','Tick-Tock Titan'],
+    zones:[['measure',1,3,'Time & unit conversions'],['place',4,4,'Rounding big numbers'],['frac',1,2,'What fractions mean'],['word',3,3,'Story problems: equal groups']]},
+  {grade:5,name:'Cloudtop Isles',icon:'☁️',c1:'#bfe6ff',c2:'#4895e0',ground:'#8fd0f7',deco:'cloud',landmark:'rainbow',boss:['🦅','Thunderhawk'],
+    zones:[['muldiv',4,5,'Multi-digit multiplying & dividing'],['frac',3,4,'Adding fractions'],['dec',1,2,'Comparing & adding decimals'],['geo',3,3,'Area of rectangles']]},
+  {grade:6,name:'Prism Peaks',icon:'🔺',c1:'#e6d8ff',c2:'#8a63d2',ground:'#c3b0ef',deco:'shapes',landmark:'pyramid',boss:['🦁','Prism Sphinx'],
+    zones:[['ratio',1,3,'Ratios & unit rates'],['dec',3,4,'Percents'],['frac',5,5,'Multiplying fractions'],['word',4,4,'Two-step money problems']]},
+  {grade:7,name:'Ember Peaks',icon:'🌋',c1:'#ffc6a3',c2:'#df5633',ground:'#e8936a',deco:'lava',landmark:'volcano',boss:['👹','Cinder King'],
+    zones:[['ratio',4,5,'Speed & sharing in a ratio'],['geo',4,5,'Angles & triangle area'],['measure',4,5,'Metric units & elapsed time'],['dec',5,5,'Fractions as decimals']]},
+  {grade:8,name:'Starlit Deep',icon:'🌊',c1:'#a9c6ff',c2:'#233a8a',ground:'#6f8ee0',deco:'coral',landmark:'castle',boss:['🦑','Kraken Queen'],
+    zones:[['alg',1,2,'One-step equations'],['alg',3,3,'Two-step equations'],['alg',4,5,'Brackets & dividing in equations'],['word',5,5,'Remainders in real life']]},
 ];
+WORLDS.forEach(w=>{w.title=`Grade ${w.grade} · ${w.name}`});
+const OLD_IDX=[0,1,2,3,4,5,6,9]; // which boss / guide model each grade island uses
 const SKILLS={place:'Place Value & Rounding',addsub:'Add & Subtract',muldiv:'Multiply & Divide',measure:'Time & Measurement',frac:'Fractions',
   geo:'Geometry',dec:'Decimals & Percents',word:'Word Problems',ratio:'Ratios & Rates',alg:'Equations'};
-const NODES=['q','q','egg','q','q','chest','q','q','egg','q','chest','boss'];
+const TOPIC_KEYS=Object.keys(SKILLS);
+const TOPIC_ICON={place:'🔢',addsub:'➕',muldiv:'✖️',measure:'⏰',frac:'🍕',geo:'📐',dec:'💯',word:'📖',ratio:'⚖️',alg:'🧮'};
+const TOPIC_KA={place:'place value and rounding',addsub:'addition and subtraction',muldiv:'multiplication and division',measure:'time and measurement',frac:'fractions',
+  geo:'area perimeter and angles',dec:'decimals and percents',word:'word problems',ratio:'ratios and rates',alg:'solving equations'};
+const topicIsland=k=>{const i=WORLDS.findIndex(w=>w.zones.some(z=>z[0]===k));return i<0?0:i};
+// 13 challenge spots per island: 3 per zone (star, star, egg/chest), then the boss
+const NODES=['q','q','egg','q','q','chest','q','q','egg','q','q','chest','boss'];
 const NODEICON={q:'⭐',egg:'🥚',chest:'🎁'};
+const zoneOfNode=j=>Math.min(3,Math.floor(j/3));
 const PETS=[
   ['sealy','🦭','Sealy',0,'common','gems',1],['puffy','🐡','Puffy',0,'common','warm',1],['flora','🦩','Flora',0,'rare','hint',1],
   ['bunbun','🐰','Bunbun',1,'common','gems',1],['buzzle','🐝','Buzzle',1,'common','warm',1],['prickles','🦔','Prickles',1,'rare','shield',1],['foxglove','🦊','Foxglove',1,'epic','hint',2],
   ['echo','🦇','Echo',2,'common','hint',1],['gemsnail','🐌','Gemsnail',2,'common','gems',2],['clacky','🦀','Clacky',2,'rare','shield',1],['cavewyrm','🐲','Cavewyrm',2,'epic','luck',25],
   ['dune','🐪','Dune',3,'common','xp',50],['slinky','🐍','Slinky',3,'rare','shield',1],['rexie','🦖','Rexie',3,'epic','time',10],
+  ['nutty','🐿️','Nutty',3,'common','warm',2],['bandit','🦝','Bandit',3,'rare','gems',3],
   ['breezy','🐦','Breezy',4,'common','xp',50],['flutter','🦋','Flutter',4,'common','warm',1],['hootsie','🦉','Hootsie',4,'rare','hint',2],['glimmer','🦄','Glimmer',4,'epic','gems',5],
   ['cliff','🐐','Cliff',5,'common','gems',2],['tallie','🦒','Tallie',5,'rare','hint',2],['prismo','🦚','Prismo',5,'epic','luck',40],
-  ['scorchy','🦎','Scorchy',6,'common','time',5],['ladyspark','🐞','Ladyspark',6,'common','warm',2],['magmashell','🐢','Magmashell',6,'rare','shield',2],['blaze','🐉','Blaze',6,'epic','luck',50],
-  ['nutty','🐿️','Nutty',7,'common','warm',2],['bandit','🦝','Bandit',7,'rare','gems',3],['antler','🦌','Antler',7,'epic','shield',2],
-  ['waddles','🐧','Waddles',8,'common','gems',3],['otto','🦦','Otto',8,'rare','warm',3],['frosty','🐻','Frosty',8,'epic','shield',3],
-  ['finn','🐠','Finn',9,'common','xp',100],['inky','🐙','Inky',9,'rare','hint',3],['splash','🐬','Splash',9,'rare','warm',3],['leviathan','🐳','Leviathan',9,'legendary','gems',10],
+  ['waddles','🐧','Waddles',5,'common','gems',3],['otto','🦦','Otto',5,'rare','warm',3],['frosty','🐻','Frosty',5,'epic','shield',3],
+  ['scorchy','🦎','Scorchy',6,'common','time',5],['ladyspark','🐞','Ladyspark',6,'common','warm',2],['magmashell','🐢','Magmashell',6,'rare','shield',2],['blaze','🐉','Blaze',6,'epic','luck',50],['antler','🦌','Antler',6,'epic','shield',2],
+  ['finn','🐠','Finn',7,'common','xp',100],['inky','🐙','Inky',7,'rare','hint',3],['splash','🐬','Splash',7,'rare','warm',3],['leviathan','🐳','Leviathan',7,'legendary','gems',10],
 ].map(([id,e,n,w,r,t,v])=>({id,e,n,w,r,t,v}));
+
+// ================= island lessons (shown by the guide at the start of every island) =================
+// Each zone: what it is, key words, step-by-step method, things to watch out for. Worked examples are generated live.
+const LESSONS={
+'1-0':{intro:'Adding means putting groups together to find how many in all. Taking away (subtracting) means starting with a group and removing some to find how many are left. Here every number is 10 or less, so you can use your fingers, a number line, or pictures in your head.',
+  words:[['Add (+)','Put together. 3 + 2 means 3 and 2 more.'],['Subtract (−)','Take away. 5 − 2 means start at 5 and remove 2.'],['Sum','The answer to an adding question.'],['Difference','The answer to a taking-away question.']],
+  steps:['Read the sign first: + means the amount gets bigger, − means it gets smaller.','Start at the bigger number when you add (it is faster to count on from 6 than from 2).','Count on for + (6 → 7, 8) or count back for − (6 → 5, 4).','The last number you say is the answer. Check it: does it make sense to be bigger or smaller?'],
+  watch:['Counting the number you start on: 6 + 2 is "7, 8", not "6, 7".','Mixing up + and −. Say the question out loud: "six take away two".','Learn the pairs that make 10 (1+9, 2+8, 3+7, 4+6, 5+5). They make everything faster.']},
+'1-1':{intro:'Now the numbers go up to 20. The trick is to use 10 as a stepping stone: 8 + 5 is the same as 8 + 2 (to make 10) and then 3 more, so 13.',
+  words:[['Make ten','Split a number so the first part reaches 10.'],['Teen numbers','11 to 19 are "10 and some more": 14 = 10 + 4.'],['Fact family','3 related facts: 8 + 5 = 13, 13 − 5 = 8, 13 − 8 = 5.']],
+  steps:['For adding, ask: how much does the first number need to reach 10?','Split the second number: 8 + 5 → 8 + 2 + 3.','10 + 3 = 13. Teen numbers are easy once you are at 10.','For subtracting, jump back to 10 first: 14 − 6 → 14 − 4 = 10, then − 2 more = 8.'],
+  watch:['Teen numbers: 13 is "ten and three", not "thirty".','For 15 − 7, use the fact family: 7 + 8 = 15, so 15 − 7 = 8.','Doubles help: 6 + 6 = 12, so 6 + 7 is one more, 13.']},
+'1-2':{intro:'Shapes are named by how many straight sides they have. A side is a straight edge, and a corner (vertex) is where two sides meet. A shape always has the same number of sides as corners.',
+  words:[['Side','A straight edge of a shape.'],['Corner / vertex','Where two sides meet.'],['Triangle','3 sides (tri = 3, like a tricycle).'],['Square','4 equal sides and 4 square corners.'],['Pentagon','5 sides.'],['Hexagon','6 sides (like a honeycomb cell).'],['Octagon','8 sides (like a stop sign, octo = 8, like an octopus).']],
+  steps:['Put your finger on one corner of the shape.','Move along each side and count: 1, 2, 3...','Stop when you get back to where you started.','Match the number to the name: 3 tri, 4 square/rectangle, 5 penta, 6 hexa, 8 octa.'],
+  watch:['Do not count the starting side twice: mark where you started.','A circle has no straight sides, so it has 0 sides.','Big or small, turned or not, a triangle is still a triangle. Only the number of sides matters.']},
+'1-3':{intro:'Story problems are maths hidden inside a little story. In these ones, two groups are put together, so the answer is bigger than either number. Your job is to spot the numbers and the action.',
+  words:[['In all / altogether','Total of both groups: add.'],['More','Something is added on: add.'],['Total','The whole amount at the end.']],
+  steps:['Read the whole story once just to understand what is happening.','Find the question sentence (it usually ends with "?").','Find the two numbers and what they are counting (apples, shells...).','Ask: is something being put together? Then add.','Answer with a number that makes sense in the story.'],
+  watch:['Not every number in a story is used. Read carefully.','If someone "gets more", their amount goes up, so the answer must be bigger than what they started with.','Check with a quick picture: draw dots for each group and count them all.']},
+'2-0':{intro:'Our numbers use place value: the same digit is worth a different amount depending on WHERE it sits. In 347, the 3 is in the hundreds place so it is worth 300, the 4 is worth 40, and the 7 is worth 7.',
+  words:[['Digit','One of the symbols 0–9.'],['Ones place','The digit on the far right.'],['Tens place','Second from the right: each one is worth 10.'],['Hundreds place','Third from the right: each one is worth 100.'],['Value','How much a digit is really worth in that place.']],
+  steps:['Find the digit the question asks about.','Count its place from the RIGHT: ones, tens, hundreds.','Ones → worth the digit itself. Tens → add one zero. Hundreds → add two zeros.','So the 6 in 562 is in the tens place: worth 60.'],
+  watch:['The value is not just the digit: the 4 in 432 is worth 400, not 4.','Always count places from the right, not the left.','A 0 holds a place: in 405 there are 0 tens.']},
+'2-1':{intro:'Expanded form shows a number split into the value of each digit: 456 = 400 + 50 + 6. Going the other way, you build the number by putting each part in its place.',
+  words:[['Expanded form','A number written as a sum of place values: 300 + 20 + 7.'],['Standard form','The normal way: 327.'],['Placeholder zero','A 0 that keeps a place empty, like in 507.']],
+  steps:['Look for the hundreds part (a number ending in 00). Its first digit goes in the hundreds place.','Look for the tens part (ending in one 0). Its first digit goes in the tens place.','The ones part goes at the end.','If a part is missing, write 0 in that place: 600 + 9 = 609.'],
+  watch:['600 + 9 is 609, not 69: the tens place still needs a 0.','Do not just squash the parts together: 300 + 40 + 5 is 345, not 300405.','Check by reading it back: "three hundred forty-five".']},
+'2-2':{intro:'With two-digit numbers, add or subtract the tens and the ones separately. 47 + 25: tens 40 + 20 = 60, ones 7 + 5 = 12, total 72. Some questions here go above 100, which works the same way.',
+  words:[['Tens and ones','47 = 4 tens and 7 ones.'],['Regroup / carry','10 ones make 1 ten. 12 ones = 1 ten and 2 ones.'],['Borrow / exchange','Break 1 ten into 10 ones when you need more ones.']],
+  steps:['Split both numbers into tens and ones.','Adding: add the tens, add the ones, then combine (60 + 12 = 72).','Subtracting: take away the tens first (63 − 20 = 43), then the ones (43 − 8 = 35).','Or count up from the smaller number: 38 → 40 is 2, 40 → 63 is 23, so 63 − 38 = 25.','Check by doing the opposite: 25 + 38 should give 63.'],
+  watch:['When ones add up to 10 or more, carry the extra ten.','In subtraction, do not flip the ones (for 52 − 38, you cannot do 8 − 2). Exchange a ten instead.','Estimate first: 47 + 25 is about 50 + 25 = 75, so 72 is sensible.']},
+'2-3':{intro:'In these story problems something is taken away, given away, eaten or lost. That means the amount gets smaller, so you subtract.',
+  words:[['Left / remaining','What is still there after some are taken away.'],['Gave away / ate / lost','Clue words for subtracting.'],['Fewer','A smaller amount.']],
+  steps:['Find the starting amount (what someone HAD).','Find how many were taken away.','Subtract: start − taken away = left.','Check: the answer must be less than the start.'],
+  watch:['Some stories say "more" in a tricky way. Picture what really happens.','Subtract the smaller number from the bigger one in the story order: had − gave.','Add your answer to the amount given away. You should get back to the start.']},
+'3-0':{intro:'Multiplying is a fast way to add equal groups. 4 × 6 means 4 groups of 6, which is 6 + 6 + 6 + 6 = 24. Knowing your times tables by heart makes every later topic easier.',
+  words:[['Times (×)','"Groups of". 3 × 5 = 3 groups of 5.'],['Product','The answer to a multiplication.'],['Factor','The numbers being multiplied.'],['Commutative','Order does not matter: 3 × 8 = 8 × 3.']],
+  steps:['Read 7 × 4 as "7 groups of 4" (or 4 groups of 7, whichever is easier).','Use a fact you know: ×2 is doubling, ×10 adds a 0, ×5 is half of ×10.','Build from a near fact: 6 × 7 = 5 × 7 + 7 = 35 + 7 = 42.','Practise skip counting: 4, 8, 12, 16...'],
+  watch:['Do not add instead: 6 × 4 is 24, not 10.','Anything × 0 = 0, anything × 1 = itself.','Tricky ones to memorise: 6 × 8 = 48, 7 × 8 = 56, 7 × 6 = 42.']},
+'3-1':{intro:'Division shares a number into equal groups, or asks how many groups fit. 24 ÷ 6 = 4 because 4 groups of 6 make 24. Every division fact is a multiplication fact backwards.',
+  words:[['Divide (÷)','Share equally or split into equal groups.'],['Quotient','The answer to a division.'],['Dividend','The number being shared (24 in 24 ÷ 6).'],['Divisor','The number you divide by (6 in 24 ÷ 6).']],
+  steps:['Turn it around: for 36 ÷ 9, ask "what times 9 makes 36?"','Use your times tables: 4 × 9 = 36.','So 36 ÷ 9 = 4.','Check: multiply your answer by the divisor and you should get back to the start.'],
+  watch:['Dividing makes things smaller (when you share). If your answer is bigger, check again.','÷ 1 leaves the number the same; a number ÷ itself is 1.','Do not mix up the order: 24 ÷ 6 is not the same as 6 ÷ 24.']},
+'3-2':{intro:'Rounding gives a friendly number that is close to the real one, like saying "about 50" instead of 47. To round to the nearest 10, decide which ten the number is closer to.',
+  words:[['Round','Change a number to a nearby "friendly" number.'],['Nearest 10','A multiple of ten: 10, 20, 30...'],['Halfway','5 in the ones place: we always round UP from halfway.']],
+  steps:['Find the two tens your number sits between: 467 is between 460 and 470.','Look ONLY at the ones digit.','0–4 → round down (keep the tens). 5–9 → round up (next ten).','467 → ones digit 7 → round up → 470.'],
+  watch:['Rounding down does NOT mean the tens go down: 463 rounds to 460, not 450.','5 always rounds up: 345 → 350.','Do not round to the nearest 100 by mistake. Check what the question asks.']},
+'3-3':{intro:'Perimeter is the distance all the way around the outside of a shape, like walking around the edge of a field. For a rectangle, opposite sides are equal.',
+  words:[['Perimeter','Total length around the outside.'],['Rectangle','4 sides, opposite sides equal, square corners.'],['Length & width','The long side and the short side of a rectangle.'],['cm','Centimetres, a unit of length.']],
+  steps:['Find the length of every side. A rectangle has two lengths and two widths.','Add them all: length + width + length + width.','Or use the shortcut: 2 × (length + width).','Write the unit (cm) with your answer.'],
+  watch:['Perimeter is NOT length × width (that is area).','Do not forget the two sides that are not labelled. They match the opposite sides.','Measure around the OUTSIDE only.']},
+'4-0':{intro:'This zone mixes time and measurement. You need the conversion facts by heart, and a clear way to count forward in time.',
+  words:[['60 seconds','= 1 minute'],['60 minutes','= 1 hour (not 100!)'],['24 hours','= 1 day. 7 days = 1 week.'],['10 mm','= 1 cm. 100 cm = 1 m. 1000 m = 1 km.'],['Elapsed time','How much time passes between two times.']],
+  steps:['Converting from a big unit to a small unit → multiply (3 hours = 3 × 60 = 180 minutes).','Small to big → divide (120 minutes ÷ 60 = 2 hours).','For "what time will it be": add the minutes. If you pass 60, go to the next hour.','Example: 3:45 + 30 minutes → 3:45 + 15 = 4:00, + 15 more = 4:15.'],
+  watch:['Clock minutes go up to 59 and then a new hour starts: 3:75 is not a real time.','Big unit to small unit means you get MORE of them (1 m = 100 cm).','Know which factor: 60 for time, 100 for cm↔m, 1000 for m↔km.']},
+'4-1':{intro:'Big numbers can be rounded to the nearest hundred or thousand to make them easy to estimate with. It works exactly like rounding to 10, but you look at a different digit.',
+  words:[['Nearest hundred','100, 200, 300...'],['Nearest thousand','1,000, 2,000, 3,000...'],['Deciding digit','The digit just to the right of the place you are rounding to.'],['Comma','In 4,352 the comma separates thousands from hundreds.']],
+  steps:['Find the place you are rounding to (hundreds or thousands).','Look at the digit ONE place to its right.','0–4: keep that place, change everything after it to 0.','5–9: add 1 to that place, change everything after it to 0.','Example: 4,651 to the nearest hundred → tens digit 5 → 4,700.'],
+  watch:['Look at the right deciding digit: for hundreds use the tens digit, for thousands use the hundreds digit.','Rounding 9,650 to the nearest thousand gives 10,000. That is fine!','Everything after the rounded place becomes 0.']},
+'4-2':{intro:'A fraction describes part of a whole that has been cut into EQUAL parts. The bottom number (denominator) says how many equal parts; the top number (numerator) says how many we are talking about.',
+  words:[['Numerator','The top number: how many parts you have.'],['Denominator','The bottom number: how many equal parts the whole is cut into.'],['Equivalent fractions','Different-looking fractions with the same value: 1/2 = 2/4 = 3/6.']],
+  steps:['To name a fraction: count ALL the equal parts → bottom number. Count the coloured parts → top number.','For an equivalent fraction: multiply the top AND bottom by the same number.','1/3 × 2/2 = 2/6. Both are the same amount, just cut into smaller pieces.','You can also divide top and bottom by the same number to simplify: 4/8 = 1/2.'],
+  watch:['Do not put the coloured parts on the bottom. Bottom = total parts.','Changing only the top OR only the bottom changes the value.','Adding the same number to top and bottom (1/2 → 2/3) does NOT give an equivalent fraction.']},
+'4-3':{intro:'Equal-groups stories are multiplication in disguise: boxes of crayons, rows of chairs, bags of apples. When every group has the same amount, multiply groups × amount in each.',
+  words:[['Each','Every group has this many: a clue for multiplying.'],['Groups of','Same as ×.'],['Altogether','The total of all the groups.']],
+  steps:['Find the number of groups (boxes, rows, bags).','Find how many are in EACH group.','Multiply: groups × each.','Check: is it a sensible total? 6 boxes of 8 should be more than 8 and less than 100.'],
+  watch:['Adding the two numbers (6 + 8) is the most common mistake. If the groups are equal, multiply.','Some stories ask for "how many in each" instead. Then you divide.','Draw a quick picture of 2 or 3 groups if you are stuck.']},
+'5-0':{intro:'Bigger multiplications are built from facts you already know by splitting numbers into tens and ones. Bigger divisions work by asking how many groups fit, using multiplication backwards.',
+  words:[['Partitioning','Splitting 34 into 30 + 4 to make it easier.'],['Distributive property','34 × 6 = 30 × 6 + 4 × 6.'],['Inverse','Multiplication and division undo each other.']],
+  steps:['Multiplying 34 × 6: split 34 into 30 and 4.','30 × 6 = 180, and 4 × 6 = 24.','Add the parts: 180 + 24 = 204.','Dividing 168 ÷ 7: find a nearby fact, 7 × 20 = 140. 168 − 140 = 28, and 28 ÷ 7 = 4. So 20 + 4 = 24.','Always check by multiplying back: 24 × 7 = 168 ✔.'],
+  watch:['Do not forget to multiply BOTH parts: 34 × 6 is not 30 × 6 + 4.','Line up place values when you add the parts.','Estimate first: 34 × 6 is about 30 × 6 = 180, so ~200.']},
+'5-1':{intro:'You can only add fractions directly when the bottom numbers (denominators) are the same, because then the pieces are the same size. If they are different, change one fraction first so the bottoms match.',
+  words:[['Common denominator','The same bottom number on both fractions.'],['Like fractions','Fractions with the same denominator: 2/7 and 3/7.'],['Improper fraction','Top bigger than bottom, like 9/8 (more than one whole).']],
+  steps:['Same bottoms: keep the bottom, add the tops. 2/7 + 3/7 = 5/7.','Different bottoms: check if one bottom fits into the other (3 fits into 6).','Change the smaller one: 1/3 = 2/6 (×2 top and bottom).','Now add: 2/6 + 1/6 = 3/6.'],
+  watch:['NEVER add the bottoms: 1/4 + 1/4 is 2/4, not 2/8.','When you change a fraction, multiply the top AND bottom.','An answer like 9/8 is fine: it means a bit more than one whole.']},
+'5-2':{intro:'Decimals show parts smaller than one. The first digit after the point is tenths, the next is hundredths, then thousandths. Comparing and adding decimals is all about lining up the decimal point.',
+  words:[['Decimal point','Separates whole numbers from parts.'],['Tenths','First place after the point: 0.3 = 3/10.'],['Hundredths','Second place: 0.07 = 7/100.']],
+  steps:['To compare: line the numbers up by their decimal points.','Compare the whole numbers first, then the tenths, then the hundredths.','0.7 beats 0.65, because 7 tenths is more than 6 tenths.','To add: line up the points, add each column like normal, keep the point in the same place.'],
+  watch:['More digits does NOT mean bigger: 0.65 < 0.7.','Line up the POINTS, not the last digits.','You can add a zero at the end to help compare: 0.7 = 0.70.']},
+'5-3':{intro:'Area measures how much flat space a shape covers, counted in squares. For a rectangle, the number of squares is rows × columns, so area = length × width.',
+  words:[['Area','The space inside a shape.'],['Square units','Area is measured in squares: square cm (cm²).'],['Length × width','The area rule for rectangles.']],
+  steps:['Find the length and width of the rectangle.','Multiply them: length × width.','Write the answer in square units (square cm).','Picture it: a 4 × 3 rectangle is 3 rows of 4 squares = 12 squares.'],
+  watch:['Area is NOT perimeter. Area multiplies, perimeter adds all sides.','Use square units for area (cm²), normal units for perimeter (cm).','Make sure both sides are in the same unit before multiplying.']},
+'6-0':{intro:'A ratio compares two amounts. "For every 2 cats there are 3 dogs" is the ratio 2 : 3. Ratios scale up and down by multiplying BOTH sides by the same number. A unit rate tells you how much for ONE.',
+  words:[['Ratio','A comparison like 2 : 3.'],['Equivalent ratio','2 : 3 = 4 : 6 = 6 : 9 (both sides × the same number).'],['Unit rate','How much for one: $2 per notebook.'],['Scale factor','The number you multiply by.']],
+  steps:['Find how the known side changed: 3 cats → 12 cats is × 4.','Do the same to the other side: 2 dogs × 4 = 8 dogs.','For a unit rate: divide the total by the number of items. $42 ÷ 6 notebooks = $7 each.','Check: does the new ratio simplify back to the original?'],
+  watch:['Ratios multiply, they do not add: 2 : 3 → 4 : 6, NOT 4 : 5.','Keep the order: cats : dogs stays cats : dogs.','For unit rates, divide the TOTAL by the NUMBER of things.']},
+'6-1':{intro:'Percent means "out of 100". 25% is 25 out of every 100, which is the same as a quarter. Many percents are friendly fractions, which makes them quick to work out in your head.',
+  words:[['Percent (%)','Out of 100.'],['10%','One tenth: divide by 10.'],['50%','One half: divide by 2.'],['25% / 75%','One quarter / three quarters.'],['20%','One fifth: divide by 5.']],
+  steps:['Match the percent to a fraction (50% = ½, 25% = ¼, 20% = ⅕, 10% = 1/10).','Divide the number by the bottom of the fraction.','For 75%: find 25% first, then multiply by 3.','Example: 75% of 48 → 48 ÷ 4 = 12 → 12 × 3 = 36.'],
+  watch:['10% is ÷10, not ÷100.','The answer for 75% must be more than half the number.','Do not just stick a % on the number: 25% of 80 is 20, not 25.']},
+'6-2':{intro:'Multiplying fractions is the easiest fraction operation: multiply the tops together and the bottoms together. "Of" means multiply: ½ of ⅓ is ½ × ⅓.',
+  words:[['Of','In fractions, "of" means ×.'],['Numerator × numerator','Tops multiply.'],['Denominator × denominator','Bottoms multiply.']],
+  steps:['Multiply the numerators: 2/3 × 3/5 → 2 × 3 = 6.','Multiply the denominators: 3 × 5 = 15.','Write the answer: 6/15.','(You can simplify afterwards: 6/15 = 2/5.)'],
+  watch:['Do NOT find a common denominator here. That is only for adding/subtracting.','Multiplying two fractions smaller than 1 gives a SMALLER answer.','Do not add the parts: 1/2 × 1/3 is 1/6, not 2/5.']},
+'6-3':{intro:'Two-step problems need two calculations in the right order. A classic one: work out the total cost, then the change. Plan your steps before calculating.',
+  words:[['Total cost','Price × how many.'],['Change','Money paid − total cost.'],['Each','Clue for multiplying.']],
+  steps:['Step 1: what must you find first? (Usually the total: price × quantity.)','Step 2: use that answer for the final question (paid − total = change).','Write both steps so you do not lose track.','Check: change must be less than what was paid.'],
+  watch:['Answering only step 1 is the most common mistake.','"Each" means multiply before subtracting.','Use the right units: dollars stay dollars.']},
+'7-0':{intro:'Rates compare different units, like km per hour. Sharing in a ratio splits a total into parts that keep a ratio. Both use the idea of "one part" or "one unit".',
+  words:[['Speed','Distance ÷ time (km per hour).'],['Distance','Speed × time.'],['Parts','In 2 : 5 there are 2 + 5 = 7 parts.'],['One part','Total ÷ number of parts.']],
+  steps:['Speed questions: speed = distance ÷ time; distance = speed × time.','Sharing 35 in the ratio 2 : 5: add the parts, 2 + 5 = 7.','Find one part: 35 ÷ 7 = 5.','Multiply for each share: 2 × 5 = 10 and 5 × 5 = 25. Check: 10 + 25 = 35 ✔.'],
+  watch:['Do not just split the total in half. Use the parts.','Do not divide by one side of the ratio. Divide by the TOTAL parts.','Check units: km ÷ hours gives km per hour.']},
+'7-1':{intro:'Angles in any triangle add up to 180°. A triangle\'s area is half of the rectangle around it: base × height ÷ 2.',
+  words:[['Degree (°)','The unit for angles.'],['Angle sum of a triangle','Always 180°.'],['Base','The bottom side of a triangle.'],['Height','The straight-up distance from base to top corner (at a right angle).']],
+  steps:['Missing angle: add the angles you know, then 180 − that sum.','Example: 50° and 60° → 180 − 110 = 70°.','Triangle area: multiply base × height.','Then halve it: 10 × 6 = 60 → 60 ÷ 2 = 30 square cm.'],
+  watch:['Triangles use 180°, not 360° (360° is for four-sided shapes or full turns).','The height must be straight up from the base, not the slanted side.','Do not forget to divide by 2 for triangle area.']},
+'7-2':{intro:'Metric units go up in steps of 10, 100 and 1000, so converting is just moving the decimal point. Elapsed time across hours is easiest by jumping to the next whole hour.',
+  words:[['kilo-','1000: 1 kg = 1000 g, 1 km = 1000 m.'],['milli-','one thousandth: 1 L = 1000 mL.'],['Elapsed time','Time between a start and an end.']],
+  steps:['Big unit → small unit: multiply (2.5 kg × 1000 = 2500 g).','Multiplying by 1000 moves the point 3 places right.','Elapsed time: from 9:40 to 11:15 → 9:40 to 10:00 is 20 min.','10:00 to 11:00 is 60 min, 11:00 to 11:15 is 15 min. Total = 95 minutes.'],
+  watch:['Do not subtract times like normal numbers: 11:15 − 9:40 is not 175.','An hour is 60 minutes, so borrowing an hour gives 60 minutes, not 100.','Check: kg to g should give a BIGGER number.']},
+'7-3':{intro:'Every fraction can be written as a decimal by dividing the top by the bottom. Decimals can also be rounded, just like whole numbers.',
+  words:[['Fraction to decimal','Top ÷ bottom: 3/4 = 3 ÷ 4 = 0.75.'],['Tenths, hundredths','Places after the point.'],['Round to the nearest tenth','Keep one digit after the point.']],
+  steps:['Easy way: make the bottom 10 or 100. 3/5 = 6/10 = 0.6. 1/4 = 25/100 = 0.25.','Otherwise divide the top by the bottom.','Rounding to the nearest tenth: look at the hundredths digit (2nd after the point).','5 or more → round the tenths up; 4 or less → keep it.'],
+  watch:['3/4 is not 3.4. It means 3 ÷ 4.','1/2 = 0.5, not 0.2.','When rounding 3.96 to the nearest tenth, you get 4.0.']},
+'8-0':{intro:'An equation is a balance: both sides are equal. To find x, undo whatever is happening to x by doing the opposite to BOTH sides.',
+  words:[['Variable','A letter (x) that stands for an unknown number.'],['Equation','A statement that two things are equal.'],['Inverse operation','The opposite: + undoes −, × undoes ÷.'],['3x','Means 3 × x.']],
+  steps:['Look at what is being done to x (x + 7 or 3x).','Do the opposite to both sides: x + 7 = 15 → subtract 7 → x = 8.','3x = 21 → divide by 3 → x = 7.','Check by putting your answer back in: 3 × 7 = 21 ✔.'],
+  watch:['Do the same thing to BOTH sides, or the balance breaks.','For x + 7 = 15, do not add 7 (that gives 22).','3x means multiply; you undo it by dividing.']},
+'8-1':{intro:'Two-step equations have two things done to x, like 4x + 3 = 23. Undo them in reverse order: first undo the + or −, then undo the × or ÷.',
+  words:[['Two-step equation','Two operations on x.'],['Reverse order','Undo the last thing that was done first.'],['Isolate x','Get x on its own.']],
+  steps:['Get rid of the number added or subtracted: 4x + 3 = 23 → − 3 → 4x = 20.','Then undo the multiplication: 4x = 20 → ÷ 4 → x = 5.','Check: 4 × 5 + 3 = 23 ✔.'],
+  watch:['Do not divide first: (23 ÷ 4) gives a messy wrong answer.','Keep both sides balanced at each step.','Always check your answer in the original equation.']},
+'8-2':{intro:'Brackets group things together: 3(x + 4) means 3 lots of (x + 4). Division on x, like x ÷ 5, is undone by multiplying.',
+  words:[['Brackets','( ) group a calculation: do it as one block.'],['3(x + 4)','3 × (x + 4).'],['x ÷ 5','x divided by 5: undo with × 5.']],
+  steps:['3(x + 4) = 27 → divide both sides by 3 → x + 4 = 9 → x = 5.','x ÷ 4 + 6 = 10 → subtract 6 → x ÷ 4 = 4 → multiply by 4 → x = 16.','Check: 16 ÷ 4 + 6 = 10 ✔.'],
+  watch:['With brackets, divide by the number outside first.','x ÷ 4 = 4 means x is 16, not 1. Undo ÷ with ×.','Check every answer by substituting back.']},
+'8-3':{intro:'When a division does not come out evenly, the remainder matters. What you do with it depends on the story: sometimes you round up, sometimes you drop it.',
+  words:[['Remainder','What is left over after dividing.'],['Round up','When everyone/everything must be included (cars, boxes needed).'],['Round down','When only FULL groups count (full bags, whole teams).']],
+  steps:['Divide: 41 ÷ 8 = 5 remainder 1.','Ask: do the leftovers still need a group? Students left behind still need a car → 6 cars.','Or: do only full groups count? A bag with 1 apple is not full → 5 full bags.','Never answer with a decimal like 5.1 cars!'],
+  watch:['5 remainder 1 is NOT 5.1.','Read the question: "needed" usually means round up, "full" means round down.','Ask: does my answer make sense in real life?']},
+};
+const ISLAND_HOWTO=['Follow the stepping-stone path. Each glowing spot is a challenge; walk into it to start.',
+  'The island has 4 zones (one per topic below). Each zone has 2 star challenges and an egg nest or treasure chest.',
+  'Questions start at your level and get harder as you improve. Missed questions come back later for review.',
+  'Not sure? Press 🤷 I don\'t know: you\'ll see how to solve it and it costs less than guessing.',
+  'Your pets help: some give hints, some block a mistake, some earn extra gems.',
+  'At the far end waits the boss. Get 4 answers right (on a timer) to win a golden egg and open the next grade.',
+  '5 treasure chests are hidden off the path. Answer a question to open each one.'];
 const PET=Object.fromEntries(PETS.map(p=>[p.id,p]));
 const ABIL={gems:v=>`+${v} 💎 per right answer`,warm:v=>`+${v} egg warmth per right answer`,shield:v=>`Blocks ${v} mistake${v>1?'s':''} per adventure`,
   hint:v=>`${v} hint${v>1?'s':''} per adventure`,luck:v=>`+${v}% luck: rarer pets, bigger chests`,xp:v=>`Team earns +${v}% XP`,time:v=>`+${v}s on boss timers`};
@@ -397,8 +565,8 @@ const GEN={
 // ================= state =================
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
-let KEY='questlings.v2',USER=null;
-function fresh(){return{gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(10).fill(0),unlocked:1,found:{},
+let KEY='questlings.v3',USER=null;
+function fresh(){return{gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),unlocked:1,grade:0,lessonSeen:{},found:{},
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
 function loadSave(){S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}}
@@ -416,9 +584,9 @@ function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=sy
   c.textContent={ok:'☁️ ✓',err:'☁️ ⚠️',off:'☁️ offline',wait:'☁️ …'}[state];
   c.title={ok:'Progress saved to your class',err:'Cloud save problem: '+(msg||'')+'. Ask your teacher.',off:'No connection. Progress is saved on this computer and will upload later.',wait:'Saving…'}[state]}
 function summary(){const levels={},acc={},help=[];let answered=0,right=0;
-  WORLDS.forEach(w=>{const s=sk(w.skill);levels[w.skill]=level(w.skill);acc[w.skill]=s.total?Math.round(100*s.right/s.total):null;
-    answered+=s.total;right+=s.right;if(s.total>=6&&s.right/s.total<.6)help.push(SKILLS[w.skill])});
-  return{name:USER,levels,acc,answered,right,unlocked:S.unlocked,bosses:S.progress.filter(p=>p>=NODES.length).length,pets:Object.keys(S.pets).length,
+  TOPIC_KEYS.forEach(k=>{const s=sk(k);levels[k]=level(k);acc[k]=s.total?Math.round(100*s.right/s.total):null;
+    answered+=s.total;right+=s.right;if(s.total>=6&&s.right/s.total<.6)help.push(SKILLS[k])});
+  return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,S.grade||1),bosses:S.progress.filter(p=>p>=NODES.length).length,pets:Object.keys(S.pets).length,
     playSec:Math.round(S.playSec||0),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
 function cloudPush(force){
   if(!syncOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
@@ -443,6 +611,8 @@ setInterval(()=>{if(USER&&document.visibilityState==='visible'&&Date.now()-lastI
 addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
 function daily(){if(S.daily.d!==today())S.daily={d:today(),c:0,claimed:false,ka:0};return S.daily}
 const sk=k=>S.skills[k]||(S.skills[k]={m:0,right:0,total:0});
+const isOpen=i=>i<Math.max(S.unlocked,S.grade||1);
+const topIsland=()=>Math.min(WORLDS.length,Math.max(S.unlocked,S.grade||1))-1;
 const level=k=>Math.min(5,1+Math.floor(sk(k).m/20));
 const petLvl=id=>S.pets[id]?.lvl||1;
 const power=id=>PET[id].v*(petLvl(id)>=5?2:1);
@@ -489,7 +659,7 @@ function renderHUD(){
   const dq=daily();
   $('#quest').innerHTML=`📅 Daily quest: ${Math.min(dq.c,20)}/20 right answers <div class="meter" style="margin-top:4px"><i style="width:${Math.min(100,dq.c/20*100)}%"></i></div>
     ${dq.c>=20&&!dq.claimed?'<button class="btn gold" id="claim" style="margin-top:6px">Claim 🎁</button>':dq.claimed?'✅ Done for today!':''}`;
-  const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=60;addEgg(S.unlocked-1,false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +60 💎 and an egg!');render()};
+  const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=60;addEgg(topIsland(),false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +60 💎 and an egg!');render()};
   renderZone(true);
 }
 
@@ -499,12 +669,12 @@ function renderHUD(){
 const WARDROBE={
   hat:[['none','No hat','🙂',0],['cap','Cap','🧢',0],['beanie','Beanie','🧶',60],['headphones','Headphones','🎧',120],['cowboy','Cowboy hat','🤠',150],['flower','Flower crown','🌸',150],
     ['wizard','Wizard hat','🧙',250],['pirate','Pirate hat','🏴‍☠️',300],['grad','Graduation cap','🎓',{need:'placed',txt:'Finish the level check'}],
-    ['hard','Hard hat','⛑️',{need:'bosses',n:2,txt:'Beat 2 bosses'}],['crown','Crown','👑',{need:'bosses',n:5,txt:'Beat 5 bosses'}]],
+    ['hard','Hard hat','⛑️',{need:'bosses',n:2,txt:'Beat 2 bosses'}],['crown','Crown','👑',{need:'bosses',n:4,txt:'Beat 4 bosses'}]],
   glasses:[['none','No glasses','🙂',0],['round','Round glasses','👓',0],['sun','Sunglasses','🕶️',80],['star','Star glasses','🤩',{need:'streak',n:10,txt:'Get 10 right in a row'}]],
   back:[['none','Nothing','🙂',0],['backpack','Backpack','🎒',0],['scarf','Scarf','🧣',80],['cape','Hero cape','🦸',200],
-    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:8,txt:'Beat 8 bosses'}]],
+    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:6,txt:'Beat 6 bosses'}]],
   trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],
-    ['rainbow','Rainbow','🌈',{need:'bosses',n:10,txt:'Beat all 10 bosses'}]],
+    ['rainbow','Rainbow','🌈',{need:'bosses',n:8,txt:'Beat all 8 bosses'}]],
 };
 const SWATCH={shirt:['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#2fbf71','#5ee7ff','#4f7bff','#7b5cff','#ff7ac3','#ffffff','#5a5a66','#2b2350'],
   pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a','#8a8a96','#c0583c','#7b5cff','#e8d5b0'],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43','#ffffff','#2fbf71','#ffd166','#8a5a33']};
@@ -561,13 +731,64 @@ function renderWardrobe(){
 }
 // walking trails
 const TRAIL={sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
-function trailTick(t,dt,moving){
-  const kind=(S.look||{}).trail;if(!G.trail)G.trail=[];G.trailT=(G.trailT||0)-dt;
-  if(kind&&kind!=='none'&&moving&&G.trailT<=0){G.trailT=kind==='rainbow'?.04:.09;const set=TRAIL[kind];
-    const sp=sprite(set[Math.floor(t*12)%set.length],kind==='rainbow'?.45:.7);sp.position.copy(G.P.position).add(v3((Math.random()-.5)*.6,.4+Math.random()*.6,(Math.random()-.5)*.6));
-    sp.userData.life=1;G.scene.add(sp);G.trail.push(sp)}
-  G.trail=G.trail.filter(sp=>{sp.userData.life-=dt*(kind==='rainbow'?1.4:1);sp.position.y+=dt*(kind==='bubbles'?1.2:.5);sp.material.opacity=Math.max(0,sp.userData.life);
-    if(sp.userData.life<=0){G.scene.remove(sp);sp.material.dispose();return false}return true});
+function trailTick(t,dt,moving){const kind=(S.look||{}).trail;if(moving&&kind&&kind!=='none')spawnTrail(G,kind,dt,G.P.position);updateTrail(dt)}
+function spawnTrail(owner,kind,dt,pos){owner.trailT=(owner.trailT||0)-dt;if(owner.trailT>0)return;const set=TRAIL[kind];if(!set)return;owner.trailT=kind==='rainbow'?.04:.09;
+  const sp=sprite(set[Math.floor(performance.now()/80)%set.length],kind==='rainbow'?.45:.7);sp.position.copy(pos).add(v3((Math.random()-.5)*.6,.4+Math.random()*.6,(Math.random()-.5)*.6));
+  sp.userData.life=1;sp.userData.kind=kind;G.scene.add(sp);(G.trail||(G.trail=[])).push(sp)}
+function updateTrail(dt){G.trail=(G.trail||[]).filter(sp=>{const k=sp.userData.kind;sp.userData.life-=dt*(k==='rainbow'?1.4:1);sp.position.y+=dt*(k==='bubbles'?1.2:.5);sp.material.opacity=Math.max(0,sp.userData.life);
+  if(sp.userData.life<=0){G.scene.remove(sp);sp.material.dispose();return false}return true})}
+
+// ================= multiplayer: one big shared world =================
+// Safety: the server never gets a real name. It hands out a fun nickname. There is no chat, only emotes.
+const EMOTE_LIST=['👋','🎉','❤️','😂','👍','🤔','⭐','🔥'];
+const NET={ws:null,id:0,nick:'',others:new Map(),retry:1500,lastSend:0,lastPos:'',lookKey:'',lastEmote:0};
+const serverURL=()=>{let q='';try{q=new URLSearchParams(location.search).get('server')||''}catch(e){}return q||window.QUEST_SERVER||''};
+function nickSeed(){let s=null;try{s=localStorage.getItem('questlings.seed');if(!s){s=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('questlings.seed',s)}}catch(e){s=String(Math.random())}return s}
+function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)return;let ws;try{ws=new WebSocket(url)}catch(e){return}NET.ws=ws;setOnline('…');
+  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z}))};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netMsg(m)};
+  ws.onclose=()=>{NET.ws=null;NET.id=0;NET.others.forEach(removeOther);NET.others.clear();setOnline(null);setTimeout(netConnect,NET.retry);NET.retry=Math.min(30000,NET.retry*2)};
+  ws.onerror=()=>{}}
+function netSend(m){if(NET.ws&&NET.ws.readyState===1&&NET.id)NET.ws.send(JSON.stringify(m))}
+function netMsg(m){
+  if(m.t==='w'){NET.id=m.id;NET.nick=m.nick;NET.lookKey='';(m.ps||[]).forEach(addOther);setOnline(NET.others.size+1);toast(`🌍 You joined the world as <b>${m.nick}</b>`)}
+  else if(m.t==='j'){addOther(m.p)}
+  else if(m.t==='l'){const o=NET.others.get(m.id);if(o){removeOther(o);NET.others.delete(m.id)}}
+  else if(m.t==='c'){setOnline(m.n)}
+  else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
+  else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
+  else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown)showEmote(o.g,m.e)}
+  else if(m.t==='full'){toast('🌍 The world is full right now. You can still play on your own!')}}
+function addOther(p){if(!p||p.id===NET.id||NET.others.has(p.id))return;
+  const o={id:p.id,nick:p.nick,look:p.look||{},pets:p.pets||[],tx:p.x,tz:p.z,tr:p.r||0,mv:0,g:new THREE.Group(),model:null,petObjs:[],dirty:true,shown:false};
+  o.g.position.set(p.x,0,p.z);const l=labelSprite(p.nick,'#dff0ffdd');l.position.y=3.2;l.scale.multiplyScalar(.55);o.g.add(l);NET.others.set(p.id,o)}
+function buildOther(o){if(o.model)o.g.remove(o.model);o.model=makeHuman({...playerLook(o.nick),back:'backpack',...o.look});o.g.add(o.model);
+  o.petObjs.forEach(x=>G.scene.remove(x));o.petObjs=o.pets.filter(id=>PETSPEC[id]).map((id,k)=>{const x=makePet(id);x.position.copy(o.g.position).add(v3(0,0,2+k*1.8));if(o.shown)G.scene.add(x);return x});o.dirty=false}
+function removeOther(o){G.scene.remove(o.g);o.petObjs.forEach(x=>G.scene.remove(x))}
+function setOnline(n){const c=$('#online');if(!c)return;c.style.display=n==null?'none':'';c.textContent=`🌍 ${n}`;c.title=NET.nick?`${n} explorers online. Others see you as "${NET.nick}".`:'Connecting to the world…'}
+function showEmote(g,e){const x=sprite(EMOTE_LIST[e]||'👋',1.7);x.position.y=4.2;x.userData.t=0;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
+function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);netSend({t:'e',e});$('#emotes').classList.remove('open')}
+function updateEmotes(dt){G.emotes=(G.emotes||[]).filter(x=>{x.userData.t+=dt;x.position.y=4.2+x.userData.t*.7;x.material.opacity=Math.max(0,1-Math.max(0,x.userData.t-2));if(x.userData.t>3){x.parent&&x.parent.remove(x);return false}return true})}
+function netTick(t,dt){
+  if(!NET.id)return;
+  const now=performance.now(),P=G.P.position,mv=G.lastMoving?1:0,key=`${P.x.toFixed(1)},${P.z.toFixed(1)},${mv}`;
+  if(now-NET.lastSend>(key!==NET.lastPos?125:1000)){NET.lastSend=now;NET.lastPos=key;netSend({t:'p',x:P.x,z:P.z,r:G.P.rotation.y,m:mv})}
+  const lk=JSON.stringify([curLook(),S.team]);if(lk!==NET.lookKey){NET.lookKey=lk;netSend({t:'k',look:curLook(),pets:S.team.slice(0,3)})}
+  // only draw the 40 nearest explorers that are close enough to see
+  const f=1-Math.exp(-10*dt);
+  [...NET.others.values()].map(o=>[o,(o.tx-P.x)**2+(o.tz-P.z)**2]).sort((a,b)=>a[1]-b[1]).forEach(([o,d2],k)=>{
+    const show=k<40&&d2<170*170;
+    if(show&&!o.shown){o.shown=true;if(o.dirty||!o.model)buildOther(o);G.scene.add(o.g);o.petObjs.forEach(x=>G.scene.add(x))}
+    else if(!show&&o.shown){o.shown=false;removeOther(o)}
+    const jump=Math.hypot(o.tx-o.g.position.x,o.tz-o.g.position.z)>40;
+    o.g.position.x=jump?o.tx:o.g.position.x+(o.tx-o.g.position.x)*f;o.g.position.z=jump?o.tz:o.g.position.z+(o.tz-o.g.position.z)*f;
+    let dr=o.tr-o.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.g.rotation.y+=dr*f;
+    if(!o.shown)return;if(o.dirty)buildOther(o);
+    animOf(o.model)(t+o.id,o.mv?1:0);
+    let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
+      if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
+      x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=0;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
+    if(o.mv&&o.look.trail&&o.look.trail!=='none')spawnTrail(o,o.look.trail,dt,o.g.position)});
 }
 
 // ================= low-poly models: creatures, people, markers =================
@@ -852,6 +1073,7 @@ const GUIDES=[
   ()=>makeHuman({skin:'#c68642',shirt:'#5ee7ff',tail:'#2fbfa0',hairStyle:'long',hair:'#ff7ac3'}),
 ];
 const makePet=id=>makeCreature(PETSPEC[id]);
+const GUIDES_NAME=['Surfer Sol','Elfie the Elf','Wizard Wren','Cowboy Cal','Fairy Fern','Genie Jun','Builder Bo','Storyteller Sage','Snowy the Snowman','Marina the Mermaid'];
 const SKINS=['#ffdbac','#f1c27d','#e0ac69','#c68642','#8d5524','#5c3a21'],HAIRS=['#2b1d14','#3b2a20','#8a5a33','#d8a657','#1d1730','#b5652e','#5a47c9','#ff7ac3'],STYLES=['short','spiky','long','curly','bun'];
 function playerLook(name){let h=0;for(const ch of String(name||'guest'))h=(h*31+ch.charCodeAt(0))>>>0;const r=k=>((h>>>(k*3))%997);
   return{skin:SKINS[r(1)%SKINS.length],hair:HAIRS[r(2)%HAIRS.length],hairStyle:STYLES[r(3)%STYLES.length],shirt:`hsl(${r(4)%360},70%,60%)`,pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a'][r(5)%4],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43'][r(6)%4]}}
@@ -868,7 +1090,7 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 
 // ================= 3D world: a hub island + 10 topic islands joined by bridges =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
-const N=WORLDS.length,HUB_R=24,RING=190,ISL_R=54,TREASURES=5;
+const N=WORLDS.length,HUB_R=34,RING=230,ISL_R=72,TREASURES=5;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
 const islAng=i=>i*Math.PI*2/N;
@@ -876,11 +1098,11 @@ const islC=i=>polar(RING,islAng(i));
 const dirOut=i=>polar(1,islAng(i));
 const perpOf=i=>v3(Math.cos(islAng(i)),0,-Math.sin(islAng(i)));
 const entranceOf=i=>islC(i).addScaledVector(dirOut(i),-(ISL_R-5));
-const lateral=(i,t)=>15*Math.sin(t*Math.PI*2+i*1.7)*(.35+.65*Math.sin(t*Math.PI));
+const lateral=(i,t)=>20*Math.sin(t*Math.PI*2+i*1.7)*(.35+.65*Math.sin(t*Math.PI));
 const nodePos=(i,j)=>{const t=j/(NODES.length-1),E=entranceOf(i),B=islC(i).addScaledVector(dirOut(i),ISL_R-9);return E.lerp(B,t).addScaledVector(perpOf(i),lateral(i,t))};
 const sideOf=i=>-(Math.sign(lateral(i,.5))||1);
-const landmarkPos=i=>islC(i).addScaledVector(perpOf(i),sideOf(i)*30).addScaledVector(dirOut(i),4);
-const guidePos=i=>entranceOf(i).addScaledVector(perpOf(i),sideOf(i)*12).addScaledVector(dirOut(i),3);
+const landmarkPos=i=>islC(i).addScaledVector(perpOf(i),sideOf(i)*42).addScaledVector(dirOut(i),4);
+const guidePos=i=>entranceOf(i).addScaledVector(perpOf(i),sideOf(i)*10).addScaledVector(dirOut(i),3);
 const texCache={};
 function emojiTex(e){if(texCache[e])return texCache[e];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.font='96px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,74);
@@ -894,7 +1116,18 @@ function labelSprite(text,bg='#ffffffdd'){const c=document.createElement('canvas
 const matCache={};
 const mat=(color,o={})=>{const k=color+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshLambertMaterial({color,flatShading:true,...o}))};
 function mesh(geo,m,x=0,y=0,z=0,shadow=true){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;return o}
-function add(...o){o.forEach(x=>G.scene.add(x));return o[0]}
+function add(...o){o.forEach(x=>{G.scene.add(x);if(G.collect)G.collect.push(x)});return o[0]}
+// Merge lots of static scenery into one mesh per material: far fewer draw calls on school laptops.
+function flushCollect(){const list=G.collect||[];G.collect=null;const by=new Map(),drop=[];
+  list.forEach(o=>{if(o.userData.dyn||o.isSprite||o.isInstancedMesh)return;const ms=[];
+    if(o.isMesh)ms.push(o);else if(o.isGroup){let ok=true;o.traverse(c=>{if(c.isSprite||c.userData.dyn)ok=false;else if(c.isMesh)ms.push(c)});if(!ok)return}
+    o.updateMatrixWorld(true);ms.forEach(m=>{const k=m.material;if(!by.has(k))by.set(k,[]);by.get(k).push(m)});drop.push(o)});
+  by.forEach((ms,material)=>{const geos=ms.map(m=>{const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone());g.applyMatrix4(m.matrixWorld);return g});
+    let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
+    geos.forEach(g=>{pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose()});
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.computeBoundingSphere();
+    const mm=new THREE.Mesh(bg,material);mm.castShadow=true;mm.receiveShadow=true;G.scene.add(mm)});
+  drop.forEach(o=>G.scene.remove(o));}
 const shade=(c,f=.82)=>'#'+new THREE.Color(c).multiplyScalar(f).getHexString();
 
 function initWorld(){
@@ -915,7 +1148,7 @@ function initWorld(){
   const wpos=wg.attributes.position,wbase=Float32Array.from(wpos.array);
   G.anim.push(t=>{const px=Math.round(G.P.position.x/5)*5,pz=Math.round(G.P.position.z/5)*5;water.position.x=px;water.position.z=pz;
     for(let k=0;k<wpos.count;k++){const x=wbase[k*3]+px,z=wbase[k*3+2]+pz;wpos.array[k*3+1]=Math.sin(x*.18+t*1.4)*.22+Math.cos(z*.15+t*1.1)*.2}wpos.needsUpdate=true});
-  for(let k=0;k<18;k++){const p=polar(270+rng()*90,rng()*Math.PI*2),s=3+rng()*5;
+  for(let k=0;k<18;k++){const p=polar(330+rng()*90,rng()*Math.PI*2),s=3+rng()*5;
     add(mesh(new THREE.CylinderGeometry(s,s*1.3,2,9),mat('#f2deb0'),p.x,-1,p.z,false));
     if(rng()<.7)decor('palm',p.clone().add(v3(0,0,0)),rng)}
   // hub island
@@ -923,16 +1156,18 @@ function initWorld(){
   const crystal=add(mesh(new THREE.OctahedronGeometry(1.6),mat('#9f87ff',{emissive:'#4b2fd6',emissiveIntensity:.35}),0,2.6,0));crystal.scale.y=1.6;
   G.anim.push(t=>{crystal.rotation.y=t*.8;crystal.position.y=2.6+Math.sin(t*2)*.25});
   add(mesh(new THREE.CylinderGeometry(1.8,2.2,.8,8),mat('#cfc6e6'),0,.4,0));
-  [['place','🧭','Level check',0,0],['shop','🛒','Shop',13,Math.PI*.1],['wardrobe','👕','Wardrobe',13,Math.PI*.7],['pets','🏠','Pet house',13,Math.PI*1.1]].forEach(([kind,e,name,r,t])=>{const p=polar(r,t);
+  [['place','🧭','Level check',0,0],['shop','🛒','Shop',18,Math.PI*.125],['wardrobe','👕','Wardrobe',18,Math.PI*.625],['pets','🏠','Pet house',18,Math.PI*1.125]].forEach(([kind,e,name,r,t])=>{const p=polar(r,t);
     if(kind!=='place'){add(mesh(new THREE.BoxGeometry(2.6,1.6,2.6),mat({shop:'#ffcf70',wardrobe:'#a8ecd0',pets:'#ff9ec7'}[kind]),p.x,.8,p.z));
       const roof=add(mesh(new THREE.ConeGeometry(2.4,1.6,4),mat({shop:'#e85d5d',wardrobe:'#2fbf71',pets:'#7b5cff'}[kind]),p.x,2.4,p.z));roof.rotation.y=Math.PI/4}
     const l=add(labelSprite(name));l.position.set(p.x,kind==='place'?7.6:5.9,p.z);l.scale.multiplyScalar(.7);
     G.staticTriggers.push({id:'hub-'+kind,kind,pos:p,r:kind==='place'?2.8:2.6})});
   const hubSign=add(labelSprite('🥚 Hatchery Plaza'));hubSign.position.set(0,9.5,0);
   // bridges: hub → every island, and around the ring island → island
+  G.collect=[];
   for(let i=0;i<N;i++){const d=dirOut(i);bridge(d.clone().multiplyScalar(HUB_R-1.5),G.cs[i].clone().addScaledVector(d,-(ISL_R-1.5)),true);
     const j=(i+1)%N,u=G.cs[j].clone().sub(G.cs[i]).normalize();bridge(G.cs[i].clone().addScaledVector(u,ISL_R-1.5),G.cs[j].clone().addScaledVector(u,-(ISL_R-1.5)),false)}
-  // topic islands
+  flushCollect();
+  // grade islands
   WORLDS.forEach((w,i)=>buildIsland(w,i,rng));
   // player
   const P=new THREE.Group();G.model=makeHuman(playerLook('guest'));P.add(G.model);P.position.set(0,0,6);scene.add(P);G.P=P;
@@ -948,7 +1183,7 @@ function initWorld(){
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
   addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
-    if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big')});
+    if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[1-8]$/.test(e.key))doEmote(+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
   const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
@@ -977,7 +1212,8 @@ function buildIsland(w,i,rng){
   const C=G.cs[i],d=dirOut(i),pp=perpOf(i);
   baseIsland(C,ISL_R,w.ground);
   const ends=G.bridges.flatMap(b=>[b.a,b.b]);
-  for(let k=0;k<40;k++){const q=C.clone().add(polar(ISL_R-.3,k/40*Math.PI*2+rng()*.1));if(ends.some(e=>e.distanceTo(q)<7.5))continue;
+  G.collect=[];
+  for(let k=0;k<56;k++){const q=C.clone().add(polar(ISL_R-.3,k/56*Math.PI*2+rng()*.1));if(ends.some(e=>e.distanceTo(q)<7.5))continue;
     const r=1.5+rng()*2.2,m=add(mesh(new THREE.DodecahedronGeometry(r,0),mat(shade(w.ground,.72)),q.x,-.7+rng()*.5,q.z));m.scale.set(1,.5+rng()*.4,1);m.rotation.set(rng(),rng()*3,rng())}
   // path: bridge end → nodes
   const pts=[C.clone().addScaledVector(d,-(ISL_R-1.5)),...NODES.map((_,j)=>nodePos(i,j))],stones=[];
@@ -988,19 +1224,19 @@ function buildIsland(w,i,rng){
   G.nodes[i]=NODES.map((t,j)=>{const p=nodePos(i,j),boss=t==='boss',g=new THREE.Group();g.position.copy(p);
     g.add(mesh(new THREE.CylinderGeometry(boss?2.8:1.5,boss?3.2:1.8,boss?1.6:.6,10),mat('#ffffff'),0,boss?.8:.3,0));
     const ring=mesh(new THREE.TorusGeometry(boss?3.3:1.9,.18,6,28),new THREE.MeshLambertMaterial({color:'#ffd166',emissive:'#ffb627',emissiveIntensity:.6}),0,.15,0,false);ring.rotation.x=Math.PI/2;g.add(ring);
-    const sp=boss?BOSSES[i]():t==='egg'?makeEgg():t==='chest'?makeGift():makeStar(),base=boss?2.6:t==='q'?1.1:1;sp.scale.setScalar(base);sp.position.y=boss?1.6:t==='q'?1.9:.6;if(boss)sp.rotation.y=islAng(i)+Math.PI;g.add(sp);
+    const sp=boss?BOSSES[OLD_IDX[i]]():t==='egg'?makeEgg():t==='chest'?makeGift():makeStar(),base=boss?2.6:t==='q'?1.1:1;sp.scale.setScalar(base);sp.position.y=boss?1.6:t==='q'?1.9:.6;if(boss)sp.rotation.y=islAng(i)+Math.PI;g.add(sp);
     const tick=sprite('✅',1);tick.position.set(boss?2.5:1,boss?8.8:3.6,0);g.add(tick);
     if(boss){const l=labelSprite('Boss: '+w.boss[1]);l.position.y=10;g.add(l)}
     add(g);const node={g,ring,sp,tick,t,i,j,boss,base,pos:p,phase:rng()*6};
     G.anim.push(tt=>{const ph=node.phase;if(boss)animOf(sp)(tt+ph,0);else if(t==='q'){sp.rotation.y=tt*1.5+ph;sp.position.y=1.9+Math.sin(tt*2+ph)*.2}else if(t==='egg')sp.rotation.z=Math.sin(tt*3+ph)*.1;else{sp.position.y=.6+Math.abs(Math.sin(tt*2+ph))*.25;sp.rotation.y=Math.sin(tt+ph)*.3}if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
     return node});
   // entrance sign, landmark, guide
-  const sign=add(labelSprite(`${w.icon} ${w.name}`));sign.position.copy(entranceOf(i).addScaledVector(d,-3)).setY(6);sign.scale.multiplyScalar(1.15);
+  const sign=add(labelSprite(`${w.icon} ${w.title}`));sign.position.copy(entranceOf(i).addScaledVector(d,-3)).setY(6);sign.scale.multiplyScalar(1.15);
   const L=landmarkPos(i);landmark(w.landmark,L,i);
   const gp=guidePos(i);add(mesh(new THREE.CylinderGeometry(1.3,1.5,.5,10),mat('#ffffff'),gp.x,.25,gp.z));
-  const gs=add(GUIDES[i]());gs.position.set(gp.x,.5,gp.z);gs.rotation.y=islAng(i)+Math.PI;
+  const gs=add(GUIDES[OLD_IDX[i]]());gs.position.set(gp.x,.5,gp.z);gs.rotation.y=islAng(i)+Math.PI;
   G.anim.push(t=>{animOf(gs)(t+i,0);const dx=G.P.position.x-gp.x,dz=G.P.position.z-gp.z;if(dx*dx+dz*dz<160){let d=Math.atan2(dx,dz)-gs.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));gs.rotation.y+=d*.06}});const bub=add(sprite('💬',1.4));bub.position.set(gp.x+1.2,4,gp.z);
-  const gl=add(labelSprite('Guide · tips'));gl.scale.multiplyScalar(.6);gl.position.set(gp.x,5.2,gp.z);
+  const gl=add(labelSprite('📖 Lesson'));gl.scale.multiplyScalar(.6);gl.position.set(gp.x,5.2,gp.z);
   G.anim.push(t=>{bub.position.y=4+Math.sin(t*3+i)*.2});
   G.staticTriggers.push({id:'guide'+i,kind:'guide',w:i,pos:gp,r:2.2});
   // hidden treasure chests (off the path)
@@ -1013,16 +1249,17 @@ function buildIsland(w,i,rng){
     const sp=sprite('✨',1.3);sp.position.y=2;g.add(sp);G.anim.push(t=>{sp.material.opacity=.5+.5*Math.sin(t*4+k)});
     add(g);G.chests[i].push({g,pos:p,key:`${i}-${k}`});k++}
   // decorations
-  for(let k=0;k<180;k++){const p=C.clone().add(polar(3+rng()*(ISL_R-5),rng()*Math.PI*2));
+  for(let k=0;k<340;k++){const p=C.clone().add(polar(3+rng()*(ISL_R-5),rng()*Math.PI*2));
     if(avoid.some(q=>q.distanceTo(p)<(q===L?9:4.2)))continue;decor(w.deco,p,rng)}
-  if(['tree','forest','cloud','cactus','shapes','crystal'].includes(w.deco)){const n=800,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color();let k=0;
+  flushCollect();
+  if(['tree','forest','cloud','cactus','shapes','crystal'].includes(w.deco)){const n=1500,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color();let k=0;
     for(let tries=0;k<n&&tries<n*3;tries++){const q=C.clone().add(polar(2+rng()*(ISL_R-3.5),rng()*Math.PI*2));if(pts.some(a=>a.distanceTo(q)<1.5))continue;
       m4.makeRotationY(rng()*3);m4.setPosition(q.x,.22,q.z);gi.setMatrixAt(k,m4);col.set(shade(w.ground,.68+rng()*.25));gi.setColorAt(k,col);k++}
     gi.count=k;gi.receiveShadow=true;add(gi)}
   // magic shield over locked islands
   const dome=add(mesh(new THREE.SphereGeometry(ISL_R+2,32,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:'#a98bff',transparent:true,opacity:.28,depthWrite:false,emissive:'#5b3fd6',emissiveIntensity:.25}),C.x,-.5,C.z,false));
   const lock=makePadlock();lock.scale.setScalar(4);dome.add(lock);lock.position.set(0,ISL_R+6,0);G.anim.push(t=>{lock.rotation.y=t*.5});
-  const ll=labelSprite(i?`Beat the ${WORLDS[i-1].boss[1]} to open`:'');ll.scale.multiplyScalar(1.4);ll.position.set(0,ISL_R+10,0);dome.add(ll);
+  const ll=labelSprite(i?`Grade ${w.grade}: beat the ${WORLDS[i-1].boss[1]} to open`:'');ll.scale.multiplyScalar(1.4);ll.position.set(0,ISL_R+10,0);dome.add(ll);
   G.domes[i]=dome;
 }
 function decor(type,p,rng){const s=.7+rng()*.8,r=rng();
@@ -1041,11 +1278,11 @@ function decor(type,p,rng){const s=.7+rng()*.8,r=rng();
   else if(type==='cactus'){if(r<.55){add(mesh(new THREE.CylinderGeometry(.4*s,.45*s,3*s,7),mat('#4d9a4f'),p.x,1.5*s,p.z));
       [-1,1].forEach(k=>{if(rng()<.7){add(mesh(new THREE.CylinderGeometry(.25*s,.25*s,1.2*s,6),mat('#4d9a4f'),p.x+k*.7*s,(1.6+rng())*s,p.z))}})}
     else{const h=1.5+rng()*4;add(mesh(new THREE.BoxGeometry(2.2*s,h,2*s),mat(pick(['#c9663a','#d9814f','#b8572e'])),p.x,h/2,p.z))}}
-  else if(type==='cloud'){if(r<.5){const g=new THREE.Group(),y=3+rng()*5;[0,1,2].forEach(k=>{const c=mesh(ICO((1-k*.2)*1.3*s,0),mat('#ffffff'),k*1.1*s-1,y,(k%2)*.5,false);c.rotation.set(k,k*2,0);g.add(c)});g.position.set(p.x,0,p.z);add(g);const ph=rng()*6;G.anim.push(t=>g.position.y=Math.sin(t*.7+ph)*.6)}
+  else if(type==='cloud'){if(r<.5){const g=new THREE.Group(),y=3+rng()*5;[0,1,2].forEach(k=>{const c=mesh(ICO((1-k*.2)*1.3*s,0),mat('#ffffff'),k*1.1*s-1,y,(k%2)*.5,false);c.rotation.set(k,k*2,0);g.add(c)});g.position.set(p.x,0,p.z);g.userData.dyn=1;add(g);const ph=rng()*6;G.anim.push(t=>g.position.y=Math.sin(t*.7+ph)*.6)}
     else{add(mesh(new THREE.CylinderGeometry(.2*s,.3*s,1.4*s,6),mat('#b98b6b'),p.x,.7*s,p.z),mesh(ICO(1.2*s,0),mat(pick(['#ffc6e5','#c6f1ff','#fff3b0'])),p.x,2.2*s,p.z))}}
   else if(type==='shapes'){const geos=[new THREE.BoxGeometry(1.4*s,1.4*s,1.4*s),new THREE.TetrahedronGeometry(1.1*s),new THREE.TorusGeometry(.8*s,.3*s,8,16),new THREE.SphereGeometry(.9*s,10,8),new THREE.ConeGeometry(.9*s,1.8*s,6),new THREE.CylinderGeometry(.7*s,.7*s,1.6*s,12)];
     const o=add(mesh(pick(geos),mat(pick(['#ff9ec7','#9f87ff','#5ee7ff','#ffd166','#7be0a8','#ff8a65'])),p.x,1+(r<.4?2+rng()*3:0),p.z));
-    if(r<.4){const ph=rng()*6,y0=o.position.y;G.anim.push(t=>{o.rotation.y=t*.6+ph;o.rotation.x=t*.4;o.position.y=y0+Math.sin(t+ph)*.4})}}
+    if(r<.4){o.userData.dyn=1;const ph=rng()*6,y0=o.position.y;G.anim.push(t=>{o.rotation.y=t*.6+ph;o.rotation.x=t*.4;o.position.y=y0+Math.sin(t+ph)*.4})}}
   else if(type==='lava'){if(r<.6)rock(1.2*s,'#5b4a4a',.5*s);
     else{const l=add(mesh(new THREE.CircleGeometry(1.4*s,10),mat('#ff7b2e',{emissive:'#ff4d00',emissiveIntensity:.8}),p.x,.06,p.z,false));l.rotation.x=-Math.PI/2}}
   else if(type==='forest'){if(r<.6){tree('#6b4a2f',pick(['#2f7d4f','#3a8f5c','#24693f']),1.4,r<.35)}
@@ -1054,7 +1291,7 @@ function decor(type,p,rng){const s=.7+rng()*.8,r=rng();
     else if(r<.8)add(mesh(new THREE.BoxGeometry(1.4*s,1*s,1.2*s),new THREE.MeshLambertMaterial({color:'#bfe9ff',transparent:true,opacity:.8}),p.x,.5*s,p.z));
     else add(mesh(new THREE.SphereGeometry(.6*s,8,6),mat('#ffffff'),p.x,.4*s,p.z))}
   else{if(r<.6){const c=pick(['#ff7f9e','#ffb36b','#b98cff']);for(let k=0;k<3;k++){const b=add(mesh(new THREE.CylinderGeometry(.18,.25,(1.2+k*.5)*s,5),mat(c),p.x+(k-1)*.4,(.6+k*.25)*s,p.z+(k%2)*.3));b.rotation.z=(k-1)*.35}}
-    else{const b=add(mesh(new THREE.SphereGeometry(.4*s,8,6),new THREE.MeshLambertMaterial({color:'#e8f7ff',transparent:true,opacity:.6}),p.x,1,p.z,false));const ph=rng()*6;G.anim.push(t=>b.position.y=1+((t*.6+ph)%4))}}
+    else{const b=add(mesh(new THREE.SphereGeometry(.4*s,8,6),new THREE.MeshLambertMaterial({color:'#e8f7ff',transparent:true,opacity:.6}),p.x,1,p.z,false));b.userData.dyn=1;const ph=rng()*6;G.anim.push(t=>b.position.y=1+((t*.6+ph)%4))}}
 }
 function landmark(type,p,i){
   const g=new THREE.Group();g.position.copy(p);add(g);const M=(geo,c,x,y,z,o)=>{const m=mesh(geo,mat(c,o),x,y,z);g.add(m);return m};
@@ -1090,7 +1327,7 @@ function walkable(p){if(islandAt(p)!==-2)return true;return G.bridges.some(b=>se
 function refreshWorld(){
   if(!G.R)return;
   G.triggers=[...G.staticTriggers];
-  WORLDS.forEach((w,i)=>{const open=i<S.unlocked;G.domes[i].visible=!open;
+  WORLDS.forEach((w,i)=>{const open=isOpen(i);G.domes[i].visible=!open;
     G.nodes[i].forEach(n=>{const prog=S.progress[i],done=n.j<prog,cur=n.j===prog,ahead=n.j>prog;n.cur=cur&&open;
       n.tick.visible=done;n.ring.visible=cur||done;n.ring.material.color.set(cur?'#ffd166':'#7be0a8');n.ring.material.emissive.set(cur?'#ffb627':'#2ec27e');if(!cur)n.ring.scale.set(1,1,1);
       n.sp.scale.setScalar(n.base*(ahead?.6:1));
@@ -1103,28 +1340,60 @@ function refreshWorld(){
   drawMinimap();
 }
 function renderZone(force){
-  if(!G.P)return;const s=islandAt(G.P.position),key=String(s);if(!force&&key===G.zone)return;G.zone=key;
+  if(!G.P)return;const s=islandAt(G.P.position);let z=-1;
+  if(s>=0){let best=1e9;G.nodes[s].forEach(n=>{const d=n.pos.distanceTo(G.P.position);if(d<best){best=d;z=n.boss?4:zoneOfNode(n.j)}})}
+  const key=s+'|'+z;if(!force&&key===G.zone)return;G.zone=key;
   if(s===-2)return; // keep the last name while crossing a bridge
-  const found=s>=0?G.chests[s].filter(c=>S.found[c.key]).length:0;
-  $('#zone').innerHTML=s<0?'🏠 Hatchery Plaza <span class="dim">· cross a bridge to explore</span>'
-    :`${WORLDS[s].icon} ${WORLDS[s].name} <span class="dim">· ${SKILLS[WORLDS[s].skill]} · level ${level(WORLDS[s].skill)} · ⭐ ${S.progress[s]}/${NODES.length} · 🗝️ ${found}/${TREASURES}</span>`;
+  if(s<0){$('#zone').innerHTML='🏠 Hatchery Plaza <span class="dim">· cross a bridge to your grade\'s island</span>';return}
+  const w=WORLDS[s],found=G.chests[s].filter(c=>S.found[c.key]).length,zn=z===4?`${w.boss[0]} Boss: ${w.boss[1]}`:`${TOPIC_ICON[w.zones[z][0]]} ${w.zones[z][3]}`;
+  $('#zone').innerHTML=`${w.icon} <b>${w.title}</b><br><span class="dim">${zn} · ⭐ ${S.progress[s]}/${NODES.length} · 🗝️ ${found}/${TREASURES}</span> <button class="btn alt" id="lessonBtn" style="padding:3px 10px;margin-left:4px">📖 Lesson</button>`;
+  $('#lessonBtn').onclick=()=>openLesson(s,z===4?0:z+1);
+  if(!S.lessonSeen[s]&&!modalOpen()){S.lessonSeen[s]=1;save();setTimeout(()=>{if(!modalOpen())openLesson(s,0)},400)}
 }
 function fire(t){
   G.target=null;G.marker.visible=false;
   if(t.kind==='node')startQuiz({w:t.w,node:t.node});
   else if(t.kind==='treasure')startQuiz({w:t.w,treasure:t.key});
-  else if(t.kind==='guide')openGuide(t.w);
+  else if(t.kind==='guide')openLesson(t.w,0);
   else if(t.kind==='place')startQuiz({placement:true});
   else openPanel(t.kind);
 }
-function openGuide(i){const w=WORLDS[i],found=G.chests[i].filter(c=>S.found[c.key]).length;
-  openModal(`<div class="center"><div class="big">${w.guide}</div><h2 style="margin:0">Welcome to ${w.name}!</h2><p class="dim">This island is all about <b>${SKILLS[w.skill]}</b>.</p></div>
-    <div class="fb info">💡 ${w.tip}</div>
-    <p class="center">🗝️ Hidden treasure chests found here: <b>${found}/${TREASURES}</b>${found<TREASURES?' (look off the path!)':' 🎉'}</p>
-    <div class="row" style="justify-content:center"><button class="btn" id="gp">Practice ×5</button>
-    <a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(w.ka)}">Learn on Khan Academy ↗</a>
-    <button class="btn alt" id="gx">Thanks!</button></div>`);
-  $('#gp').onclick=()=>startQuiz({w:i,practice:true});$('#gx').onclick=()=>closeModal();
+// The guide's lesson: an overview of the island plus a full lesson for each of its 4 zones.
+function exampleHtml(q){return `${q.story?`<div class="story" style="font-size:17px;margin:4px 0">${q.story}</div>`:''}<div><b>${q.prompt}</b> ${q.text&&q.text.length<40?`<span class="ex">${q.text}</span>`:''}</div>
+  ${q.svg?`<div class="center">${q.svg}</div>`:''}${q.visual?`<div class="fracbar" style="max-width:240px;margin:6px 0">${Array.from({length:q.visual.d},(_,k)=>`<span class="${k<q.visual.n?'on':''}" style="height:26px"></span>`).join('')}</div>`:''}`}
+function openLesson(i,tab=0){
+  const w=WORLDS[i],gp=GUIDES_NAME[OLD_IDX[i]],found=G.chests[i].filter(c=>S.found[c.key]).length;
+  const tabs=['🗺️ Overview',...w.zones.map(z=>`${TOPIC_ICON[z[0]]} ${z[3]}`)];
+  let body='';
+  if(tab===0){body=`<p>Hi, I'm <b>${gp}</b>, your guide on <b>${w.title}</b>! This island has <b>4 zones</b>, one for each topic you'll practise in Grade ${w.grade}:</p>
+      <ol class="zl">${w.zones.map((z,k)=>`<li><b>${TOPIC_ICON[z[0]]} ${z[3]}</b> <span class="dim">(${SKILLS[z[0]]}) · ${Math.max(0,Math.min(3,S.progress[i]-k*3))}/3 done</span></li>`).join('')}</ol>
+      <h4>How this island works</h4><ul>${ISLAND_HOWTO.map(t=>`<li>${t}</li>`).join('')}</ul>
+      <p class="center">⭐ Challenges done: <b>${S.progress[i]}/${NODES.length}</b> · 🗝️ Treasures found: <b>${found}/${TREASURES}</b></p>
+      <p class="dim">Tap a zone above to read its full lesson before you start. You can come back to me any time (walk to me, or press 📖 Lesson at the top).</p>`}
+  else{const z=w.zones[tab-1],[skill,lo,hi,name]=z,L=LESSONS[`${w.grade}-${tab-1}`]||{intro:'',words:[],steps:[],watch:[]};
+    const ex=[GEN[skill](lo),GEN[skill](hi)];
+    body=`<h3 style="margin:0 0 4px">${TOPIC_ICON[skill]} ${name}</h3><p class="dim" style="margin-top:0">Zone ${tab} of 4 · ${SKILLS[skill]} · questions from level ${lo}${hi>lo?` to ${hi}`:''}</p>
+      <p>${L.intro}</p>
+      <h4>🔑 Key words</h4><table class="kw">${L.words.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table>
+      <h4>🪜 How to do it, step by step</h4><ol>${L.steps.map(t=>`<li>${t}</li>`).join('')}</ol>
+      <h4>✏️ Worked examples</h4>${ex.map((q,k)=>`<div class="card exm"><div class="dim" style="font-size:13px">Example ${k+1}</div>${exampleHtml(q)}<div class="fb info" style="margin-top:6px">Answer: <b>${q.ans}</b>. ${q.explain}</div></div>`).join('')}
+      <h4>⚠️ Watch out for</h4><ul>${L.watch.map(t=>`<li>${t}</li>`).join('')}</ul>
+      <h4>🎯 Try one (just practice, no score)</h4><div id="tryq"></div>
+      <p><a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(TOPIC_KA[skill])}" target="_blank" rel="noopener">More videos & practice on Khan Academy ↗</a></p>`}
+  openModal(`<div class="panelhead"><h2 style="font-size:20px">📖 ${w.icon} ${w.title}</h2><button class="x" id="lx" title="Close">✕</button></div>
+    <div class="wtabs" style="margin-bottom:10px">${tabs.map((t,k)=>`<button class="pillb ${k===tab?'on':''}" data-lt="${k}">${t}</button>`).join('')}</div>
+    <div class="lesson">${body}</div>
+    <div class="row" style="justify-content:space-between;margin-top:12px">${tab>0?`<button class="btn alt" data-lt="${tab-1}">← Back</button>`:'<span></span>'}
+      ${tab<4?`<button class="btn" data-lt="${tab+1}">${tab===0?'Start the lessons':'Next zone'} →</button>`:'<button class="btn" id="lgo">Let\'s go! 🚀</button>'}</div>`);
+  $('.sheet').classList.add('wide');
+  document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{openLesson(i,+b.dataset.lt);$('.sheet').scrollTop=0});
+  $('#lx').onclick=()=>closeModal();const go=$('#lgo');if(go)go.onclick=()=>closeModal();
+  if(tab>0){const [skill,lo,hi]=w.zones[tab-1];const tryOne=()=>{const q=GEN[skill](ri(lo,hi)),box=$('#tryq');if(!box)return;
+      box.innerHTML=`<div class="card">${exampleHtml(q)}<div class="choices" style="margin-top:8px">${q.choices.map((c,k)=>`<button class="ch" data-tc="${k}" style="font-size:18px;padding:10px">${c}</button>`).join('')}</div><div id="tryfb"></div></div>`;
+      box.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.tc]===String(q.ans);
+        box.querySelectorAll('[data-tc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.tc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
+        beep(ok?880:200,.12);$('#tryfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'✅ Yes! ':'Not quite. '}The answer is <b>${q.ans}</b>. ${q.explain}</div><button class="btn alt" id="tryn" style="margin-top:8px">Another one</button>`;$('#tryn').onclick=tryOne})};
+    tryOne()}
 }
 function travel(where){
   const f=$('#fade');f.classList.add('on');beep(523,.12);beep(784,.15,'triangle',.1,.1);
@@ -1135,13 +1404,13 @@ function travel(where){
 function initMinimap(){const c=$('#mini');c.onclick=e=>{const r=c.getBoundingClientRect(),sc=(RING+ISL_R+8)/(r.width/2);
   const x=(e.clientX-r.left-r.width/2)*sc,z=(e.clientY-r.top-r.height/2)*sc,p=v3(x,0,z);
   if(Math.hypot(x,z)<HUB_R+6){travel(-1);return}
-  for(let i=0;i<N;i++)if(p.distanceTo(G.cs[i])<ISL_R+6){if(i>=S.unlocked){toast(`🔒 ${WORLDS[i].name} is still locked`);return}travel(i);return}};
+  for(let i=0;i<N;i++)if(p.distanceTo(G.cs[i])<ISL_R+6){if(!isOpen(i)){toast(`🔒 ${WORLDS[i].title} is still locked`);return}travel(i);return}};
   setInterval(drawMinimap,250)}
 function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const W=c.width,x=c.getContext('2d'),sc=(W/2)/(RING+ISL_R+8),o=W/2,P=q=>[o+q.x*sc,o+q.z*sc];
   x.clearRect(0,0,W,W);x.fillStyle='#5fc0f5';x.beginPath();x.arc(o,o,W/2,0,7);x.fill();
   x.strokeStyle='#b07a4a';x.lineWidth=Math.max(2,4*sc);G.bridges.forEach(b=>{x.beginPath();x.moveTo(...P(b.a));x.lineTo(...P(b.b));x.stroke()});
   x.fillStyle='#d8c9ae';x.beginPath();x.arc(o,o,HUB_R*sc,0,7);x.fill();
-  WORLDS.forEach((w,i)=>{const [cx,cy]=P(G.cs[i]),open=i<S.unlocked;x.fillStyle=open?w.ground:'#b7b1c6';x.beginPath();x.arc(cx,cy,ISL_R*sc,0,7);x.fill();
+  WORLDS.forEach((w,i)=>{const [cx,cy]=P(G.cs[i]),open=isOpen(i);x.fillStyle=open?w.ground:'#b7b1c6';x.beginPath();x.arc(cx,cy,ISL_R*sc,0,7);x.fill();
     if(open){const n=G.nodes[i][Math.min(NODES.length-1,S.progress[i])];if(S.progress[i]<NODES.length){const [nx,ny]=P(n.pos);x.fillStyle='#ffb627';x.beginPath();x.arc(nx,ny,3,0,7);x.fill()}}
     x.font=`${Math.round(ISL_R*sc)}px "Segoe UI Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(open?w.icon:'🔒',cx,cy)});
   const [px,py]=P(G.P.position);x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(px,py,5,0,7);x.fill();x.stroke();
@@ -1158,10 +1427,10 @@ function tick(){
     let nx=prev.clone().add(mv);
     if(!walkable(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=walkable(a)?a:walkable(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
     const s=islandAt(nx);
-    if(s>=0&&s>=S.unlocked&&islandAt(prev)!==s){nx=prev;G.target=null;G.marker.visible=false;
-      if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(`🔒 ${WORLDS[s].name} opens when you beat the ${WORLDS[s-1].boss[1]}!`)}}
+    if(s>=0&&!isOpen(s)&&islandAt(prev)!==s){nx=prev;G.target=null;G.marker.visible=false;
+      if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(`🔒 ${WORLDS[s].title} opens when you beat the ${WORLDS[s-1].boss[1]}!`)}}
     P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
-  P.position.y=0;animOf(G.model)(t,moving?1:0);trailTick(t,dt,moving);
+  P.position.y=0;animOf(G.model)(t,moving?1:0);trailTick(t,dt,moving);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   let lead=P.position;G.pets.forEach((s,i)=>{const want=v3(0,0,0).subVectors(s.position,lead);want.y=0;let go=0;
     if(want.length()>1.9){const ox=s.position.x,oz=s.position.z;want.setLength(1.9);s.position.x=lead.x+want.x;s.position.z=lead.z+want.z;
       const dx=s.position.x-ox,dz=s.position.z-oz;if(dx*dx+dz*dz>1e-6){s.rotation.y=Math.atan2(dx,dz);go=1}}
@@ -1202,18 +1471,20 @@ function renderSkills(){
       Not sure? Press <b>🤷 I don't know</b> instead of guessing so the result is accurate.</p>
       <button class="btn" id="place">${S.placed?'Retake the level check':'Take the level check'}</button></div>
     <p class="dim">The game watches how you do and makes questions harder as you improve. Questions you miss come back later so you can beat them. <b>${S.review.length}</b> waiting for review.</p>`;
-  WORLDS.forEach((w,i)=>{const s=sk(w.skill),L=level(w.skill),acc=s.total?Math.round(s.right/s.total*100):0,lock=i>=S.unlocked;
-    h+=`<div class="card"><div class="row"><b style="min-width:170px">${w.icon} ${SKILLS[w.skill]}</b><span class="dim">Level ${L}/5</span><div class="meter"><i style="width:${s.m}%"></i></div><span class="dim">${s.m}%</span></div>
+  h=`<div class="card row"><b>🎒 My grade: ${S.grade||'not set'}</b><span class="dim">${S.grade?WORLDS[S.grade-1].title:''}</span><span style="flex:1"></span><button class="btn alt" id="chgGrade">Change grade</button></div>`+h;
+  TOPIC_KEYS.forEach(k=>{const s=sk(k),L=level(k),acc=s.total?Math.round(s.right/s.total*100):0;
+    h+=`<div class="card"><div class="row"><b style="min-width:190px">${TOPIC_ICON[k]} ${SKILLS[k]}</b><span class="dim">Level ${L}/5</span><div class="meter"><i style="width:${s.m}%"></i></div><span class="dim">${s.m}%</span></div>
       <div class="row" style="margin-top:8px"><span class="dim">${s.total?`${acc}% right of ${s.total}`:'Not tried yet'}</span><span style="flex:1"></span>
-      <a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(w.ka)}" target="_blank" rel="noopener">Learn on Khan Academy ↗</a>
-      <button class="btn alt" data-s="${i}" ${lock?'disabled title="Unlock this world first"':''}>Practice ×5</button></div></div>`});
+      <a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(TOPIC_KA[k])}" target="_blank" rel="noopener">Learn on Khan Academy ↗</a>
+      <button class="btn alt" data-s="${k}">Practice ×5</button></div></div>`});
   $('#panel').innerHTML=h;
   $('#kalog').onclick=()=>{if(dq.ka>=3)return;dq.ka++;S.gems+=25;warm(5);jingle([523,784]);toast('🎓 Nice studying! +25 💎, eggs +5 warmth');render()};
-  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startQuiz({w:+b.dataset.s,practice:true}));
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startQuiz({practice:true,skill:b.dataset.s}));
+  $('#chgGrade').onclick=()=>askGrade(false);
   $('#place').onclick=()=>startQuiz({placement:true});
 }
 function renderShop(){
-  const top=S.unlocked-1,items=[
+  const top=topIsland(),items=[
     {id:'egg',ic:'🥚',n:`${WORLDS[top].name} egg`,d:'A mystery egg from your newest world.',c:120,ok:true},
     {id:'slot',ic:'🔥',n:'Extra incubator',d:'Warm more eggs at the same time.',c:S.slots===1?250:600,ok:S.slots<3},
     {id:'treat',ic:'🍪',n:'Pet treats',d:'+15 XP for every pet on your team.',c:40,ok:S.team.length>0},
@@ -1264,31 +1535,33 @@ function hatch(i){
 let Q=null,timerI=null;
 function openModal(h){$('#sheet').innerHTML=h;$('#modal').classList.remove('hidden')}
 function closeModal(){$('#modal').classList.add('hidden');clearInterval(timerI);panel=null}
-function startQuiz({w,node,practice,placement,treasure}){
+function startQuiz({w,node,practice,placement,treasure,skill}){
   panel=null;G.target=null;
   if(treasure){Q={w,type:'treasure',tkey:treasure,boss:false,i:0,total:1,right:0,gems:0,hp:0,shields:team('shield'),hints:team('hint'),since:0,q:null};nextQ();return}
   if(placement){Q={w:0,type:'placement',boss:false,i:0,total:99,right:0,gems:0,hp:0,shields:0,hints:0,since:0,q:null,pi:0,step:0,res:{}};nextQ();return}
   const type=practice?'practice':NODES[node],boss=type==='boss';
-  Q={w,node,type,boss,i:0,total:boss?6:practice?5:3,right:0,gems:0,hp:boss?4:0,
+  if(practice){skill=skill||WORLDS[w??0].zones[0][0];w=w??topicIsland(skill)}
+  Q={w,node,type,boss,skill,i:0,total:boss?6:practice?5:3,right:0,gems:0,hp:boss?4:0,
      shields:team('shield'),hints:team('hint'),time:15+team('time'),since:0,q:null};
   nextQ();
 }
 // Level check: per topic, one question at level 3. Wrong → level 1. Right → one at level 5 (right = 5, wrong = 4).
 function placeRecord(ok){
   if(!Q||Q.type!=='placement')return;
-  const k=WORLDS[Q.pi].skill;
+  const k=TOPIC_KEYS[Q.pi];
   if(Q.step===0){if(ok)Q.step=1;else{Q.res[k]=1;Q.pi++}return}
   Q.res[k]=ok?5:4;Q.step=0;Q.pi++;
 }
 function makeQ(){
-  if(Q.type==='placement'){Q.w=Math.min(Q.pi,WORLDS.length-1);const skill=WORLDS[Q.w].skill;
-    return{...GEN[skill](Q.step===0?3:5),skill}}
-  const skill=WORLDS[Q.w].skill;Q.since++;
-  if(S.review.length&&Q.since>=2&&Math.random()<.35){Q.since=0;const r=S.review.shift();return{...r,review:true}}
-  return{...GEN[skill](level(skill)),skill};
+  if(Q.type==='placement'){const skill=TOPIC_KEYS[Q.pi];Q.w=topicIsland(skill);return{...GEN[skill](Q.step===0?3:5),skill}}
+  Q.since++;
+  if(S.review.length&&Q.since>=2&&Math.random()<.3){Q.since=0;const r=S.review.shift();return{...r,review:true}}
+  if(Q.type==='practice')return{...GEN[Q.skill](level(Q.skill)),skill:Q.skill};
+  const zs=WORLDS[Q.w].zones,z=(Q.boss||Q.type==='treasure')?pick(zs):zs[zoneOfNode(Q.node)],[skill,lo,hi]=z;
+  return{...GEN[skill](Math.max(lo,Math.min(hi,level(skill)))),skill,zone:z[3]};
 }
 function nextQ(){
-  if(Q.type==='placement'&&Q.pi>=WORLDS.length){finish();return}
+  if(Q.type==='placement'&&Q.pi>=TOPIC_KEYS.length){finish();return}
   if(Q.i>=Q.total||(Q.boss&&Q.hp<=0)||(Q.boss&&Q.hp>Q.total-Q.i)){finish();return}
   Q.q=makeQ();Q.locked=false;Q.t0=Date.now();drawQ();
   clearInterval(timerI);
@@ -1297,9 +1570,9 @@ function nextQ(){
 }
 function drawQ(){
   const W=WORLDS[Q.w],q=Q.q;
-  const pl=Q.type==='placement',title=pl?`🧭 Level check: ${SKILLS[W.skill]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[W.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.name}`;
-  let h=`<div class="qtop"><span>${title}</span><span class="dim">${pl?`topic ${Q.pi+1}/${WORLDS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
-    <div class="prog"><i style="width:${(pl?Q.pi/WORLDS.length:Q.i/Q.total)*100}%"></i></div>`;
+  const pl=Q.type==='placement',title=pl?`🧭 Level check: ${SKILLS[TOPIC_KEYS[Q.pi]]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[Q.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.title}${q.zone?` · ${q.zone}`:''}`;
+  let h=`<div class="qtop"><span>${title}</span><span class="dim">${pl?`topic ${Q.pi+1}/${TOPIC_KEYS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
+    <div class="prog"><i style="width:${(pl?Q.pi/TOPIC_KEYS.length:Q.i/Q.total)*100}%"></i></div>`;
   if(Q.boss)h+=`<div class="boss" id="bossE">${W.boss[0]}</div><div class="hp">${'❤️'.repeat(Q.hp)}${'🤍'.repeat(4-Q.hp)}</div><div class="prog timer"><i id="tbar" style="width:100%"></i></div>`;
   if(q.review)h+=`<div class="center"><span class="chip" style="display:inline-flex">🔁 Review: you missed this one before</span></div>`;
   h+=`<div class="prompt">${q.prompt}</div>`;
@@ -1355,16 +1628,14 @@ function answer(i){
 }
 function drawShield(){const c=document.querySelector('.qfoot .chip');if(c)c.textContent='🛡️ '+Q.shields;if(!Q.shields&&c)c.remove()}
 function finishPlacement(){
-  let lead=0;for(const w of WORLDS){if((Q.res[w.skill]||1)>=4)lead++;else break}
-  const before=S.unlocked;
-  WORLDS.forEach(w=>{const L=Q.res[w.skill]||1;sk(w.skill).m=(L-1)*20});
-  S.unlocked=Math.max(S.unlocked,Math.min(WORLDS.length,1+lead));S.placed=true;
-  const rows=WORLDS.map(w=>{const L=Q.res[w.skill]||1;return`<div class="row" style="margin:6px 0"><b style="min-width:160px;text-align:left">${w.icon} ${SKILLS[w.skill]}</b>
+  TOPIC_KEYS.forEach(k=>{const L=Q.res[k]||1;sk(k).m=(L-1)*20});S.placed=true;
+  const rows=TOPIC_KEYS.map(k=>{const L=Q.res[k]||1;return`<div class="row" style="margin:6px 0"><b style="min-width:190px;text-align:left">${TOPIC_ICON[k]} ${SKILLS[k]}</b>
     <div class="meter"><i style="width:${L*20}%"></i></div><span>Level ${L}</span></div>`}).join('');
-  const opened=S.unlocked>before?`<p>🗺️ You're strong enough to skip ahead: <b>${S.unlocked-before}</b> new island${S.unlocked-before>1?'s':''} opened!</p>`:'';
+  let fit=1;WORLDS.forEach(w=>{if(w.zones.every(z=>(Q.res[z[0]]||1)>=z[1]))fit=Math.max(fit,w.grade)});
   confetti(30);jingle([523,659,784,1047]);
-  openModal(`<div class="center"><h2 style="margin:0">🧭 Level check done!</h2><p>${Q.right}/${Q.i} right · +${Q.gems} 💎</p></div>${rows}${opened}
-    <p class="dim center">Questions in each world now start at your level and keep adjusting as you play.</p>
+  openModal(`<div class="center"><h2 style="margin:0">🧭 Level check done!</h2><p>${Q.right}/${Q.i} right · +${Q.gems} 💎</p></div>${rows}
+    <div class="fb info">Based on this, <b>${WORLDS[fit-1].title}</b> looks like a good fit${S.grade&&fit!==S.grade?` (you picked Grade ${S.grade}; you can change your grade in 📚 Skills)`:''}.</div>
+    <p class="dim center">Questions now start at your level in every topic and keep adjusting as you play.</p>
     <div class="center"><button class="btn" id="done">Start exploring!</button></div>`);
   $('#done').onclick=()=>{closeModal();Q=null;render()};save(true);renderHeader();
 }
@@ -1382,8 +1653,8 @@ function finish(){
   clearInterval(timerI);if(Q.type==='placement'){finishPlacement();return}if(Q.type==='treasure'){finishTreasure();return}const W=WORLDS[Q.w],acc=Q.i?Q.right/Q.i:0,stars=acc>=.99?3:acc>=.6?2:1;let extra='',win=true;
   const first=Q.type!=='practice'&&Q.node===S.progress[Q.w];
   if(Q.boss){win=Q.hp<=0;
-    if(win){if(first){S.progress[Q.w]=NODES.length;if(Q.w+1<WORLDS.length&&S.unlocked<=Q.w+1){S.unlocked=Q.w+2;extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].name}</b> is now open!</p>`}
-        else if(Q.w+1>=WORLDS.length)extra+='<p>🏆 You beat every world! Keep training to max out your skills and pets.</p>'}
+    if(win){if(first){S.progress[Q.w]=NODES.length;if(Q.w+1<WORLDS.length){const was=isOpen(Q.w+1);S.unlocked=Math.max(S.unlocked,Q.w+2);if(!was)extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].title}</b> is now open!</p>`}
+        else extra+='<p>🏆 You beat every grade island! Keep training to max out your skills and pets.</p>'}
       addEgg(Q.w,true);extra=`<p>🥚✨ You got a <b>Golden egg</b>! (rare or better)</p>`+extra;confetti(80);jingle([523,659,784,1047,1319,1568])}
     else{extra=`<p>The ${W.boss[1]} is still standing… You need 4 right answers to win. Try again! Your pets believe in you.</p>`}}
   else if(Q.type!=='practice'){
@@ -1396,7 +1667,7 @@ function finish(){
   openModal(`<div class="center"><h2 style="margin:0 0 4px">${msg}</h2><div style="font-size:44px">${win?'⭐'.repeat(stars)+'☆'.repeat(3-stars):W.boss[0]}</div>
     <p><b>${Q.right}/${Q.i}</b> right · +${Q.gems} 💎</p>${extra}
     <div class="row" style="justify-content:center"><button class="btn" id="done">Continue</button>${!win||Q.type==='practice'?'<button class="btn alt" id="again">Try again</button>':''}</div></div>`);
-  const spec={w:Q.w,node:Q.node,practice:Q.type==='practice'};
+  const spec={w:Q.w,node:Q.node,practice:Q.type==='practice',skill:Q.skill};
   $('#done').onclick=()=>{closeModal();Q=null;render()};
   const ag=$('#again');if(ag)ag.onclick=()=>startQuiz(spec);
   save(true);renderHeader();
@@ -1408,7 +1679,7 @@ const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerC
 const normCode=c=>String(c).toLowerCase().replace(/[^a-z0-9]/g,'');
 const niceName=n=>String(n).trim().replace(/\s+/g,' ').replace(/(^|\s)\S/g,m=>m.toUpperCase());
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function enterAs(id,name,k){USER=name;KEY='questlings.v2.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
+async function enterAs(id,name,k){USER=name;KEY='questlings.v3.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
   SYNC=id!=='guest'&&k?{id,k}:null;
   try{localStorage.setItem('questlings.user',JSON.stringify({id,name,k}))}catch(e){}
   const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;
@@ -1436,15 +1707,25 @@ $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))ret
 
 // ================= boot =================
 initWorld();
+setTimeout(netConnect,300);
+$('#emoteRow').innerHTML=EMOTE_LIST.map((e,k)=>`<button data-em="${k}" title="Key ${k+1}">${e}</button>`).join('');
+$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');
+document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.dataset.em));
 function start(){
   render();
-  if(!S.seen){S.seen=1;save();openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!</h2>
-    <p>Explore worlds, answer questions, and hatch pets that help you on your adventures.</p>
-    <p class="dim">Every right answer warms your egg. Your first egg hatches after just 5! Questions adapt to you, and the ones you miss come back for another try.</p>
-    <p><b>Start with a quick level check?</b> 1–2 questions per topic so the game knows what you already know.</p>
-    <div class="row" style="justify-content:center"><button class="btn" id="go">🧭 Level check</button><button class="btn alt" id="skip">Just start exploring</button></div></div>`);
-    $('#go').onclick=()=>startQuiz({placement:true});$('#skip').onclick=()=>{closeModal();toast('🏖️ Cross the bridge to Sunny Shore and walk into the glowing ⭐!')}}
+  if(!S.grade)askGrade(true);
 }
+function askGrade(first){
+  openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>
+    ${first?'<p>Explore a giant world of islands, answer questions, hatch pets that help you, and meet explorers from everywhere.</p>':''}
+    <p><b>What grade are you in?</b> Your grade's island (and every grade below it) opens right away. Beat an island's boss to open the next grade up.</p></div>
+    <div class="grades">${WORLDS.map(w=>`<button class="gbtn ${S.grade===w.grade?'on':''}" data-g="${w.grade}" style="background:linear-gradient(${w.c1},${w.c2})"><b>Grade ${w.grade}</b><small>${w.icon} ${w.name}</small></button>`).join('')}</div>
+    ${first?'':'<div class="center" style="margin-top:10px"><button class="btn alt" id="gcancel">Cancel</button></div>'}`);
+  const c=$('#gcancel');if(c)c.onclick=()=>closeModal();
+  document.querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.g;S.seen=1;save(true);closeModal();render();
+    const i=S.grade-1;toast(`${WORLDS[i].icon} Your island is ${WORLDS[i].title}!`);if(first)travel(i)});
+}
+
 if(ACCOUNTS){let last=null;try{last=JSON.parse(localStorage.getItem('questlings.user'))}catch(e){}
   if(last&&((last.id==='guest'&&ACCOUNTS.guest)||ACCOUNTS.users[last.id]))enterAs(last.id,last.name,last.k);else{render();showLogin()}}
 else{loadSave();start()}

@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questlings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--ink:#2b2350;--dim:#7a72a3;--line:#e4defa;--pri:#7b5cff;--pri2:#ff7ac3;--ok:#2ec27e;--bad:#ff5d6c;--gold:#ffb627;
+  --common:#8fa3b8;--rare:#3c9dff;--epic:#b05cff;--legendary:#ff9f1a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--pri)}
+header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:22px;color:var(--pri);margin-right:auto}
+.chip{background:var(--bg);border-radius:999px;padding:6px 12px;font-weight:600;display:flex;align-items:center;gap:6px}
+#eggs{display:flex;gap:6px}
+.egg{position:relative;width:46px;height:46px;border-radius:14px;background:var(--bg);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:24px;padding:0}
+.egg .bar{position:absolute;left:4px;right:4px;bottom:3px;height:5px;border-radius:9px;background:#0001;overflow:hidden}
+.egg .bar i{display:block;height:100%;background:var(--ok)}
+.egg.ready{border-color:var(--gold);animation:wob 1s infinite}
+.egg.empty{opacity:.4;font-size:16px}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+#world{position:fixed;inset:0;z-index:0}
+#world canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;left:12px;top:78px;z-index:4;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(360px,calc(100vw - 24px))}
+#hud>*{pointer-events:auto}
+.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
+#dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:8px;background:#ffffffe6;padding:8px;border-radius:18px;box-shadow:0 6px 20px #2b235033}
+#dock button{border:0;background:var(--bg);border-radius:12px;padding:8px 12px;font-weight:700;display:flex;flex-direction:column;align-items:center;font-size:13px;gap:2px;min-width:64px}
+#dock button span{font-size:24px}
+#dock button:hover{background:var(--line)}
+#help{position:fixed;right:12px;bottom:14px;z-index:4;font-size:13px;color:var(--dim);background:#ffffffcc;border-radius:12px;padding:6px 10px;max-width:220px}
+.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.panelhead h2{margin:0}
+#mini{position:fixed;right:12px;top:72px;z-index:4;width:180px;height:180px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #2b235033;cursor:pointer;transition:width .2s,height .2s}
+#mini.big{width:min(420px,80vw);height:min(420px,80vw)}
+#fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;transition:opacity .3s}
+#fade.on{opacity:1}
+.story{font-size:20px;line-height:1.45;text-align:center;margin:10px 0 16px}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--dim);z-index:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--pri);color:#fff;box-shadow:0 3px 0 #0003}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.gold{background:var(--gold);color:#4a3200}
+.dim{color:var(--dim)}
+.meter{height:10px;border-radius:9px;background:#0001;overflow:hidden;flex:1;min-width:80px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--pri2))}
+.pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pet{background:var(--bg);border:3px solid transparent;border-radius:16px;padding:10px;text-align:center;position:relative}
+.pet .pe{font-size:44px;line-height:1.2;display:inline-block;animation:bob 2.4s ease-in-out infinite}
+.pet.unknown .pe{filter:brightness(0) opacity(.25);animation:none}
+.pet.inteam{border-color:var(--pri)}
+.pet .rar{font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.pet .ab{font-size:12px;color:var(--dim);min-height:30px}
+.pet .lv{font-size:12px;font-weight:600}
+.evo{position:absolute;top:6px;right:8px}
+.pimg{display:inline-block;vertical-align:middle;user-select:none}
+.wardrobe{display:flex;gap:16px;flex-wrap:wrap}
+.wprev{flex:none;width:220px;display:flex;flex-direction:column;align-items:center;background:var(--bg);border-radius:16px;padding:8px}
+.wright{flex:1;min-width:240px}
+.wright h4{margin:12px 0 6px}
+.wtabs{display:flex;gap:6px;flex-wrap:wrap}
+.pillb{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:600}
+.pillb.on{border-color:var(--pri);background:#efe9ff}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--pri)}
+.witems{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.witem{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.witem .wi{font-size:28px}
+.witem small{color:var(--dim);font-size:12px}
+.witem.on{border-color:var(--pri);background:#efe9ff}
+.witem.locked{opacity:.55}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.team{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.slot{width:86px;height:86px;border-radius:18px;border:3px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--bg)}
+.modal{position:fixed;inset:0;background:#2b235099;display:flex;align-items:center;justify-content:center;z-index:20;padding:12px}
+.modal.hidden{display:none}
+.sheet{background:var(--card);border-radius:22px;width:min(560px,100%);max-height:100%;overflow:auto;padding:18px;position:relative}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
+.x{border:0;background:var(--bg);border-radius:10px;width:34px;height:34px}
+.prog{height:8px;background:#0001;border-radius:9px;margin:10px 0;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.timer i{background:var(--gold);transition:none}
+.prompt{color:var(--dim);text-align:center;margin-top:8px}
+.qtext{font-size:clamp(28px,7vw,42px);font-weight:700;text-align:center;margin:8px 0 14px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch{border:3px solid var(--line);background:var(--card);border-radius:16px;padding:16px 8px;font-size:24px;font-weight:700;box-shadow:0 4px 0 var(--line)}
+.ch:hover:not(:disabled){border-color:var(--pri)}
+.ch.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.ch.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.ch.gone{opacity:.15}
+.ch:disabled{cursor:default}
+.fb{margin-top:12px;border-radius:14px;padding:12px;font-size:17px}
+.fb.good{background:#e3f9ee;color:#11734a}
+.fb.bad{background:#ffe9ec;color:#9c1f2e}
+.fb.info{background:var(--bg)}
+.qfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap}
+.mini{font-size:26px;display:flex;gap:4px}
+.fracbar{display:flex;gap:4px;justify-content:center;margin:0 auto 14px;max-width:360px}
+.fracbar span{flex:1;height:44px;border-radius:8px;background:var(--line)}
+.fracbar span.on{background:var(--pri2)}
+.boss{text-align:center;font-size:56px}
+.hp{display:flex;gap:4px;justify-content:center;font-size:20px}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{font-size:90px;text-align:center;line-height:1.1}
+.center{text-align:center}
+.hatching{animation:wob .25s infinite}
+.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2)}}
+.lbl{display:block;font-weight:600;margin-top:10px}
+.inp{display:block;width:100%;margin-top:4px;padding:12px;border:2px solid var(--line);border-radius:12px;font:inherit;font-size:18px;color:var(--ink);background:var(--card)}
+.inp:focus{outline:none;border-color:var(--pri)}
+#toasts{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:30;pointer-events:none;align-items:center}
+.toast{background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;animation:pop .3s;box-shadow:0 6px 20px #0003}
+.conf{position:fixed;top:-20px;z-index:40;pointer-events:none;font-size:22px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (max-width:640px){.wprev{width:100%}#mini{width:110px;height:110px;top:118px}#help{display:none}#dock button{min-width:54px;padding:6px 8px;font-size:12px}.logo{font-size:18px}#hud{top:118px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🥚 Questlings</div>
+  <button class="chip" id="who" title="Switch player" style="display:none;border:0">👤 <span></span></button>
+  <div class="chip" title="Gems">💎 <span id="gems">0</span></div>
+  <div class="chip" title="Answer streak">🔥 <span id="streak">0</span></div>
+  <div class="chip" id="cloud" style="display:none">☁️</div>
+  <div id="eggs" title="Your incubators: right answers warm your eggs"></div>
+</header>
+<div id="loading">Building the island…</div>
+<div id="world"></div>
+<canvas id="mini" width="360" height="360" title="Map: click an island to travel there (M = bigger map)"></canvas>
+<div id="fade"></div>
+<div id="hud"><div class="hudc" id="zone"></div><div class="hudc" id="quest"></div></div>
+<div id="dock">
+  <button data-p="pets"><span>🐾</span>Pets</button>
+  <button data-p="skills"><span>📚</span>Skills</button>
+  <button data-p="wardrobe"><span>👕</span>Wardrobe</button>
+  <button data-p="shop"><span>🛒</span>Shop</button>
+  <button id="placeBtn"><span>🧭</span>Level check</button>
+</div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk into a glowing spot to start a challenge. Click the map to travel, <b>M</b> for a bigger map.</div>
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="accounts.js"></script>
+<script>
+"use strict";
+// ================= helpers =================
+const $=s=>document.querySelector(s);
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const f3=x=>String(+x.toFixed(3));
+const today=()=>new Date().toISOString().slice(0,10);
+function mc(ans,ds,filler){
+  ans=String(ans);const out=new Set([ans]);
+  const fv=s=>{const m=/^(\d+)\/(\d+)$/.exec(s);return m?m[1]/m[2]:null};
+  const ok=s=>s!==ans&&!(fv(s)!==null&&fv(ans)!==null&&Math.abs(fv(s)-fv(ans))<1e-9)&&!/NaN|Infinity|undefined/.test(s)&&!(s.startsWith('-')&&!ans.startsWith('-'))&&!/^0\/|\/0$/.test(s);
+  for(const d of ds){if(out.size>=4)break;const s=String(d);if(ok(s))out.add(s)}
+  for(let k=0;out.size<4&&k<80;k++){const s=String(filler());if(ok(s))out.add(s)}
+  return shuffle([...out]);
+}
+
+// ================= content =================
+// Islands in unlock order (easiest topic first). Each island = one topic.
+const WORLDS=[
+  {name:'Sunny Shore',icon:'🏖️',skill:'place',c1:'#ffe9a8',c2:'#f2b33d',ground:'#f1d58a',deco:'palm',landmark:'lighthouse',guide:'🏄',boss:['🦀','Captain Pinch'],ka:'place value and rounding',
+    tip:'Every place is worth 10 times the place to its right. In 4,352 the 3 means 3 hundreds = 300. To round, look at the digit just to the right of the place you want: 5 or more rounds up, 4 or less rounds down.'},
+  {name:'Mossy Meadow',icon:'🌿',skill:'addsub',c1:'#9be7a5',c2:'#3fae5a',ground:'#79cc7f',deco:'tree',landmark:'windmill',guide:'🧝',boss:['🐸','Grumbletoad'],ka:'addition and subtraction',
+    tip:'Add the tens first, then the ones. For subtraction you can count up from the smaller number: 52 − 38 → 38 + 2 = 40, then + 12 = 52, so the answer is 2 + 12 = 14.'},
+  {name:'Crystal Caves',icon:'💎',skill:'muldiv',c1:'#b9aefc',c2:'#5a47c9',ground:'#9488dc',deco:'crystal',landmark:'geode',guide:'🧙',boss:['🗿','Quartz Golem'],ka:'multiplication and division',
+    tip:'Multiplying is repeated adding: 4 × 6 = 6 + 6 + 6 + 6. Dividing asks "how many in each group?" 24 ÷ 6 = 4 because 4 × 6 = 24. Use the facts you know: 7 × 8 = 7 × 4 doubled.'},
+  {name:'Clockwork Canyon',icon:'⏰',skill:'measure',c1:'#ffd2a8',c2:'#c46a2b',ground:'#e3a574',deco:'cactus',landmark:'clocktower',guide:'🤠',boss:['🤖','Tick-Tock Titan'],ka:'time and measurement',
+    tip:'60 seconds = 1 minute, 60 minutes = 1 hour. 10 mm = 1 cm, 100 cm = 1 m, 1000 m = 1 km, 1000 g = 1 kg. For elapsed time, jump to the next whole hour first, then count the rest.'},
+  {name:'Cloudtop Isles',icon:'☁️',skill:'frac',c1:'#bfe6ff',c2:'#4895e0',ground:'#8fd0f7',deco:'cloud',landmark:'rainbow',guide:'🧚',boss:['🦅','Thunderhawk'],ka:'fractions',
+    tip:'The bottom number says how many equal parts there are; the top says how many you have. To add fractions, make the bottoms match first. To multiply, go tops × tops and bottoms × bottoms.'},
+  {name:'Prism Peaks',icon:'🔺',skill:'geo',c1:'#e6d8ff',c2:'#8a63d2',ground:'#c3b0ef',deco:'shapes',landmark:'pyramid',guide:'🧞',boss:['🦁','Prism Sphinx'],ka:'area and perimeter',
+    tip:'Perimeter is the distance all the way around: add every side. Area is the space inside: length × width for a rectangle, base × height ÷ 2 for a triangle. The angles in a triangle always add up to 180°.'},
+  {name:'Ember Peaks',icon:'🌋',skill:'dec',c1:'#ffc6a3',c2:'#df5633',ground:'#e8936a',deco:'lava',landmark:'volcano',guide:'👷',boss:['👹','Cinder King'],ka:'decimals and percents',
+    tip:'Line up the decimal points before adding. Compare decimals digit by digit from the left. 10% means divide by 10, 50% means half, 25% means a quarter.'},
+  {name:'Storybook Forest',icon:'📚',skill:'word',c1:'#cdeccb',c2:'#2f7d4f',ground:'#55a86d',deco:'forest',landmark:'book',guide:'🧓',boss:['🐺','Puzzlewolf'],ka:'word problems',
+    tip:'Read it twice. Find the actual question, then the numbers you need. Clue words: "more / in all" → add, "left / fewer" → subtract, "each / groups of" → multiply, "share equally" → divide. Check that your answer makes sense!'},
+  {name:'Frostbite Fjord',icon:'❄️',skill:'ratio',c1:'#e3f6ff',c2:'#5aa7d6',ground:'#e4f1fa',deco:'snow',landmark:'igloo',guide:'⛄',boss:['🦣','Mammoth Max'],ka:'ratios and rates',
+    tip:'A ratio compares amounts: 2 : 3 means "for every 2 of these, there are 3 of those". Multiply both sides by the same number to scale it. A rate is "per one": divide to find the amount for 1.'},
+  {name:'Starlit Deep',icon:'🌊',skill:'alg',c1:'#a9c6ff',c2:'#233a8a',ground:'#6f8ee0',deco:'coral',landmark:'castle',guide:'🧜',boss:['🦑','Kraken Queen'],ka:'solving equations',
+    tip:'Keep the equation balanced: whatever you do to one side, do to the other. Undo + with −, and × with ÷. Work backwards, undoing the last thing that happened to x first.'},
+];
+const SKILLS={place:'Place Value & Rounding',addsub:'Add & Subtract',muldiv:'Multiply & Divide',measure:'Time & Measurement',frac:'Fractions',
+  geo:'Geometry',dec:'Decimals & Percents',word:'Word Problems',ratio:'Ratios & Rates',alg:'Equations'};
+const NODES=['q','q','egg','q','q','chest','q','q','egg','q','chest','boss'];
+const NODEICON={q:'⭐',egg:'🥚',chest:'🎁'};
+const PETS=[
+  ['sealy','🦭','Sealy',0,'common','gems',1],['puffy','🐡','Puffy',0,'common','warm',1],['flora','🦩','Flora',0,'rare','hint',1],
+  ['bunbun','🐰','Bunbun',1,'common','gems',1],['buzzle','🐝','Buzzle',1,'common','warm',1],['prickles','🦔','Prickles',1,'rare','shield',1],['foxglove','🦊','Foxglove',1,'epic','hint',2],
+  ['echo','🦇','Echo',2,'common','hint',1],['gemsnail','🐌','Gemsnail',2,'common','gems',2],['clacky','🦀','Clacky',2,'rare','shield',1],['cavewyrm','🐲','Cavewyrm',2,'epic','luck',25],
+  ['dune','🐪','Dune',3,'common','xp',50],['slinky','🐍','Slinky',3,'rare','shield',1],['rexie','🦖','Rexie',3,'epic','time',10],
+  ['breezy','🐦','Breezy',4,'common','xp',50],['flutter','🦋','Flutter',4,'common','warm',1],['hootsie','🦉','Hootsie',4,'rare','hint',2],['glimmer','🦄','Glimmer',4,'epic','gems',5],
+  ['cliff','🐐','Cliff',5,'common','gems',2],['tallie','🦒','Tallie',5,'rare','hint',2],['prismo','🦚','Prismo',5,'epic','luck',40],
+  ['scorchy','🦎','Scorchy',6,'common','time',5],['ladyspark','🐞','Ladyspark',6,'common','warm',2],['magmashell','🐢','Magmashell',6,'rare','shield',2],['blaze','🐉','Blaze',6,'epic','luck',50],
+  ['nutty','🐿️','Nutty',7,'common','warm',2],['bandit','🦝','Bandit',7,'rare','gems',3],['antler','🦌','Antler',7,'epic','shield',2],
+  ['waddles','🐧','Waddles',8,'common','gems',3],['otto','🦦','Otto',8,'rare','warm',3],['frosty','🐻','Frosty',8,'epic','shield',3],
+  ['finn','🐠','Finn',9,'common','xp',100],['inky','🐙','Inky',9,'rare','hint',3],['splash','🐬','Splash',9,'rare','warm',3],['leviathan','🐳','Leviathan',9,'legendary','gems',10],
+].map(([id,e,n,w,r,t,v])=>({id,e,n,w,r,t,v}));
+const PET=Object.fromEntries(PETS.map(p=>[p.id,p]));
+const ABIL={gems:v=>`+${v} 💎 per right answer`,warm:v=>`+${v} egg warmth per right answer`,shield:v=>`Blocks ${v} mistake${v>1?'s':''} per adventure`,
+  hint:v=>`${v} hint${v>1?'s':''} per adventure`,luck:v=>`+${v}% luck: rarer pets, bigger chests`,xp:v=>`Team earns +${v}% XP`,time:v=>`+${v}s on boss timers`};
+
+// ================= question generators (adaptive, levels 1-5) =================
+const GEN={
+  place(L){
+    const fmtN=n=>n.toLocaleString('en-US');
+    if(L===1){let n,p,d;do{n=ri(102,987);p=ri(0,2);d=Math.floor(n/10**p)%10}while(d===0||new Set(String(n)).size<3);
+      const ans=d*10**p,names=['ones','tens','hundreds'];
+      return{prompt:`What is the value of the ${d} in this number?`,text:String(n),ans,choices:mc(ans,[d,d*10**((p+1)%3),d*10**((p+2)%3),n],()=>d*10**ri(0,3)),
+        hint:'Count the places from the right: ones, tens, hundreds.',explain:`The ${d} is in the ${names[p]} place, so it is worth ${d} × ${10**p} = ${ans}.`}}
+    if(L===2){const h=ri(1,9),t=ri(0,9),o=ri(1,9),ans=h*100+t*10+o;const parts=[h*100,t*10,o].filter(Boolean);
+      return{prompt:'Write it as one number',text:parts.join(' + '),ans,choices:mc(ans,[h*100+o*10+t,h*1000+t*10+o,t*100+h*10+o,ans+100],()=>ans+ri(-20,20)*10),
+        hint:'Hundreds go first, then tens, then ones.',explain:`${h} hundreds, ${t} tens and ${o} ones make ${ans}.${t===0?' (Use a 0 to hold the empty tens place.)':''}`}}
+    if(L===3){let n;do{n=ri(101,999)}while(n%10===0);const fl=n-n%10,ans=Math.round(n/10)*10,o=n%10;
+      return{prompt:'Round to the nearest 10',text:String(n),ans,choices:mc(ans,[ans===fl?fl+10:fl,Math.round(n/100)*100,ans+10,ans-10],()=>ans+ri(-5,5)*10),
+        hint:'Look at the ones digit. 5 or more rounds up.',explain:`The ones digit is ${o}. ${o>=5?'5 or more, so round up':'Less than 5, so round down'} to ${ans}.`}}
+    if(L===4){const which=pick([100,1000]),n=ri(1001,9999),dg=Math.floor(n/(which/10))%10,ansN=Math.round(n/which)*which,fl=Math.floor(n/which)*which;
+      const other=which===100?1000:100,ans=fmtN(ansN);
+      return{prompt:`Round to the nearest ${which===100?'hundred':'thousand'}`,text:fmtN(n),ans,
+        choices:mc(ans,[fmtN(ansN===fl?fl+which:fl),fmtN(Math.round(n/other)*other),fmtN(Math.round(n/10)*10),fmtN(ansN+which)],()=>fmtN(ansN+ri(-4,4)*which)),
+        hint:`Look at the ${which===100?'tens':'hundreds'} digit.`,explain:`The ${which===100?'tens':'hundreds'} digit is ${dg}. ${dg>=5?'5 or more, so round up':'Less than 5, so round down'}: ${ans}.`}}
+    const k=ri(1001,9989),x=String(k/1000),hund=Math.floor(k/10)%10,t10=Math.round(k/100),ans=(t10/10).toFixed(1),fl=Math.floor(k/100);
+    return{prompt:'Round to the nearest tenth',text:x,ans,choices:mc(ans,[((t10===fl?fl+1:fl)/10).toFixed(1),(Math.round(k/10)/100).toFixed(2),String(Math.round(k/1000)),(t10/10+1).toFixed(1)],()=>((t10+ri(-3,3))/10).toFixed(1)),
+      hint:'Look at the second digit after the point.',explain:`The hundredths digit (2nd after the point) is ${hund}. ${hund>=5?'5 or more, so round up':'Less than 5, so round down'}: ${ans}.`};
+  },
+  measure(L){
+    const pad=m=>String(m).padStart(2,'0'),T=(h,m)=>`${((h-1)%12)+1}:${pad(m)}`;
+    if(L===1){const [u1,u2,f]=pick([['hours','minutes',60],['minutes','seconds',60],['weeks','days',7],['days','hours',24]]),n=ri(2,5),ans=n*f;
+      return{prompt:'Convert',text:`${n} ${u1} = ? ${u2}`,ans,choices:mc(ans,[n*100,n*10,ans+f,ans-f,n+f],()=>ans+ri(-3,3)*5),
+        hint:`1 ${u1.slice(0,-1)} = ${f} ${u2}.`,explain:`1 ${u1.slice(0,-1)} = ${f} ${u2}, so ${n} ${u1} = ${n} × ${f} = ${ans} ${u2}.`}}
+    if(L===2){const h=ri(1,11),m=ri(0,11)*5,add=pick([15,20,25,30,35,40,45,50]),tot=m+add,H=h+Math.floor(tot/60),M=tot%60,ans=T(H,M);
+      return{prompt:`It is ${T(h,m)}. What time will it be in ${add} minutes?`,text:'🕒',ans,
+        choices:mc(ans,[tot>=60?`${T(h,0).split(':')[0]}:${tot}`:T(h+1,M),T(h,M),T(H,(M+10)%60),T(H+1,M)],()=>T(ri(1,12),ri(0,11)*5)),
+        hint:'Count on in steps. Going past :00 means a new hour.',
+        explain:tot>=60?`From ${T(h,m)}, ${60-m} minutes takes you to ${T(h+1,0)}. ${add-(60-m)} more minutes makes ${ans}.`:`${m} + ${add} = ${tot} minutes past the hour, so it's ${ans}.`}}
+    if(L===3){const [u1,u2,f]=pick([['m','cm',100],['km','m',1000],['cm','mm',10]]),n=ri(2,9),ans=n*f;
+      return{prompt:'Convert',text:`${n} ${u1} = ? ${u2}`,ans,choices:mc(ans,[n*f/10,n*f*10,n,ans+f],()=>ans+ri(-3,3)*f),
+        hint:`1 ${u1} = ${f} ${u2}.`,explain:`1 ${u1} = ${f} ${u2}, so ${n} ${u1} = ${n} × ${f} = ${ans} ${u2}.`}}
+    if(L===4){const [u1,u2]=pick([['kg','g'],['L','mL'],['km','m']]),k=ri(11,49),x=String(k/10),ans=k*100;
+      return{prompt:'Convert',text:`${x} ${u1} = ? ${u2}`,ans,choices:mc(ans,[k*10,k*1000,k,ans+100],()=>ans+ri(-4,4)*100),
+        hint:`1 ${u1} = 1000 ${u2}. Multiplying by 1000 moves the point 3 places right.`,explain:`1 ${u1} = 1000 ${u2}, so ${x} × 1000 = ${ans} ${u2}.`}}
+    const h=ri(7,10),m=ri(1,11)*5,dur=ri(10,34)*5,tot=m+dur,H=h+Math.floor(tot/60),M=tot%60,to=60-m;
+    return{prompt:`How many minutes is it from ${T(h,m)} to ${T(H,M)}?`,text:'⏱️',ans:dur,choices:mc(dur,[dur+40,dur-40,dur+60,dur-10],()=>dur+ri(-6,6)*5),
+      hint:'Jump to the next whole hour first.',explain:`${T(h,m)} → ${T(h+1,0)} is ${to} min${H>h+1?`, then ${T(h+1,0)} → ${T(H,0)} is ${(H-h-1)*60} min`:''}, then ${T(H,0)} → ${T(H,M)} is ${M} min. Total: ${dur} minutes. (Careful: an hour has 60 minutes, not 100!)`};
+  },
+  geo(L){
+    const rect=(a,b)=>{const w=60+a*12,h=40+b*7;return`<svg viewBox="0 0 ${w+80} ${h+50}" width="${w+80}" height="${h+50}"><rect x="40" y="10" width="${w}" height="${h}" rx="4" fill="#efe9ff" stroke="#7b5cff" stroke-width="3"/>
+      <text x="${40+w/2}" y="${h+36}" text-anchor="middle" font-size="16" fill="#2b2350">${a} cm</text><text x="${w+46}" y="${10+h/2+5}" font-size="16" fill="#2b2350">${b} cm</text></svg>`};
+    if(L===1){const [nm,n,e]=pick([['triangle',3,'🔺'],['square',4,'🟦'],['pentagon',5,'⬠'],['hexagon',6,'⬡'],['octagon',8,'🛑']]);
+      return{prompt:`How many sides does a ${nm} have?`,text:e,ans:n,choices:mc(n,[3,4,5,6,8].filter(x=>x!==n),()=>ri(3,10)),
+        hint:'tri = 3, quad = 4, penta = 5, hexa = 6, octa = 8.',explain:`A ${nm} has ${n} sides. The start of the name tells you: tri = 3, penta = 5, hexa = 6, octa = 8 (a square has 4 equal sides).`}}
+    let a=ri(2,12),b=ri(2,12);if(a===b)b=a%12+1;
+    if(L===2){const ans=2*(a+b);
+      return{prompt:'What is the perimeter of the rectangle? (cm)',text:'',svg:rect(a,b),ans,choices:mc(ans,[a*b,a+b,2*a+b,ans+2],()=>ans+ri(-5,5)*2),
+        hint:'Perimeter = add up ALL four sides.',explain:`Go all the way around: ${a} + ${b} + ${a} + ${b} = ${ans} cm.`}}
+    if(L===3){const ans=a*b;
+      return{prompt:'What is the area of the rectangle? (square cm)',text:'',svg:rect(a,b),ans,choices:mc(ans,[2*(a+b),a+b,ans+a,(a+1)*b],()=>ans+ri(-6,6)),
+        hint:'Area = length × width.',explain:`Area = length × width = ${a} × ${b} = ${ans} square cm.`}}
+    if(L===4){const x=ri(30,90),y=ri(20,150-x),ans=180-x-y;
+      return{prompt:'Find the missing angle in the triangle (degrees)',text:`${x}°, ${y}°, ?`,ans,choices:mc(ans,[360-x-y,x+y,ans+10,ans-10,90-Math.min(x,y)],()=>ans+ri(-4,4)*5),
+        hint:'The 3 angles of a triangle add up to 180°.',explain:`Angles in a triangle add to 180°: 180 − ${x} − ${y} = ${ans}°.`}}
+    let base=ri(3,14),ht=ri(2,12);if(base*ht%2)ht++;const ans=base*ht/2,w=40+base*14,h=30+ht*9;
+    const svg=`<svg viewBox="0 0 ${w+80} ${h+40}" width="${w+80}" height="${h+40}"><polygon points="40,${h+10} ${40+w},${h+10} ${40+w*.35},10" fill="#efe9ff" stroke="#7b5cff" stroke-width="3"/>
+      <line x1="${40+w*.35}" y1="10" x2="${40+w*.35}" y2="${h+10}" stroke="#ff7ac3" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="${40+w/2}" y="${h+32}" text-anchor="middle" font-size="16" fill="#2b2350">base ${base} cm</text><text x="${46+w*.35}" y="${h/2+15}" font-size="16" fill="#c2185b">height ${ht} cm</text></svg>`;
+    return{prompt:'What is the area of the triangle? (square cm)',text:'',svg,ans,choices:mc(ans,[base*ht,base+ht,ans+base,ans/2],()=>ans+ri(-6,6)),
+      hint:'Triangle area = base × height ÷ 2.',explain:`A triangle is half of a rectangle: ${base} × ${ht} = ${base*ht}, then ÷ 2 = ${ans} square cm.`};
+  },
+  word(L){
+    const n=pick(['Ana','Kai','Mia','Leo','Sam','Zoe','Omar','Lily','Raj','Noa','Ivy','Ben']);
+    if(L===1){const a=ri(3,15),b=ri(2,12),it=pick(['apples','shells','marbles','stickers','cookies']),ans=a+b;
+      return{prompt:'Word problem',text:'',story:`${n} has ${a} ${it}. A friend gives ${n} ${b} more. How many ${it} does ${n} have now?`,ans,
+        choices:mc(ans,[Math.abs(a-b),ans+1,ans-1,a*b],()=>ans+ri(-5,5)),hint:'"More" means the amount goes up: add.',explain:`${n} gets more, so add: ${a} + ${b} = ${ans} ${it}.`}}
+    if(L===2){const a=ri(20,60),b=ri(5,a-5),ans=a-b;
+      return{prompt:'Word problem',text:'',story:`${n} had ${a} stickers and gave ${b} of them to friends. How many stickers does ${n} have left?`,ans,
+        choices:mc(ans,[a+b,ans+10,ans-1,ans+1],()=>ans+ri(-6,6)),hint:'"Left" means some were taken away: subtract.',explain:`Giving away makes it smaller: ${a} − ${b} = ${ans} stickers left.`}}
+    if(L===3){const g=ri(3,9),e=ri(3,12),it=pick(['crayons','eggs','pencils','cupcakes']),ans=g*e;
+      return{prompt:'Word problem',text:'',story:`There are ${g} boxes with ${e} ${it} in each box. How many ${it} are there altogether?`,ans,
+        choices:mc(ans,[g+e,ans+e,ans-g,g*10],()=>ans+ri(-6,6)),hint:'Equal groups → multiply.',explain:`${g} groups of ${e}: ${g} × ${e} = ${ans} ${it}.`}}
+    if(L===4){const p=ri(2,9),q=ri(2,5),cost=p*q,pay=[10,20,50].find(v=>v>cost),ans=pay-cost;
+      const ds=[cost,pay-p,ans+p,ans-p].filter(v=>v>0).map(v=>'$'+v);
+      return{prompt:'Word problem (2 steps)',text:'',story:`Pens cost $${p} each. ${n} buys ${q} pens and pays with a $${pay} bill. How much change does ${n} get?`,ans:'$'+ans,
+        choices:mc('$'+ans,ds,()=>'$'+Math.max(1,ans+ri(-5,5))),hint:'Step 1: find the total cost. Step 2: subtract it from what was paid.',
+        explain:`Step 1: ${q} × $${p} = $${cost}. Step 2: $${pay} − $${cost} = $${ans} change.`}}
+    let tot,per;do{tot=ri(20,60);per=ri(3,8)}while(tot%per===0);const fl=Math.floor(tot/per),r=tot%per;
+    if(Math.random()<.5)return{prompt:'Word problem (think about the remainder!)',text:'',story:`${tot} students are going on a trip. Each car holds ${per} students. How many cars are needed so everyone can go?`,ans:fl+1,
+      choices:mc(fl+1,[fl,fl+2,r,(tot/per).toFixed(1)],()=>fl+ri(-2,3)),hint:'Divide, then ask: what happens to the leftover students?',
+      explain:`${tot} ÷ ${per} = ${fl} remainder ${r}. Those ${r} students still need a ride, so you need ${fl+1} cars.`};
+    return{prompt:'Word problem (think about the remainder!)',text:'',story:`${n} packs ${tot} apples into bags of ${per}. How many FULL bags can ${n} make?`,ans:fl,
+      choices:mc(fl,[fl+1,r,fl-1,(tot/per).toFixed(1)],()=>fl+ri(-2,3)),hint:'Divide. Leftover apples are not a full bag.',
+      explain:`${tot} ÷ ${per} = ${fl} remainder ${r}. The ${r} leftover apples don't fill a bag, so ${fl} full bags.`};
+  },
+  ratio(L){
+    if(L===1){let a=ri(1,4),b=ri(2,6);if(a===b)b++;const k=ri(2,5),ans=b*k;
+      return{prompt:'Ratio',text:'',story:`For every ${a} cat${a>1?'s':''} there ${b>1?'are':'is'} ${b} dogs. If there are ${a*k} cats, how many dogs are there?`,ans,
+        choices:mc(ans,[b+a*k-a,a*k,ans+b,b*(k+1)],()=>ans+ri(-4,4)),hint:`How many times bigger is ${a*k} than ${a}?`,
+        explain:`${a} → ${a*k} is ×${k}, so do the same to the dogs: ${b} × ${k} = ${ans}. (Adding the same amount instead is a common trap!)`}}
+    if(L===2){const n=ri(2,8),u=ri(2,9),tot=n*u;
+      return{prompt:'Unit rate',text:'',story:`${n} notebooks cost $${tot} in total. How much does 1 notebook cost?`,ans:'$'+u,
+        choices:mc('$'+u,['$'+n,'$'+(u+1),'$'+(u*2),'$'+(tot-n)],()=>'$'+ri(1,12)),hint:'Share the total cost equally: divide.',explain:`$${tot} ÷ ${n} = $${u} for one notebook.`}}
+    if(L===3){let a=ri(2,7),b=ri(2,9);if(a===b)b++;const k=ri(2,6),ans=b*k;
+      return{prompt:'Find the missing number',text:`${a} : ${b} = ${a*k} : ?`,ans,choices:mc(ans,[b+a*k-a,ans+k,b*(k-1),a*k*b],()=>ans+ri(-5,5)),
+        hint:`What do you multiply ${a} by to get ${a*k}?`,explain:`${a} × ${k} = ${a*k}, so multiply the other side by ${k} too: ${b} × ${k} = ${ans}.`}}
+    if(L===4){const s=ri(4,12)*5,t=ri(2,6);
+      if(Math.random()<.5)return{prompt:'Speed',text:'',story:`A train travels ${s*t} km in ${t} hours at a steady speed. How many km does it travel in 1 hour?`,ans:s,
+        choices:mc(s,[s*t-t,s+10,s*2,s*t*t],()=>s+ri(-4,4)*5),hint:'Distance ÷ time = speed.',explain:`${s*t} km ÷ ${t} hours = ${s} km per hour.`};
+      return{prompt:'Speed',text:'',story:`A cyclist rides at ${s} km per hour for ${t} hours. How far does the cyclist go?`,ans:s*t,
+        choices:mc(s*t,[s+t,s*t+s,s*(t-1),s*t*2],()=>s*t+ri(-4,4)*5),hint:'Speed × time = distance.',explain:`${s} km each hour for ${t} hours: ${s} × ${t} = ${s*t} km.`};}
+    let a=ri(1,5),b=ri(2,7);if(a===b)b++;const u=ri(2,9),tot=(a+b)*u,ans=b*u;
+    return{prompt:'Share in a ratio',text:'',story:`Share ${tot} sweets between Ana and Kai in the ratio ${a} : ${b}. How many sweets does Kai get?`,ans,
+      choices:mc(ans,[a*u,tot-b,ans+u,Math.round(tot/2)],()=>ans+ri(-5,5)),hint:`There are ${a} + ${b} = ${a+b} parts in total.`,
+      explain:`${a} + ${b} = ${a+b} parts. One part = ${tot} ÷ ${a+b} = ${u}. Kai gets ${b} parts: ${b} × ${u} = ${ans}.`};
+  },
+  addsub(L){
+    const max=[10,20,100,200,1000][L-1];
+    const sub=L===1?Math.random()<.3:Math.random()<.5;
+    let a=ri(1,max),b=ri(1,max);if(sub&&a<b)[a,b]=[b,a];
+    const ans=sub?a-b:a+b,op=sub?'−':'+',t=b-b%10,o=b%10;
+    const explain=(t&&o)?`Split ${b} into ${t} and ${o}. ${a} ${op} ${t} = ${sub?a-t:a+t}, then ${op} ${o} = ${ans}.`
+      :`${a} ${op} ${b} = ${ans}. Try counting ${sub?'back':'on'} from ${a}.`;
+    return{prompt:'Work it out',text:`${a} ${op} ${b} = ?`,ans,choices:mc(ans,[ans+1,ans-1,ans+10,ans-10,sub?a+b:Math.abs(a-b)],()=>ans+ri(-6,6)),
+      hint:sub?'Take away the tens first, then the ones.':'Add the tens first, then the ones.',explain};
+  },
+  muldiv(L){
+    let a,b,ans,text,explain,hint,ds;
+    if(L!==3&&L!==5){
+      if(L===1){a=pick([2,5,10]);b=ri(2,10)}else if(L===2){a=ri(3,10);b=ri(2,10)}else{a=ri(12,49);b=ri(2,9)}
+      ans=a*b;text=`${a} × ${b} = ?`;
+      if(L===4){const t=a-a%10,o=a%10;explain=`Split ${a} into ${t} + ${o}. ${t} × ${b} = ${t*b} and ${o} × ${b} = ${o*b}. ${t*b} + ${o*b} = ${ans}.`;hint='Split the big number into tens and ones.'}
+      else{explain=`${a} × ${b} means ${b} groups of ${a}. ${a} × ${b-1} = ${a*(b-1)}, and one more ${a} makes ${ans}.`;hint=`Count up in ${a}s, ${b} times.`}
+      ds=[ans+a,ans-a,ans+b,a+b,ans+10];
+    }else{
+      const d=L===3?ri(2,10):ri(3,9),q=L===3?ri(2,10):ri(11,40),n=d*q;ans=q;text=`${n} ÷ ${d} = ?`;
+      explain=`${n} ÷ ${d} = ${q}, because ${q} × ${d} = ${n}.`;hint=`What number times ${d} makes ${n}?`;ds=[q+1,q-1,q+2,d,q+10];
+    }
+    return{prompt:'Work it out',text,ans,choices:mc(ans,ds,()=>ans+ri(-6,6)),hint,explain};
+  },
+  frac(L){
+    if(L===1){const d=ri(2,8),n=ri(1,d-1),ans=`${n}/${d}`;
+      return{prompt:'What fraction of the bar is coloured?',text:'',visual:{n,d},ans,choices:mc(ans,[`${d-n}/${d}`,`${n}/${d+1}`,`${d}/${n}`,`${n+1}/${d}`],()=>`${ri(1,7)}/${ri(2,9)}`),
+        hint:'Count the coloured parts, then count ALL the parts.',explain:`${n} of the ${d} equal parts are coloured, so it's ${n}/${d}.`}}
+    if(L===2){const d=ri(2,6),n=ri(1,d-1),k=ri(2,4),ans=`${n*k}/${d*k}`;
+      return{prompt:`Which fraction is equal to ${n}/${d}?`,text:`${n}/${d} = ?`,ans,choices:mc(ans,[`${n+k}/${d+k}`,`${n*k}/${d+k}`,`${n}/${d*k}`,`${n*k}/${d*k+1}`],()=>`${ri(1,9)}/${ri(2,12)}`),
+        hint:'Multiply the top AND the bottom by the same number.',explain:`Multiply the top and bottom by ${k}: ${n} × ${k} = ${n*k} and ${d} × ${k} = ${d*k}. So ${n}/${d} = ${ans}.`}}
+    if(L===3){const d=ri(3,12),a=ri(1,d-2),b=ri(1,d-1-a),ans=`${a+b}/${d}`;
+      return{prompt:'Add the fractions',text:`${a}/${d} + ${b}/${d}`,ans,choices:mc(ans,[`${a+b}/${2*d}`,`${a*b}/${d}`,`${a+b+1}/${d}`,`${a+b-1}/${d}`],()=>`${ri(1,d)}/${d}`),
+        hint:'The bottoms match? Keep the bottom and just add the tops!',explain:`The bottoms are both ${d}, so keep ${d} and add the tops: ${a} + ${b} = ${a+b}. Answer: ${ans}.`}}
+    if(L===4){const d=ri(2,5),k=ri(2,3),D=d*k,a=ri(1,d-1),b=ri(1,D-1),ans=`${a*k+b}/${D}`;
+      return{prompt:'Add the fractions',text:`${a}/${d} + ${b}/${D}`,ans,choices:mc(ans,[`${a+b}/${d+D}`,`${a+b}/${D}`,`${a*k+b}/${d+D}`,`${a*k+b+1}/${D}`],()=>`${ri(1,D+3)}/${D}`),
+        hint:`Turn ${a}/${d} into ${D}ths first.`,explain:`Make the bottoms match: ${a}/${d} = ${a*k}/${D} (×${k} top and bottom). Then ${a*k}/${D} + ${b}/${D} = ${ans}.`}}
+    const b=ri(2,6),d=ri(2,6),a=ri(1,b-1),c=ri(1,d-1),ans=`${a*c}/${b*d}`;
+    return{prompt:'Multiply the fractions',text:`${a}/${b} × ${c}/${d}`,ans,choices:mc(ans,[`${a+c}/${b+d}`,`${a*c}/${b+d}`,`${a*d}/${b*c}`,`${a*c+1}/${b*d}`],()=>`${ri(1,9)}/${ri(4,36)}`),
+      hint:'Tops times tops, bottoms times bottoms.',explain:`Multiply the tops: ${a} × ${c} = ${a*c}. Multiply the bottoms: ${b} × ${d} = ${b*d}. Answer: ${ans}.`};
+  },
+  dec(L){
+    if(L===1){const t=ri(3,9),x1=f3(t/10+ri(0,9)/100),trap=f3((t-1)/10+ri(50,99)/1000),x3=f3((t-1)/10),x4=f3(ri(1,9)/100);
+      return{prompt:'Which number is the BIGGEST?',text:'',ans:x1,choices:shuffle([x1,trap,x3,x4]),hint:'Compare the first digit after the decimal point.',
+        explain:`Look at the tenths (first digit after the point). ${x1} has ${t} tenths, more than the others. More digits doesn't mean bigger!`}}
+    if(L===2){const a=ri(11,99)/10,b=ri(11,99)/10,ans=f3(a+b);
+      return{prompt:'Add the decimals',text:`${a} + ${b}`,ans,choices:mc(ans,[f3(a+b+1),f3(a+b-.1),f3(a+b+.1),f3((a*10+b*10)/100)],()=>f3(a+b+ri(-20,20)/10)),
+        hint:'Line up the decimal points, then add like normal.',explain:`Line up the points and add: ${a} + ${b} = ${ans}. (Same as ${Math.round(a*10)} + ${Math.round(b*10)} = ${Math.round((a+b)*10)} tenths.)`}}
+    if(L===3){const N=ri(2,30)*10,ans=N/10;
+      return{prompt:'Percents',text:`10% of ${N} = ?`,ans,choices:mc(ans,[f3(N/100),N/5,N/2,ans+10],()=>ans+ri(-5,5)),hint:'10% means 1 out of every 10.',
+        explain:`10% is one tenth, so divide by 10: ${N} ÷ 10 = ${ans}.`}}
+    if(L===4){const P=pick([20,25,50,75]),N=P===50?ri(2,40)*2:P===20?ri(2,25)*5:ri(2,25)*4,ans=N*P/100;
+      const words={20:'a fifth (÷5)',25:'a quarter (÷4)',50:'half (÷2)',75:'three quarters (÷4, then ×3)'};
+      return{prompt:'Percents',text:`${P}% of ${N} = ?`,ans,choices:mc(ans,[N/10,N-ans,ans+P/5,f3(N*P/1000)],()=>ans+ri(-6,6)),hint:`${P}% is ${words[P]}.`,
+        explain:`${P}% is ${words[P]}. ${N} → ${ans}.`}}
+    const [n,d]=pick([[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[3,10],[7,10],[9,10]]),ans=f3(n/d);
+    return{prompt:'Turn the fraction into a decimal',text:`${n}/${d} = ?`,ans,choices:mc(ans,[`${n}.${d}`,`0.${n}`,f3(n/d/10),f3(n/d+.1)],()=>f3(ri(1,99)/100)),
+      hint:'Make the bottom 10 or 100.',explain:`${n}/${d} = ${n} ÷ ${d} = ${ans}. Tip: make the bottom 10 or 100 (${d===2?'1/2 = 5/10':d===4?'1/4 = 25/100':d===5?'1/5 = 2/10':'it already is!'}).`};
+  },
+  alg(L){
+    const x=ri(2,12);let text,ans=x,ds,explain,hint;
+    if(L===1){const a=ri(1,20),b=x+a;text=`x + ${a} = ${b}`;ds=[b+a,x+1,x-1,b];explain=`Take ${a} away from both sides: x = ${b} − ${a} = ${x}.`;hint='Undo the + by subtracting.'}
+    else if(L===2){const a=ri(2,9),b=a*x;text=`${a}x = ${b}`;ds=[b-a,x+1,x-1,b+a];explain=`${a}x means ${a} × x. Divide both sides by ${a}: x = ${b} ÷ ${a} = ${x}.`;hint=`What times ${a} makes ${b}?`}
+    else if(L===3){const a=ri(2,6),b=ri(1,15),c=a*x+b;text=`${a}x + ${b} = ${c}`;ds=[c-b,x+1,x-1,Math.round(c/a)];explain=`First take ${b} from both sides: ${a}x = ${c-b}. Then divide by ${a}: x = ${x}.`;hint=`Get rid of the + ${b} first.`}
+    else if(L===4){const a=ri(2,5),b=ri(1,9),c=a*(x+b);text=`${a}(x + ${b}) = ${c}`;ds=[c/a,c/a+b,x+1,c-b];explain=`Divide both sides by ${a}: x + ${b} = ${c/a}. Then take away ${b}: x = ${x}.`;hint=`Divide by ${a} first.`}
+    else{const a=ri(2,5),k=ri(2,9),b=ri(1,9),c=k+b;ans=a*k;text=`x ÷ ${a} + ${b} = ${c}`;ds=[k,(c+b)*a,ans+a,ans-a];explain=`Take ${b} from both sides: x ÷ ${a} = ${k}. Multiply by ${a}: x = ${ans}.`;hint=`Undo the + ${b}, then undo the ÷ ${a}.`}
+    return{prompt:'Solve for x',text,ans,choices:mc(ans,ds,()=>ans+ri(-5,5)),hint,explain};
+  },
+};
+
+// ================= state =================
+// accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
+const ACCOUNTS=window.QUEST_ACCOUNTS||null;
+let KEY='questlings.v2',USER=null;
+function fresh(){return{gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(10).fill(0),unlocked:1,found:{},
+  eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
+let S=fresh();
+function loadSave(){S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}}
+let lastJ='',dirty=false;
+function save(force){if(!USER&&ACCOUNTS)return;
+  const j=JSON.stringify({...S,savedAt:0});if(j!==lastJ){lastJ=j;S.savedAt=Date.now();dirty=true}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  cloudPush(force)}
+
+// ================= class sync (optional: Google Sheet set up by the teacher) =================
+// Sends this student's save + a progress summary so it follows them to any computer and shows up in teacher.html.
+let SYNC=null,lastPush=0;
+const syncOn=()=>!!(ACCOUNTS&&ACCOUNTS.sync&&SYNC);
+function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=syncOn()?'':'none';
+  c.textContent={ok:'☁️ ✓',err:'☁️ ⚠️',off:'☁️ offline',wait:'☁️ …'}[state];
+  c.title={ok:'Progress saved to your class',err:'Cloud save problem: '+(msg||'')+'. Ask your teacher.',off:'No connection. Progress is saved on this computer and will upload later.',wait:'Saving…'}[state]}
+function summary(){const levels={},acc={},help=[];let answered=0,right=0;
+  WORLDS.forEach(w=>{const s=sk(w.skill);levels[w.skill]=level(w.skill);acc[w.skill]=s.total?Math.round(100*s.right/s.total):null;
+    answered+=s.total;right+=s.right;if(s.total>=6&&s.right/s.total<.6)help.push(SKILLS[w.skill])});
+  return{name:USER,levels,acc,answered,right,unlocked:S.unlocked,bosses:S.progress.filter(p=>p>=NODES.length).length,pets:Object.keys(S.pets).length,
+    playSec:Math.round(S.playSec||0),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
+function cloudPush(force){
+  if(!syncOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
+  dirty=false;lastPush=now;
+  fetch(ACCOUNTS.sync,{method:'POST',keepalive:true,body:JSON.stringify({id:SYNC.id,k:SYNC.k,save:S,summary:summary()})})
+    .then(r=>r.json()).then(o=>setCloud(o.ok?'ok':'err',o.error)).catch(()=>{dirty=true;setCloud('off')});
+}
+setInterval(()=>cloudPush(),20000);
+async function cloudLoad(){
+  if(!syncOn())return;setCloud('wait');
+  openModal('<div class="center"><div class="big">☁️</div><p>Loading your progress…</p></div>');
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+    const r=await fetch(`${ACCOUNTS.sync}?type=load&id=${SYNC.id}&k=${SYNC.k}`,{signal:ctl.signal});clearTimeout(to);const o=await r.json();
+    if(o.ok&&o.save&&(o.save.savedAt||0)>(S.savedAt||0)){S=Object.assign(fresh(),o.save);lastJ=JSON.stringify({...S,savedAt:0});
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}toast('☁️ Loaded your progress')}
+    else if(o.ok)dirty=true; // nothing newer online: upload what this computer has
+    setCloud(o.ok?'ok':'err',o.error)}catch(e){setCloud('off')}
+}
+// play time: counts while the game is visible and someone touched it in the last 90 s
+let lastInput=Date.now();['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>lastInput=Date.now(),true));
+setInterval(()=>{if(USER&&document.visibilityState==='visible'&&Date.now()-lastInput<90000)S.playSec=(S.playSec||0)+10},10000);
+addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
+function daily(){if(S.daily.d!==today())S.daily={d:today(),c:0,claimed:false,ka:0};return S.daily}
+const sk=k=>S.skills[k]||(S.skills[k]={m:0,right:0,total:0});
+const level=k=>Math.min(5,1+Math.floor(sk(k).m/20));
+const petLvl=id=>S.pets[id]?.lvl||1;
+const power=id=>PET[id].v*(petLvl(id)>=5?2:1);
+const team=t=>S.team.filter(id=>PET[id].t===t).reduce((s,id)=>s+power(id),0);
+
+// ================= sound + fx =================
+let AC=null;
+function beep(f,d=.12,type='triangle',v=.12,delay=0){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const jingle=ns=>ns.forEach((n,i)=>beep(n,.18,'triangle',.12,i*.09));
+function toast(h){const d=document.createElement('div');d.className='toast';d.innerHTML=h;$('#toasts').appendChild(d);
+  const T=$('#toasts');while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),3200)}
+function confetti(n=40,set=['🎉','✨','⭐','💎','🎊']){for(let i=0;i<n;i++){const s=document.createElement('div');s.className='conf';s.textContent=pick(set);
+  s.style.left=Math.random()*100+'vw';s.style.animationDuration=rand(1.6,3)+'s';s.style.animationDelay=rand(0,.5)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
+function rand(a,b){return a+Math.random()*(b-a)}
+
+// ================= header =================
+function renderHeader(){
+  $('#gems').textContent=S.gems;$('#streak').textContent=S.streak;
+  const E=$('#eggs');E.innerHTML='';
+  for(let i=0;i<S.slots;i++){const egg=S.eggs[i],b=document.createElement('button');b.className='egg';
+    if(!egg){b.classList.add('empty');b.textContent='＋';b.title='Empty incubator: find eggs while exploring';b.onclick=()=>toast('Find 🥚 eggs on the map or buy one in the shop!')}
+    else{const ready=egg.warm>=egg.need;b.style.background=`linear-gradient(${WORLDS[egg.w].c1},${WORLDS[egg.w].c2})`;
+      b.innerHTML=`${egg.boss?'🥚✨':'🥚'}<span class="bar"><i style="width:${Math.min(100,egg.warm/egg.need*100)}%"></i></span>`;
+      b.style.fontSize=egg.boss?'18px':'24px';
+      b.title=ready?'Ready to hatch! Click me!':`${WORLDS[egg.w].name} egg: ${egg.warm}/${egg.need} warmth. Right answers warm it up.`;
+      if(ready){b.classList.add('ready');b.onclick=()=>hatch(i)}else b.onclick=()=>toast(`🥚 ${egg.warm}/${egg.need} warm. Answer questions to hatch it!`)}
+    E.appendChild(b)}
+  const waiting=S.eggs.length-S.slots;
+  if(waiting>0){const w=document.createElement('div');w.className='chip';w.title='Eggs waiting for a free incubator';w.textContent=`+${waiting} 🥚`;E.appendChild(w)}
+}
+
+// ================= panels (Pets / Skills / Shop open over the 3D world) =================
+let panel=null;
+const PANELS={pets:['🐾 Pets',()=>renderPets()],skills:['📚 Skills',()=>renderSkills()],shop:['🛒 Shop',()=>renderShop()],wardrobe:['👕 Wardrobe',()=>renderWardrobe()]};
+function openPanel(name){panel=name;G.target=null;
+  openModal(`<div class="panelhead"><h2>${PANELS[name][0]}</h2><button class="x" id="px" title="Close">✕</button></div><div id="panel"></div>`);
+  $('#px').onclick=()=>{closeModal();render()};PANELS[name][1]()}
+document.querySelectorAll('#dock [data-p]').forEach(b=>b.onclick=()=>openPanel(b.dataset.p));
+$('#placeBtn').onclick=()=>startQuiz({placement:true});
+function render(){renderHeader();renderHUD();if(panel&&$('#panel'))PANELS[panel][1]();refreshWorld();save()}
+function renderHUD(){
+  const dq=daily();
+  $('#quest').innerHTML=`📅 Daily quest: ${Math.min(dq.c,20)}/20 right answers <div class="meter" style="margin-top:4px"><i style="width:${Math.min(100,dq.c/20*100)}%"></i></div>
+    ${dq.c>=20&&!dq.claimed?'<button class="btn gold" id="claim" style="margin-top:6px">Claim 🎁</button>':dq.claimed?'✅ Done for today!':''}`;
+  const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=60;addEgg(S.unlocked-1,false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +60 💎 and an egg!');render()};
+  renderZone(true);
+}
+
+
+// ================= wardrobe (avatar customisation) =================
+// Prices: 0 = free, a number = gems, {need,...} = earned by learning progress.
+const WARDROBE={
+  hat:[['none','No hat','🙂',0],['cap','Cap','🧢',0],['beanie','Beanie','🧶',60],['headphones','Headphones','🎧',120],['cowboy','Cowboy hat','🤠',150],['flower','Flower crown','🌸',150],
+    ['wizard','Wizard hat','🧙',250],['pirate','Pirate hat','🏴‍☠️',300],['grad','Graduation cap','🎓',{need:'placed',txt:'Finish the level check'}],
+    ['hard','Hard hat','⛑️',{need:'bosses',n:2,txt:'Beat 2 bosses'}],['crown','Crown','👑',{need:'bosses',n:5,txt:'Beat 5 bosses'}]],
+  glasses:[['none','No glasses','🙂',0],['round','Round glasses','👓',0],['sun','Sunglasses','🕶️',80],['star','Star glasses','🤩',{need:'streak',n:10,txt:'Get 10 right in a row'}]],
+  back:[['none','Nothing','🙂',0],['backpack','Backpack','🎒',0],['scarf','Scarf','🧣',80],['cape','Hero cape','🦸',200],
+    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:8,txt:'Beat 8 bosses'}]],
+  trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],
+    ['rainbow','Rainbow','🌈',{need:'bosses',n:10,txt:'Beat all 10 bosses'}]],
+};
+const SWATCH={shirt:['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#2fbf71','#5ee7ff','#4f7bff','#7b5cff','#ff7ac3','#ffffff','#5a5a66','#2b2350'],
+  pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a','#8a8a96','#c0583c','#7b5cff','#e8d5b0'],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43','#ffffff','#2fbf71','#ffd166','#8a5a33']};
+const HAIRSTYLES=[['short','Short'],['spiky','Spiky'],['long','Long'],['curly','Curly'],['bun','Bun'],['mohawk','Mohawk'],['none','Bald']];
+function progressCount(need){return need==='bosses'?S.progress.filter(p=>p>=NODES.length).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
+function itemState(slot,it){const price=it[3];if(price===0||S.owned[slot+':'+it[0]])return{own:true};
+  if(typeof price==='number')return{own:false,price};const have=progressCount(price.need),n=price.n||1;
+  if(have>=n){S.owned[slot+':'+it[0]]=true;return{own:true,earned:true}}return{own:false,locked:true,txt:price.txt,have:Math.min(have,n),n}}
+const curLook=()=>({...playerLook(USER||'guest'),back:'backpack',...(S.look||{})});
+let wardTab='body',WR=null;
+function wardrobePreview(el){
+  if(!window.THREE)return;
+  if(!WR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setSize(220,250);
+    const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight('#ffffff','#8aa37a',.85));const d=new THREE.DirectionalLight('#ffffff',.6);d.position.set(3,6,5);sc.add(d);
+    const cam=new THREE.PerspectiveCamera(30,220/250,.1,50);cam.position.set(0,1.75,6.4);cam.lookAt(0,1.2,0);
+    const ped=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.25,.2,24),mat('#e9e1f5'));ped.position.y=-.1;sc.add(ped);
+    WR={r,sc,cam,model:null,key:'',rot:.5,drag:null,clock:new THREE.Clock()};
+    r.domElement.style.cursor='grab';r.domElement.style.touchAction='none';r.domElement.title='Drag to spin';
+    r.domElement.addEventListener('pointerdown',e=>{WR.drag=e.clientX;r.domElement.setPointerCapture(e.pointerId)});
+    r.domElement.addEventListener('pointermove',e=>{if(WR.drag!=null){WR.rot+=(e.clientX-WR.drag)*.015;WR.drag=e.clientX}});
+    r.domElement.addEventListener('pointerup',()=>WR.drag=null);
+    r.setAnimationLoop(()=>{if(!r.domElement.isConnected)return;const t=WR.clock.getElapsedTime();
+      if(WR.model){if(WR.drag==null)WR.rot+=.006;WR.model.rotation.y=WR.rot;animOf(WR.model)(t,0)}r.render(sc,cam)})}
+  el.appendChild(WR.r.domElement);updatePreview();
+}
+function updatePreview(){if(!WR)return;const look=curLook(),k=JSON.stringify(look);if(k===WR.key)return;WR.key=k;if(WR.model)WR.sc.remove(WR.model);WR.model=makeHuman(look);WR.sc.add(WR.model)}
+function setLook(k,v){S.look={...(S.look||{}),[k]:v};beep(660,.08);render()}
+function renderWardrobe(){
+  const L=curLook(),tabs=[['body','🧑 Body'],['clothes','👕 Clothes'],['hat','🎩 Hats'],['extras','🕶️ Extras'],['trail','✨ Trails']];
+  const sw=(k,list)=>`<div class="swatches">${list.map(c=>`<button class="sw ${L[k]===c?'on':''}" data-k="${k}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
+  const items=slot=>`<div class="witems">${WARDROBE[slot].map(it=>{const st=itemState(slot,it),on=(L[slot]||'none')===it[0];
+    return`<button class="witem ${on?'on':''} ${st.locked?'locked':''}" data-slot="${slot}" data-id="${it[0]}"><span class="wi">${it[2]}</span><b>${it[1]}</b>
+      <small>${on?'✔ Wearing':st.own?(st.earned?'🏅 Earned!':'Owned'):st.locked?`🔒 ${st.txt} (${st.have}/${st.n})`:`${st.price} 💎`}</small></button>`}).join('')}</div>`;
+  let body='';
+  if(wardTab==='body')body=`<h4>Skin tone</h4>${sw('skin',SKINS)}<h4>Hairstyle</h4><div class="swatches">${HAIRSTYLES.map(([k,n])=>`<button class="pillb ${L.hairStyle===k?'on':''}" data-k="hairStyle" data-v="${k}">${n}</button>`).join('')}</div><h4>Hair colour</h4>${sw('hair',HAIRS)}`;
+  if(wardTab==='clothes')body=`<h4>Shirt</h4>${sw('shirt',SWATCH.shirt)}<h4>Pants</h4>${sw('pants',SWATCH.pants)}<h4>Shoes</h4>${sw('shoes',SWATCH.shoes)}`;
+  if(wardTab==='hat')body=items('hat');
+  if(wardTab==='extras')body=`<h4>Glasses</h4>${items('glasses')}<h4>On your back</h4>${items('back')}`;
+  if(wardTab==='trail')body=`<p class="dim" style="margin-top:0">A trail follows you when you walk around the islands.</p>${items('trail')}`;
+  $('#panel').innerHTML=`<div class="wardrobe"><div class="wprev"><div id="wcanvas"></div><div class="dim center" style="font-size:13px">Drag to spin · 💎 ${S.gems}</div>
+      <button class="btn alt" id="wrand" style="margin-top:6px">🎲 Surprise me</button></div>
+    <div class="wright"><div class="wtabs">${tabs.map(([k,n])=>`<button class="pillb ${wardTab===k?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}</div></div>`;
+  wardrobePreview($('#wcanvas'));
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{wardTab=b.dataset.tab;renderWardrobe()});
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>setLook(b.dataset.k,b.dataset.v));
+  document.querySelectorAll('.witem').forEach(b=>b.onclick=()=>{const slot=b.dataset.slot,it=WARDROBE[slot].find(x=>x[0]===b.dataset.id),st=itemState(slot,it);
+    if(st.locked){toast(`🔒 ${it[1]}: ${st.txt}`);return}
+    if(!st.own){if(S.gems<st.price){toast(`You need ${st.price-S.gems} more 💎. Answer questions to earn them!`);return}
+      S.gems-=st.price;S.owned[slot+':'+it[0]]=true;jingle([660,880,1175]);toast(`${it[2]} You got the ${it[1]}!`)}
+    setLook(slot,it[0])});
+  $('#wrand').onclick=()=>{const own=slot=>WARDROBE[slot].filter(it=>itemState(slot,it).own).map(it=>it[0]);
+    S.look={skin:L.skin,hairStyle:pick(HAIRSTYLES)[0],hair:pick(HAIRS),shirt:pick(SWATCH.shirt),pants:pick(SWATCH.pants),shoes:pick(SWATCH.shoes),
+      hat:pick(own('hat')),glasses:pick(own('glasses')),back:pick(own('back')),trail:L.trail};beep(880,.1);render()};
+}
+// walking trails
+const TRAIL={sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
+function trailTick(t,dt,moving){
+  const kind=(S.look||{}).trail;if(!G.trail)G.trail=[];G.trailT=(G.trailT||0)-dt;
+  if(kind&&kind!=='none'&&moving&&G.trailT<=0){G.trailT=kind==='rainbow'?.04:.09;const set=TRAIL[kind];
+    const sp=sprite(set[Math.floor(t*12)%set.length],kind==='rainbow'?.45:.7);sp.position.copy(G.P.position).add(v3((Math.random()-.5)*.6,.4+Math.random()*.6,(Math.random()-.5)*.6));
+    sp.userData.life=1;G.scene.add(sp);G.trail.push(sp)}
+  G.trail=G.trail.filter(sp=>{sp.userData.life-=dt*(kind==='rainbow'?1.4:1);sp.position.y+=dt*(kind==='bubbles'?1.2:.5);sp.material.opacity=Math.max(0,sp.userData.life);
+    if(sp.userData.life<=0){G.scene.remove(sp);sp.material.dispose();return false}return true});
+}
+
+// ================= low-poly models: creatures, people, markers =================
+// Everything is built from a few faceted shapes (flat shading) so it keeps the low-poly look.
+function M(par,geo,col,x=0,y=0,z=0,o){const m=new THREE.Mesh(geo,mat(col,o));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;par.add(m);return m}
+const ICO=(r,d=1)=>new THREE.IcosahedronGeometry(r,d);
+const CYL=(a,b,h,s=6)=>new THREE.CylinderGeometry(a,b,h,s);
+const CONE=(r,h,s=6)=>new THREE.ConeGeometry(r,h,s);
+const BOX=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+function pivot(par,x=0,y=0,z=0){const g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g}
+function cuteEyes(par,r,dx,y,z,o={}){[-1,1].forEach(s=>{const e=pivot(par,s*dx,y,z);
+  if(o.ring)M(e,CYL(r*1.45,r*1.45,r*.3,10),o.ring,0,0,-r*.2).rotation.x=Math.PI/2;
+  M(e,ICO(r,1),o.white||'#ffffff');M(e,ICO(r*.62,1),o.pupil||'#1d1730',0,0,r*.48);M(e,ICO(r*.22,0),'#ffffff',r*.22,r*.25,r*.92);
+  if(o.brow){const b=M(e,BOX(r*1.8,r*.35,r*.3),o.brow,0,r*1.15,r*.3);b.rotation.z=-s*.35}})}
+const animOf=o=>o.userData.anim||(()=>{});
+
+function makeCreature(s){
+  if(s.special)return SPECIAL[s.special](s);
+  const root=new THREE.Group(),b=pivot(root);
+  const R=s.r||.45,[sx,sy,sz]=s.shape||[1,1,1],leg=s.legs?(s.legLen??.3):0,by=leg+R*sy*.85+(s.lift||0);
+  const A={legs:[],wings:[],tails:[],head:null,arms:[]};
+  const body=M(b,ICO(R,1),s.c,0,by,0);body.scale.set(sx,sy,sz);
+  if(s.belly)M(b,ICO(R*.82,1),s.belly,0,by-R*sy*.14,R*sz*.3).scale.set(sx*.85,sy*.82,sz*.62);
+  if(s.glow)body.material=mat(s.c,{emissive:s.glow,emissiveIntensity:.25});
+  // legs (pivots at the hip so they can swing)
+  if(s.legs){const lr=s.legR||R*.17,spots=s.legs===2?[[-.42,.05],[.42,.05]]:[[-.52,.55],[.52,.55],[-.52,-.55],[.52,-.55]];
+    spots.forEach(([x,z],k)=>{const p=pivot(b,x*R*sx,leg+.02,z*R*sz);M(p,CYL(lr,lr*.8,leg+.06,6),s.legC||s.c,0,-leg/2,0);
+      M(p,ICO(lr*1.2,0),s.footC||s.legC||s.c,0,-leg+lr*.5,lr*.35).scale.set(1,.7,1.3);
+      p.userData.ph=s.legs===2?k*Math.PI:(k===1||k===2)?Math.PI:0;A.legs.push(p)})}
+  // neck + head (or a face right on the body)
+  let H,hr,fz,fy;
+  if(s.head){hr=s.head;const nk=s.neck||0,hy=by+R*sy*.45+nk,hz=R*sz*.72+hr*.3+(s.headFwd||0);
+    if(nk){const n=M(b,CYL(hr*.36,hr*.5,nk+hr*.6,6),s.neckC||s.c,0,by+R*sy*.4+nk/2,R*sz*.55+hr*.2);n.rotation.x=.25;if(s.spots)for(let k=0;k<3;k++)M(n,ICO(hr*.16,0),s.spots,hr*.3*(k%2?1:-1),(k-1)*nk*.3,hr*.3)}
+    H=pivot(b,0,hy,hz);M(H,ICO(hr,1),s.headC||s.c);A.head=H;fz=hr*.78;fy=hr*.12}
+  else{hr=R*Math.min(sx,sy)*.9;H=pivot(b,0,by,0);fz=R*sz*.86;fy=R*sy*.22}
+  // face
+  const ey=s.eyeTop?R*sy*.78:fy,ez=s.eyeTop?R*sz*.35:fz*.97;
+  if(s.mask)M(H,BOX(hr*1.75,hr*.42,hr*.5),'#2b2b33',0,ey,ez-hr*.2);
+  cuteEyes(H,hr*.19*(s.eyeBig||1),hr*.38*(s.eyeBig||1)**.4,ey,ez,{ring:s.eyeRing,brow:s.brow});
+  const snC=s.snoutC||s.belly||s.c;
+  if(s.snout==='short'){M(H,ICO(hr*.4,1),snC,0,fy-hr*.32,fz).scale.set(1.05,.72,.75);M(H,ICO(hr*.12,0),'#2b2333',0,fy-hr*.2,fz+hr*.3)}
+  if(s.snout==='long'||s.snout==='longBeak'){const c=M(H,CONE(hr*.36,hr*(s.snout==='longBeak'?1.4:1.1),6),snC,0,fy-hr*.3,fz+hr*.35);c.rotation.x=Math.PI/2;if(s.snout==='long')M(H,ICO(hr*.12,0),'#2b2333',0,fy-hr*.3,fz+hr*.92)}
+  if(s.snout==='beak'||s.snout==='hook'){const c=M(H,CONE(hr*.22,hr*.6,4),s.beakC||'#ffa62b',0,fy-hr*.28,fz+hr*.2);c.rotation.x=Math.PI/2+(s.snout==='hook'?.5:0)}
+  if(s.mouth)M(H,BOX(hr*1.1,hr*.08,hr*.1),'#3a1d2a',0,fy-hr*.42,fz);
+  if(s.whiskers)[-1,1].forEach(k=>{for(let j=0;j<2;j++){const w=M(H,BOX(hr*.7,hr*.03,hr*.03),'#2b2b33',k*hr*.55,fy-hr*.3+j*hr*.1,fz+hr*.1);w.rotation.z=k*(j?.15:-.15)}});
+  if(s.beard){const c=M(H,CONE(hr*.25,hr*.6,5),s.beard,0,fy-hr*.75,fz*.7);c.rotation.x=Math.PI}
+  // ears, horns, antlers, crests
+  [-1,1].forEach(k=>{
+    if(s.ears==='tri'){const e=M(H,CONE(hr*.3,hr*.7,4),s.earC||s.c,k*hr*.52,hr*.78,-hr*.05);e.rotation.z=-k*.3;if(s.earIn)M(e,CONE(hr*.16,hr*.45,4),s.earIn,0,-hr*.06,hr*.1)}
+    if(s.ears==='long'){const p=pivot(H,k*hr*.32,hr*.7,-hr*.1);p.rotation.z=-k*.15;const e=M(p,ICO(hr*.24,1),s.c,0,hr*.55,0);e.scale.set(.65,2.4,.45);if(s.earIn)M(p,ICO(hr*.14,1),s.earIn,0,hr*.55,hr*.07).scale.set(.6,2.2,.3)}
+    if(s.ears==='round')M(H,ICO(hr*.3,1),s.earC||s.c,k*hr*.62,hr*.66,-hr*.1).scale.set(1,1,.55);
+    if(s.ears==='small')M(H,ICO(hr*.18,0),s.earC||s.c,k*hr*.6,hr*.62,-hr*.15);
+    if(s.ears==='tufts'){const e=M(H,CONE(hr*.2,hr*.55,3),s.c,k*hr*.55,hr*.85,0);e.rotation.z=-k*.4}
+    if(s.ears==='flap'){const e=M(H,ICO(hr*.6,1),s.earC||s.c,k*hr*.95,hr*.05,-hr*.2);e.scale.set(.25,1,.9)}
+    if(s.horns){const h=M(H,CONE(hr*.14,hr*(s.horns==='curl'?.7:.75),5),s.hornC||'#f3e9d2',k*hr*.42,hr*.92,-hr*.15);h.rotation.set(s.horns==='curl'?-.9:-.35,0,-k*.45)}
+    if(s.antlers){const p=pivot(H,k*hr*.35,hr*.8,-hr*.1);p.rotation.z=-k*.5;M(p,CYL(.035,.05,hr*1.3,5),'#7a5233',0,hr*.6,0);
+      [[.35,.35],[.7,-.3],[1,.25]].forEach(([y,a])=>{const t=M(p,CYL(.025,.035,hr*.55,5),'#7a5233',a*hr*.35,y*hr,0);t.rotation.z=-a*1.6})}
+    if(s.ossi){M(H,CYL(.03,.03,hr*.5,5),'#b5762f',k*hr*.3,hr*1,-hr*.1);M(H,ICO(.05,0),'#6b4a2f',k*hr*.3,hr*1.27,-hr*.1)}
+  });
+  if(s.horn1){const h=M(H,CONE(hr*.13,hr*.95,6),'#ffd166',0,hr*.95,hr*.4,{emissive:'#ffb627',emissiveIntensity:.3});h.rotation.x=.55}
+  if(s.crest)for(let k=0;k<3;k++){const c=M(H,CYL(.012,.012,hr*.6,4),s.crest,(k-1)*hr*.15,hr*1.1,-hr*.1);c.rotation.z=(k-1)*.3;M(H,ICO(hr*.1,0),s.crest,(k-1)*hr*.32,hr*1.4,-hr*.1)}
+  if(s.mane){const cols=s.mane==='rainbow'?['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#5ee7ff','#9f87ff']:[s.mane];
+    for(let k=0;k<(s.maneN||7);k++){const a=-1.2+k*(2.4/((s.maneN||7)-1));M(H,ICO(hr*(s.maneBig?.5:.3),0),cols[k%cols.length],Math.sin(a)*hr*(s.maneBig?.95:.25),Math.cos(a)*hr*.95,-hr*(s.maneBig?.35:.55))}
+    if(s.maneBig)for(let k=0;k<8;k++){const a=k/8*Math.PI*2;M(H,ICO(hr*.42,0),cols[0],Math.cos(a)*hr*1.05,Math.sin(a)*hr*1.05,-hr*.4)}}
+  if(s.antennae)[-1,1].forEach(k=>{const p=pivot(H,k*hr*.3,hr*.7,0);p.rotation.z=-k*.35;M(p,CYL(.015,.015,hr*.8,4),'#2b2b33',0,hr*.4,0);M(p,ICO(hr*.12,0),'#2b2b33',0,hr*.82,0)});
+  if(s.trunk){let p=pivot(H,0,fy-hr*.25,fz+hr*.05);for(let k=0;k<4;k++){M(p,CYL(hr*(.24-k*.04),hr*(.28-k*.04),hr*.45,6),s.c,0,-hr*.2,0);const q=pivot(p,0,-hr*.42,0);q.rotation.x=.35;p=q}}
+  if(s.tusks)[-1,1].forEach(k=>{const t=M(H,CONE(hr*.09,hr*.9,5),'#fffaf0',k*hr*.38,fy-hr*.55,fz+hr*.15);t.rotation.set(2.2,0,k*.25)});
+  if(s.crown)crown(H,hr*.55,0,hr*.95,0);
+  if(s.pirate)pirateHat(H,hr,0,hr*.75,0);
+  // back features
+  if(s.spikes)for(let k=0;k<(s.spikes==='all'?14:6);k++){
+    if(s.spikes==='all'){const a=k/14*Math.PI*2,e=(k%2?.6:-.4),d=v3(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e));const c=M(b,CONE(R*.13,R*.45,4),s.spikeC||'#888',d.x*R*sx,by+d.y*R*sy,d.z*R*sz);c.lookAt(c.position.clone().add(d));c.rotateX(Math.PI/2)}
+    else{const a=-.3+k*.32,c=M(b,CONE(R*(.16-k*.01),R*.55,4),s.spikeC||'#888',0,by+Math.cos(a)*R*sy*.95,-Math.sin(a)*R*sz*.95+R*sz*.1);c.rotation.x=-a}}
+  if(s.humps)for(let k=0;k<s.humps;k++)M(b,ICO(R*.42,1),s.c,0,by+R*sy*.8,(k?-.35:.3)*R*sz);
+  if(s.shell){const d=M(b,new THREE.SphereGeometry(R*1.18,7,4,0,Math.PI*2,0,Math.PI/2),s.shell,0,by-R*.15,0,s.shellGlow?{emissive:s.shellGlow,emissiveIntensity:.3}:undefined);d.scale.set(sx,sy*.95,sz*.95)}
+  if(s.stripes)[-.32,.12].forEach(z=>{const t=M(b,new THREE.TorusGeometry(R*.93,R*.11,4,14),s.stripes,0,by,z*R*sz);t.scale.set(sx,sy,1)});
+  if(s.spots&&!s.neck)for(let k=0;k<6;k++){const a=k*1.7,d=v3(Math.cos(a)*.7,.55+.2*Math.sin(k),Math.sin(a)*.7).normalize();M(b,ICO(R*.13,0),s.spots,d.x*R*sx*.98,by+d.y*R*sy*.98,d.z*R*sz*.98).scale.set(1,.5,1)}
+  if(s.arms)[-1,1].forEach(k=>{const p=pivot(b,k*R*sx*.6,by+R*.1,R*sz*.6);M(p,CYL(R*.07,R*.06,R*.4,5),s.c,0,-R*.15,R*.1).rotation.x=.8;A.arms.push(p)});
+  // wings & fins
+  [-1,1].forEach(k=>{
+    if(s.wings==='bird'||s.wings==='flipper'){const p=pivot(b,k*R*sx*.92,by+R*sy*.2,0);const w=M(p,ICO(R*.55,1),s.wingC||s.c,k*R*.15,-R*.2,-R*.05);w.scale.set(.25,s.wings==='flipper'?1.1:.8,s.wings==='flipper'?.6:1.1);w.rotation.z=k*.3;A.wings.push(p)}
+    if(s.wings==='bat'){const p=pivot(b,k*R*sx*.8,by+R*sy*.35,-R*.1);const w=M(p,CONE(R*.8,R*1.5,3),s.wingC||s.c,k*R*.75,R*.1,0);w.rotation.set(0,0,-k*Math.PI/2);w.scale.set(1,1,.12);A.wings.push(p)}
+    if(s.wings==='bug'){const p=pivot(b,k*R*.35,by+R*sy*.9,-R*.1);const w=M(p,ICO(R*.6,1),'#e8f6ff',k*R*.45,R*.25,0,{transparent:true,opacity:.7});w.scale.set(1,.12,.6);w.rotation.z=k*.5;A.wings.push(p)}
+    if(s.fins==='side'||s.fins==='flip'||s.fins==='dolphin'){const p=pivot(b,k*R*sx*.9,by-R*sy*.25,R*sz*.2);const f=M(p,ICO(R*.4,1),s.finC||s.c,k*R*.2,0,0);f.scale.set(.15,.5,1);f.rotation.z=k*.6;A.wings.push(p)}
+  });
+  if(s.fins==='dolphin'||s.fins==='side'&&s.dorsal){const d=M(b,CONE(R*.4,R*.7,3),s.finC||s.c,0,by+R*sy*.95,-R*sz*.1);d.scale.set(.25,1,1);d.rotation.x=-.4}
+  // tails (pivot at the back so they can wag)
+  const tb=pivot(b,0,by+R*sy*.1,-R*sz*.92);A.tails.push(tb);const tc=s.tailC||s.c;
+  if(s.tail==='fluffy')M(tb,ICO(R*.33,1),tc,0,R*.15,-R*.1);
+  if(s.tail==='fluffyBig'){const t=M(tb,ICO(R*.42,1),tc,0,R*.25,-R*.45);t.scale.set(.8,.8,1.6);if(s.tailTip)M(tb,ICO(R*.2,0),s.tailTip,0,R*.3,-R*1.05)}
+  if(s.tail==='squirrel')[[0,.2,-.35,.4],[0,.75,-.6,.45],[0,1.3,-.45,.42],[0,1.65,-.1,.32]].forEach(([x,y,z,r])=>M(tb,ICO(R*r,1),tc,x,R*y,R*z));
+  if(s.tail==='thin'||s.tail==='ringed'){let p=tb;for(let k=0;k<4;k++){const seg=M(p,CYL(R*(.13-k*.025),R*(.16-k*.025),R*.5,5),s.tail==='ringed'&&k%2?'#3a3a44':tc,0,0,-R*.22);seg.rotation.x=Math.PI/2;const q=pivot(p,0,0,-R*.45);q.rotation.x=.22;p=q}
+    if(s.tuft)M(p,ICO(R*.18,0),s.tuft,0,0,-R*.05)}
+  if(s.tail==='fish'||s.tail==='whale'){const f=M(tb,CONE(R*.5,R*.6,3),s.finC||s.c,0,0,-R*.25);f.rotation.x=Math.PI/2;if(s.tail==='fish')f.scale.set(.2,1,1);else f.scale.set(1,1,.2)}
+  if(s.tail==='feather')for(let k=-1;k<=1;k++){const f=M(tb,BOX(R*.18,R*.05,R*.7),s.tailC||s.wingC||s.c,k*R*.15,R*.1,-R*.3);f.rotation.y=k*.3}
+  if(s.tail==='fan'){const cols=['#2fbf71','#2f6fdc','#2fbfa0'];for(let k=0;k<9;k++){const a=-1.3+k*.325,p=pivot(tb,0,R*.3,0);p.rotation.set(-.35,0,a);
+    M(p,BOX(R*.28,R*1.9,R*.05),cols[k%3],0,R*.95,0);M(p,ICO(R*.12,0),'#ffd166',0,R*1.7,R*.04)}}
+  if(s.spout)M(b,ICO(R*.12,0),'#bfe9ff',0,by+R*sy+.15,R*.2);
+  root.userData.anim=(t,mv)=>{const w=t*11;
+    A.legs.forEach(p=>p.rotation.x=Math.sin(w+p.userData.ph)*.75*mv);
+    A.arms.forEach((p,k)=>p.rotation.x=Math.sin(t*3+k)*.2);
+    A.wings.forEach((p,k)=>p.rotation.z=(k%2?-1:1)*Math.sin(t*(s.float?16:mv?14:3))*(s.wings==='bird'||s.wings==='bat'||s.wings==='bug'?.6:.25));
+    A.tails.forEach(p=>p.rotation.y=Math.sin(t*(4+mv*6))*.35);
+    if(A.head)A.head.rotation.y=Math.sin(t*1.1)*.2*(1-mv);
+    b.position.y=(s.float?.55+Math.sin(t*2.2)*.15:0)+(s.legs?Math.abs(Math.sin(w))*.04*mv:Math.abs(Math.sin(t*8))*.3*mv)+Math.sin(t*2)*.02;
+    if(s.float&&!s.wings)b.rotation.z=Math.sin(t*2)*.08};
+  return root;
+}
+function crown(par,r,x,y,z){const g=pivot(par,x,y,z);M(g,CYL(r,r*1.05,r*.55,8),'#ffd166',0,0,0,{emissive:'#ffb627',emissiveIntensity:.3});
+  for(let k=0;k<5;k++){const a=k/5*Math.PI*2;M(g,CONE(r*.2,r*.55,4),'#ffd166',Math.sin(a)*r,r*.5,Math.cos(a)*r,{emissive:'#ffb627',emissiveIntensity:.3})}M(g,ICO(r*.16,0),'#ff5d6c',0,r*.05,r*1.02);return g}
+function pirateHat(par,r,x,y,z){const g=pivot(par,x,y,z);const h=M(g,CONE(r*.95,r*.8,3),'#24222e');h.rotation.set(-.2,Math.PI,0);h.scale.set(1.4,1,.7);M(g,ICO(r*.13,0),'#ffffff',0,r*.1,r*.32);return g}
+
+// special body plans
+const SPECIAL={
+  snake(s){const root=new THREE.Group(),segs=[];for(let k=0;k<8;k++){const r=.28-k*.022,m=M(root,ICO(r,1),k%2?s.spotC:s.c,0,r,-k*.34);segs.push(m)}
+    const H=pivot(root,0,.32,.32);M(H,ICO(.32,1),s.c).scale.set(1,.8,1.2);cuteEyes(H,.07,.13,.12,.25);const tg=M(H,BOX(.04,.01,.25),'#ff5d6c',0,-.08,.45);
+    root.userData.anim=(t,mv)=>{segs.forEach((m,k)=>m.position.x=Math.sin(t*(3+mv*6)-k*.8)*.13*(k+1)*.3);H.position.x=Math.sin(t*(3+mv*6)+.8)*.05;tg.visible=Math.sin(t*3)>.6};return root},
+  crab(s){const root=new THREE.Group(),b=pivot(root),legs=[],claws=[];M(b,ICO(.45,1),s.c,0,.45,0).scale.set(1.35,.6,1);
+    [-1,1].forEach(k=>{const st=M(b,CYL(.03,.03,.3,4),s.c,k*.17,.78,.2);const e=pivot(b,k*.17,.95,.22);cuteEyes(e,.08,0,0,0);
+      const c=pivot(b,k*.62,.5,.35);M(c,CYL(.05,.05,.35,5),s.c,0,0,.12).rotation.x=Math.PI/2;M(c,ICO(.17,1),s.c,0,0,.35);const p1=M(c,CONE(.07,.25,4),s.c,k*.05,.07,.52);p1.rotation.x=1.4;claws.push(c);
+      for(let j=0;j<3;j++){const p=pivot(b,k*.45,.4,.18-j*.2);M(p,CYL(.025,.02,.45,4),s.c,k*.18,-.17,0).rotation.z=k*.9;p.userData.ph=j+k;legs.push(p)}});
+    root.userData.anim=(t,mv)=>{legs.forEach(p=>p.rotation.x=Math.sin(t*14+p.userData.ph)*.4*mv);claws.forEach((c,k)=>c.rotation.y=Math.sin(t*3+k)*.25);b.position.y=Math.abs(Math.sin(t*10))*.04*mv};return root},
+  octopus(s){const root=new THREE.Group(),b=pivot(root),arms=[];const H=M(b,ICO(.48,1),s.c,0,.85,0);H.scale.set(1,1.15,1);cuteEyes(b,.1,.17,.82,.4);
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;let p=pivot(b,Math.sin(a)*.3,.45,Math.cos(a)*.3);p.rotation.y=a;const ch=[];
+      for(let j=0;j<3;j++){M(p,CONE(.12-j*.03,.35,5),s.c,0,-.15,0).rotation.x=Math.PI;const q=pivot(p,0,-.3,0);q.rotation.x=-.5;ch.push(q);p=q}arms.push(ch)}
+    if(s.crown)crown(b,.25,0,1.4,0);
+    root.userData.anim=(t,mv)=>{arms.forEach((ch,k)=>ch.forEach((q,j)=>q.rotation.x=-.4+Math.sin(t*3+k+j)*.3));b.position.y=.15+Math.sin(t*2)*.12};return root},
+  butterfly(s){const root=new THREE.Group(),b=pivot(root,0,.8,0),wings=[];M(b,ICO(.08,1),s.c).scale.set(1,1,4);cuteEyes(b,.04,.05,.04,.33);
+    [-1,1].forEach(k=>{const p=pivot(b,0,0,0);[[.32,.12,.36],[.24,-.18,.26]].forEach(([x,z,r],j)=>{const w=M(p,ICO(r,1),s.wingC[j],k*x,0,z);w.scale.set(1,.08,.8);M(p,ICO(r*.35,0),'#ffffff',k*x*1.1,.03,z).scale.set(1,.2,1)});wings.push(p)});
+    [-1,1].forEach(k=>{const a=M(b,CYL(.008,.008,.3,3),s.c,k*.05,.12,.42);a.rotation.x=.9});
+    root.userData.anim=(t)=>{wings.forEach((p,k)=>p.rotation.z=(k?-1:1)*(.2+Math.sin(t*14)*.7));b.position.y=.8+Math.sin(t*2.5)*.2};return root},
+  snail(s){const root=new THREE.Group(),b=pivot(root);M(b,ICO(.3,1),s.c,0,.18,0).scale.set(.9,.5,2.2);const H=pivot(b,0,.32,.5);M(H,ICO(.2,1),s.c);
+    [-1,1].forEach(k=>{const a=M(H,CYL(.02,.02,.35,4),s.c,k*.08,.25,0);a.rotation.z=-k*.25;cuteEyes(H,.06,.14,.45,.02)});
+    [[.4,.55,-.15],[.27,.85,-.22],[.16,1.05,-.15]].forEach(([r,y,z],k)=>M(b,ICO(r,1),s.shellC[k],0,y,z,{emissive:s.shellC[k],emissiveIntensity:.25}));
+    root.userData.anim=(t,mv)=>{b.scale.z=1+Math.sin(t*6)*.06*mv;H.rotation.y=Math.sin(t)*.3};return root},
+  ladybug(s){const root=new THREE.Group(),b=pivot(root);const sh=M(b,new THREE.SphereGeometry(.45,9,5,0,Math.PI*2,0,Math.PI/2),'#ff4545',0,.15,0);sh.scale.z=1.15;
+    for(let k=0;k<6;k++)M(b,ICO(.08,0),'#1d1730',(k%2?.2:-.2),.38-(k>3?.15:0),-.25+Math.floor(k/2)*.22).scale.set(1,.4,1);
+    M(b,BOX(.02,.05,.9),'#1d1730',0,.6,0);const H=pivot(b,0,.22,.48);M(H,ICO(.2,1),'#1d1730');cuteEyes(H,.06,.08,.05,.16);
+    [-1,1].forEach(k=>{const a=M(H,CYL(.012,.012,.3,3),'#1d1730',k*.08,.2,.05);a.rotation.z=-k*.4;for(let j=0;j<3;j++)M(b,CYL(.015,.015,.25,3),'#1d1730',k*.42,.08,.15-j*.2).rotation.z=k*1.2});
+    root.userData.anim=(t,mv)=>{b.position.y=Math.abs(Math.sin(t*10))*.04*mv;H.rotation.y=Math.sin(t*1.5)*.3};return root},
+  snowman(){const root=new THREE.Group(),b=pivot(root);[[.6,.55],[.45,1.45],[.33,2.15]].forEach(([r,y])=>M(b,ICO(r,1),'#ffffff',0,y,0));
+    cuteEyes(b,.06,.12,2.22,.29,{white:'#2b2b33',pupil:'#2b2b33'});const n=M(b,CONE(.07,.4,5),'#ff8a3d',0,2.12,.45);n.rotation.x=Math.PI/2;
+    [0,1,2].forEach(k=>M(b,ICO(.05,0),'#2b2b33',0,1.65-k*.22,.45));M(b,CYL(.28,.28,.4,8),'#2b2b33',0,2.6,0);M(b,CYL(.42,.42,.05,8),'#2b2b33',0,2.42,0);
+    M(b,new THREE.TorusGeometry(.34,.07,4,12),'#e84a5f',0,1.85,0).rotation.x=Math.PI/2;
+    [-1,1].forEach(k=>{const a=M(b,CYL(.03,.03,.8,4),'#6b4a2f',k*.7,1.6,0);a.rotation.z=k*1});
+    root.userData.anim=t=>{b.rotation.z=Math.sin(t*1.5)*.04};return root},
+};
+
+// people (player, guides, some bosses)
+function makeHuman(o={}){
+  const root=new THREE.Group(),b=pivot(root),A={legs:[],arms:[]},sk=o.skin||'#f1c27d',sc=o.scale||1;
+  const rock=o.rock,robot=o.robot,part=(geo,c,x,y,z,par=b)=>M(par,robot?geo:geo,c,x,y,z,o.glow&&c===o.shirt?{emissive:o.glow,emissiveIntensity:.3}:undefined);
+  if(o.tail){const t=M(b,CONE(.3,1.1,6),o.tail,0,.55,0);t.rotation.x=Math.PI;const f=M(b,CONE(.3,.3,3),o.tail,0,.05,-.1);f.scale.set(1,1,.2)}
+  else if(o.floaty){const t=M(b,CONE(.32,.9,6),o.shirt,0,.65,0);t.rotation.x=Math.PI}
+  else[-1,1].forEach(k=>{const p=pivot(b,k*.17,.78,0);part(robot?BOX(.2,.7,.2):rock?ICO(.16,0):CYL(.12,.11,.7,6),o.pants||'#3b4a7a',0,-.38,0,p);
+    if(rock){M(p,ICO(.22,0),o.pants,0,-.12,0);M(p,ICO(.2,0),o.pants,0,-.5,0)}M(p,BOX(.22,.14,.34),o.shoes||'#2b2350',0,-.74,.06);p.userData.ph=k>0?Math.PI:0;A.legs.push(p)});
+  if(o.robe){M(b,CONE(.55,1.25,7),o.robe,0,.65,0)}
+  part(robot?BOX(.7,.75,.45):rock?ICO(.42,0):CYL(.34,.28,.75,7),o.shirt||'#ff7ac3',0,1.15,0).scale.set(1,1,robot||rock?1:.8);
+  if(o.belt)M(b,CYL(.3,.3,.1,7),o.belt,0,.86,0,{emissive:o.belt,emissiveIntensity:.5});
+  if(robot)M(b,CYL(.18,.18,.05,12),'#fffbe8',0,1.2,.24).rotation.x=Math.PI/2;
+  [-1,1].forEach(k=>{const p=pivot(b,k*(robot?.45:.4),1.42,0);part(robot?BOX(.16,.6,.16):rock?ICO(.15,0):CYL(.09,.08,.6,5),o.sleeve||o.shirt||'#ff7ac3',0,-.28,0,p);M(p,ICO(.1,0),robot?'#9aa3b5':rock?o.shirt:sk,0,-.62,0);p.userData.ph=k>0?0:Math.PI;A.arms.push(p)});
+  const H=pivot(b,0,1.88,0);
+  if(robot){M(H,BOX(.62,.5,.5),'#b9c2d4');cuteEyes(H,.07,.14,.03,.26,{white:'#5ee7ff'});M(H,CYL(.02,.02,.3,4),'#5a6478',0,.4,0);M(H,ICO(.06,0),'#ff5d6c',0,.58,0,{emissive:'#ff5d6c',emissiveIntensity:.8})}
+  else{M(H,rock?ICO(.38,0):ICO(.36,1),rock?o.shirt:sk);cuteEyes(H,.075,.14,.04,.31,{white:o.eyeWhite,pupil:o.eyeColor});
+    if(!rock){const sm=M(H,new THREE.TorusGeometry(.08,.02,4,8,Math.PI),'#7a3b3b',0,-.12,.31);sm.rotation.z=Math.PI;M(H,ICO(.05,0),sk,0,-.02,.36)}
+    if(o.ears==='pointy')[-1,1].forEach(k=>{const e=M(H,CONE(.08,.3,4),sk,k*.38,.08,0);e.rotation.z=-k*1.2});
+    const hc=o.hair||'#3b2a20';
+    if(o.hairStyle==='short'||o.hairStyle==='long'||o.hairStyle==='bun'){M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);if(o.hairStyle==='long')M(H,BOX(.66,.6,.2),hc,0,-.25,-.22);if(o.hairStyle==='bun')M(H,ICO(.16,1),hc,0,.38,-.22)}
+    if(o.hairStyle==='spiky')for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=M(H,CONE(.1,.3,4),hc,Math.sin(a)*.22,.3,Math.cos(a)*.22-.05);c.rotation.set(Math.cos(a)*.6,0,-Math.sin(a)*.6)}
+    if(o.hairStyle==='curly')for(let k=0;k<9;k++){const a=k/9*Math.PI*2;M(H,ICO(.13,0),hc,Math.sin(a)*.3,.18+(k%2)*.08,Math.cos(a)*.25-.08)}
+    if(o.hairStyle==='mohawk')for(let k=0;k<5;k++){const c=M(H,CONE(.09,.34,4),hc,0,.34-Math.abs(k-2)*.02,.22-k*.13);c.rotation.x=-.3+k*.15}
+    if(o.beard){const c=M(H,CONE(.25,.6,6),o.beard,0,-.4,.15);c.rotation.x=Math.PI+.25}
+    const gl=o.glasses===1||o.glasses===true?'round':o.glasses;
+    if(gl==='round'){[-1,1].forEach(k=>M(H,new THREE.TorusGeometry(.09,.015,4,10),'#2b2350',k*.14,.04,.33));M(H,BOX(.08,.015,.015),'#2b2350',0,.05,.34)}
+    if(gl==='sun'){[-1,1].forEach(k=>M(H,BOX(.2,.12,.03),'#1d1730',k*.13,.05,.35));M(H,BOX(.5,.03,.03),'#1d1730',0,.08,.35)}
+    if(gl==='star')[-1,1].forEach(k=>{const st=makeStar();st.scale.setScalar(.15);st.position.set(k*.14,.05,.36);H.add(st)});
+    if(o.horns)[-1,1].forEach(k=>{const h=M(H,CONE(.08,.4,5),'#f3e9d2',k*.25,.35,0);h.rotation.z=-k*.4});
+  }
+  const hat=o.hat;
+  if(hat==='cone'){const c=M(H,CONE(.32,.7,6),o.hatC||'#3fae5a',0,.5,-.05);c.rotation.x=-.25}
+  if(hat==='wizard'){M(H,CYL(.55,.55,.05,8),o.hatC||'#5a47c9',0,.3,0);M(H,CONE(.32,1,7),o.hatC||'#5a47c9',0,.8,-.05).rotation.x=-.2;M(H,ICO(.06,0),'#ffd166',.12,.6,.24,{emissive:'#ffd166',emissiveIntensity:.8})}
+  if(hat==='cowboy'){M(H,CYL(.6,.6,.05,9),o.hatC||'#8a5a33',0,.3,0);M(H,CYL(.3,.35,.35,8),o.hatC||'#8a5a33',0,.48,0)}
+  if(hat==='hard'){M(H,new THREE.SphereGeometry(.4,8,4,0,Math.PI*2,0,Math.PI/2),'#ffcd3c',0,.12,0);M(H,CYL(.48,.48,.04,8),'#ffcd3c',0,.12,.05)}
+  if(hat==='turban'){M(H,ICO(.36,1),o.hatC||'#ff9f43',0,.28,-.02).scale.set(1,.7,1);M(H,ICO(.08,0),'#5ee7ff',0,.35,.33,{emissive:'#5ee7ff',emissiveIntensity:.5})}
+  if(hat==='crown')crown(H,.28,0,.42,0);
+  if(hat==='beanie'){M(H,new THREE.SphereGeometry(.4,9,5,0,Math.PI*2,0,Math.PI/2),o.hatC||'#5a47c9',0,.06,-.02);M(H,CYL(.41,.41,.1,9),'#ffffff',0,.08,-.02);M(H,ICO(.1,0),'#ffffff',0,.48,-.02)}
+  if(hat==='headphones'){const band=M(H,new THREE.TorusGeometry(.4,.04,4,14,Math.PI),'#2b2350',0,.02,0);band.rotation.y=Math.PI/2;[-1,1].forEach(k=>M(H,CYL(.13,.13,.1,8),'#ff5d8f',k*.4,.02,0).rotation.z=Math.PI/2)}
+  if(hat==='flower')for(let k=0;k<8;k++){const a=k/8*Math.PI*2;M(H,ICO(.08,0),['#ff7ac3','#ffd166','#ffffff','#b05cff'][k%4],Math.sin(a)*.35,.25,Math.cos(a)*.35)}
+  if(hat==='pirate')pirateHat(H,.42,0,.35,0);
+  if(hat==='grad'){M(H,CYL(.3,.32,.18,8),'#2b2350',0,.32,0);M(H,BOX(.75,.04,.75),'#2b2350',0,.42,0).rotation.y=Math.PI/4;M(H,CYL(.01,.01,.3,3),'#ffd166',.3,.3,.1);M(H,ICO(.04,0),'#ffd166',.3,.15,.1)}
+  if(hat==='cap'){M(H,new THREE.SphereGeometry(.39,8,4,0,Math.PI*2,0,Math.PI/2),o.hatC||'#e84a5f',0,.08,-.02);M(H,BOX(.4,.04,.3),o.hatC||'#e84a5f',0,.1,.35)}
+  const back=o.back||(o.wings?'wings':'');let cape=null,flames=[],wingP=[];
+  if(back==='wings')[-1,1].forEach(k=>{const p=pivot(b,k*.12,1.35,-.3);const w=M(p,ICO(.4,1),'#e8f6ff',k*.3,.1,0,{transparent:true,opacity:.75});w.scale.set(.15,1,.6);w.rotation.z=k*.5;wingP.push(p)});
+  if(back==='backpack'){M(b,BOX(.5,.6,.25),o.packC||'#ff9f43',0,1.15,-.35);M(b,BOX(.4,.2,.08),shade(o.packC||'#ff9f43'),0,1,-.5);[-1,1].forEach(k=>M(b,BOX(.06,.6,.06),'#5a4636',k*.18,1.2,.08))}
+  if(back==='scarf'){M(b,new THREE.TorusGeometry(.26,.08,5,12),'#e84a5f',0,1.52,0).rotation.x=Math.PI/2;const t=M(b,BOX(.14,.45,.06),'#e84a5f',.12,1.3,.25);t.rotation.z=.15}
+  if(back==='cape'){cape=pivot(b,0,1.5,-.25);M(cape,BOX(.75,1.1,.05),'#e84a5f',0,-.55,-.02);M(cape,ICO(.07,0),'#ffd166',0,0,.1)}
+  if(back==='jetpack'){[-1,1].forEach(k=>{M(b,CYL(.12,.12,.6,8),'#b9c2d4',k*.15,1.15,-.35);const f=M(b,CONE(.1,.35,6),'#ff9a3d',k*.15,.68,-.35,{emissive:'#ff6a00',emissiveIntensity:1});f.rotation.x=Math.PI;flames.push(f)})}
+  if(o.board){const bd=M(b,BOX(.35,1.6,.08),'#5ee7ff',0,1.1,-.35);bd.rotation.z=.25}
+  if(o.book){const bk=M(b,BOX(.35,.45,.1),'#7b2d26',.3,1,.3);bk.rotation.y=-.4}
+  root.scale.setScalar(sc);
+  root.userData.anim=(t,mv)=>{const w=t*10;A.legs.forEach(p=>p.rotation.x=Math.sin(w+p.userData.ph)*.7*mv);
+    A.arms.forEach((p,k)=>p.rotation.x=mv?Math.sin(w+p.userData.ph)*.6:Math.sin(t*1.5+k)*.06);
+    b.position.y=mv?Math.abs(Math.sin(w))*.08:Math.sin(t*2)*.02;H.rotation.y=mv?0:Math.sin(t*.7)*.25;if(o.floaty||o.tail)b.position.y=.15+Math.sin(t*2)*.1;
+    if(cape)cape.rotation.x=-.15-mv*.5-Math.sin(t*6)*.08*(mv+.3);flames.forEach(f=>f.scale.y=.8+Math.random()*.6+mv*.6);
+    wingP.forEach((p,k)=>p.rotation.y=(k?-1:1)*Math.sin(t*(mv?14:4))*.35)};
+  return root;
+}
+
+// markers
+function makeStar(){const sh=new THREE.Shape();for(let k=0;k<10;k++){const a=k/10*Math.PI*2,r=k%2?.4:.9;k?sh.lineTo(Math.sin(a)*r,Math.cos(a)*r):sh.moveTo(0,r)}
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:.22,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:1});geo.center();
+  const m=new THREE.Mesh(geo,mat('#ffd166',{emissive:'#ffb627',emissiveIntensity:.35}));m.castShadow=true;const g=new THREE.Group();g.add(m);return g}
+function makeEgg(c1='#fff4dc',c2='#ff9ec7'){const g=new THREE.Group(),pts=[];for(let k=0;k<=8;k++){const a=k/8*Math.PI;pts.push(new THREE.Vector2(Math.sin(a)*(.48-.1*Math.cos(a))*(a<Math.PI/2?.9:1),-Math.cos(a)*.62))}
+  M(g,new THREE.LatheGeometry(pts,8),c1,0,.62,0);for(let k=0;k<6;k++){const a=k*1.1,y=.35+(k%3)*.22;M(g,ICO(.07,0),c2,Math.sin(a)*.42,y,Math.cos(a)*.42).scale.set(1,1,.4)}
+  M(g,new THREE.TorusGeometry(.5,.17,5,10),'#a0703f',0,.12,0).rotation.x=Math.PI/2;for(let k=0;k<12;k++){const a=k/12*Math.PI*2,t=M(g,CYL(.035,.035,.55,4),k%2?'#8a5a33':'#c08a50',Math.sin(a)*.58,.2,Math.cos(a)*.58);t.rotation.set(Math.PI/2,a+.9,.3)}return g}
+function makeGift(c='#ff5d8f',r='#ffd166'){const g=new THREE.Group();M(g,BOX(.9,.75,.9),c,0,.38,0);M(g,BOX(.95,.8,.18),r,0,.38,0);M(g,BOX(.18,.8,.95),r,0,.38,0);M(g,BOX(1,.16,1),c,0,.8,0);
+  [-1,1].forEach(k=>{const b=M(g,new THREE.TorusGeometry(.16,.06,4,8),r,k*.15,.98,0);b.rotation.y=Math.PI/2;b.rotation.z=k*.5});return g}
+function makePadlock(){const g=new THREE.Group();M(g,BOX(1.6,1.3,.6),'#ffcd3c',0,0,0,{emissive:'#ffb627',emissiveIntensity:.3});
+  const s=M(g,new THREE.TorusGeometry(.55,.15,6,14,Math.PI),'#c9ced8',0,.65,0);M(g,ICO(.14,0),'#2b2350',0,.1,.31);M(g,BOX(.1,.35,.05),'#2b2350',0,-.15,.31);return g}
+
+// who looks like what
+const PETSPEC={
+  sealy:{c:'#8aa2b8',belly:'#d3dee8',r:.45,shape:[.9,.8,1.45],head:.32,headFwd:-.12,snout:'short',whiskers:1,fins:'flip',tail:'whale'},
+  puffy:{c:'#f5c84c',belly:'#fff3c4',r:.48,spikes:'all',spikeC:'#c9962a',tail:'fish',fins:'side',float:1},
+  flora:{c:'#ff8fb6',r:.36,shape:[.9,.9,1.25],legs:2,legLen:.8,legR:.045,legC:'#ff6f9e',neck:.55,head:.21,snout:'hook',beakC:'#2b2350',wings:'bird',wingC:'#ff6f9e',tail:'feather'},
+  bunbun:{c:'#f7f3ee',belly:'#ffffff',r:.4,shape:[1,.95,1.1],legs:4,legLen:.13,head:.33,ears:'long',earIn:'#ffb3c7',snout:'short',snoutC:'#ffffff',tail:'fluffy',tailC:'#ffffff'},
+  buzzle:{c:'#ffcd3c',r:.4,shape:[1,1,1.25],stripes:'#2b2b2b',wings:'bug',antennae:1,float:1,eyeBig:1.15},
+  prickles:{c:'#b58a62',belly:'#f0d9bc',r:.44,shape:[1,.85,1.1],legs:4,legLen:.1,head:.27,headFwd:-.05,snout:'long',snoutC:'#f0d9bc',spikes:'back',spikeC:'#6b4a2f',ears:'small'},
+  foxglove:{c:'#ff8a3d',belly:'#fff4e6',r:.38,shape:[.9,.85,1.35],legs:4,legLen:.3,legC:'#5a3a2a',head:.31,ears:'tri',earIn:'#2b2b2b',snout:'long',snoutC:'#fff4e6',tail:'fluffyBig',tailTip:'#ffffff'},
+  echo:{c:'#5b4a7a',belly:'#8b79ab',r:.36,ears:'tri',earIn:'#ff9ec7',wings:'bat',wingC:'#3e3158',float:1,eyeBig:1.2},
+  gemsnail:{special:'snail',c:'#9be3a2',shellC:['#8f7dff','#5ee7ff','#ff7ac3']},
+  clacky:{special:'crab',c:'#ff5d4d'},
+  cavewyrm:{c:'#4caf6a',belly:'#c9eac4',r:.4,shape:[.9,.85,1.5],legs:4,legLen:.24,head:.31,neck:.12,snout:'long',horns:1,wings:'bat',wingC:'#2f7d4f',tail:'thin',spikes:'back',spikeC:'#2f7d4f'},
+  dune:{c:'#d8b07a',r:.4,shape:[.9,.85,1.4],legs:4,legLen:.55,head:.24,neck:.45,snout:'short',ears:'small',humps:2,tail:'thin',tuft:'#8a5a33'},
+  slinky:{special:'snake',c:'#6ccf5d',spotC:'#3a8f3e'},
+  rexie:{c:'#6bcf6b',belly:'#d9f5c9',r:.4,shape:[.9,1.05,1.1],legs:2,legLen:.32,legR:.1,head:.36,headFwd:.1,neck:.18,snout:'long',arms:1,tail:'thin',spikes:'back',spikeC:'#3a9a4a',mouth:1},
+  breezy:{c:'#4fa3ff',belly:'#dff0ff',r:.4,legs:2,legLen:.13,legC:'#ffa62b',snout:'beak',wings:'bird',tail:'feather',crest:'#2f6fdc'},
+  flutter:{special:'butterfly',c:'#3a2a4a',wingC:['#ff7ac3','#ffd166']},
+  hootsie:{c:'#a0764e',belly:'#f0dcc0',r:.44,shape:[1,1.1,.95],legs:2,legLen:.08,legC:'#ffa62b',eyeBig:1.45,eyeRing:'#ffd166',snout:'beak',ears:'tufts',wings:'bird'},
+  glimmer:{c:'#ffffff',r:.38,shape:[.85,.85,1.4],legs:4,legLen:.5,legC:'#f0f0fa',footC:'#ffd166',head:.27,neck:.42,snout:'short',snoutC:'#ffe6f2',ears:'tri',horn1:1,mane:'rainbow',tail:'fluffyBig',tailC:'#ff9ec7'},
+  cliff:{c:'#f2f0ea',r:.38,shape:[.9,.85,1.3],legs:4,legLen:.45,legC:'#8d86a8',head:.27,neck:.22,snout:'short',horns:'curl',hornC:'#8d7a6a',beard:'#ffffff',tail:'fluffy',ears:'small'},
+  tallie:{c:'#f6c85f',r:.36,shape:[.85,.85,1.25],legs:4,legLen:.72,head:.23,neck:.95,snout:'short',snoutC:'#f9dc96',ears:'small',ossi:1,spots:'#b5762f',tail:'thin',tuft:'#6b4a2f'},
+  prismo:{c:'#2f6fdc',r:.36,shape:[.9,.95,1.15],legs:2,legLen:.4,legC:'#8d86a8',head:.19,neck:.4,snout:'beak',crest:'#2fbfa0',tail:'fan'},
+  scorchy:{c:'#ff9a3d',belly:'#ffd59a',r:.34,shape:[.95,.55,1.7],legs:4,legLen:.1,head:.24,headFwd:.1,snout:'short',tail:'thin',spots:'#e85d2e'},
+  ladyspark:{special:'ladybug'},
+  magmashell:{c:'#8bb36b',r:.4,shape:[1,.8,1.2],legs:4,legLen:.14,head:.22,headFwd:.12,neck:.08,snout:'short',shell:'#7a4a2f',shellGlow:'#ff6a00',tail:'thin'},
+  blaze:{c:'#e8483a',belly:'#ffcf70',r:.4,shape:[.9,.85,1.5],legs:4,legLen:.24,head:.31,neck:.12,snout:'long',horns:1,hornC:'#ffd166',wings:'bat',wingC:'#b8322a',tail:'thin',spikes:'back',spikeC:'#ff9a3d',glow:'#ff6a00'},
+  nutty:{c:'#b5652e',belly:'#f5d8b5',r:.34,shape:[.9,1.05,1],legs:4,legLen:.1,head:.29,ears:'tri',earIn:'#f5d8b5',snout:'short',tail:'squirrel'},
+  bandit:{c:'#8a8a96',belly:'#d8d8de',r:.4,shape:[1,.9,1.2],legs:4,legLen:.18,legC:'#3a3a44',head:.32,ears:'round',earC:'#5a5a66',snout:'long',snoutC:'#e8e8ee',mask:1,tail:'ringed'},
+  antler:{c:'#a8703f',belly:'#f0d9bc',r:.38,shape:[.85,.85,1.35],legs:4,legLen:.58,head:.26,neck:.32,snout:'short',snoutC:'#f0d9bc',ears:'tri',antlers:1,tail:'fluffy',tailC:'#ffffff'},
+  waddles:{c:'#2b2b38',belly:'#ffffff',r:.42,shape:[.95,1.25,.9],legs:2,legLen:.06,footC:'#ffa62b',legC:'#ffa62b',snout:'beak',wings:'flipper',eyeBig:1.1},
+  otto:{c:'#8a5a3b',belly:'#e8cfa8',r:.36,shape:[.85,.8,1.6],legs:4,legLen:.1,head:.29,ears:'small',snout:'short',whiskers:1,tail:'thin'},
+  frosty:{c:'#f5f9ff',belly:'#ffffff',r:.48,shape:[1,.95,1.25],legs:4,legLen:.24,legR:.12,head:.35,ears:'round',snout:'short',snoutC:'#ffffff'},
+  finn:{c:'#ff8a3d',r:.38,shape:[.55,1,1.25],stripes:'#ffffff',tail:'fish',fins:'side',dorsal:1,float:1},
+  inky:{special:'octopus',c:'#a05cff'},
+  splash:{c:'#7fa8d6',belly:'#e6f0fa',r:.4,shape:[.85,.8,1.7],snout:'longBeak',fins:'dolphin',tail:'whale',float:1},
+  leviathan:{c:'#3a6fd6',belly:'#cfe2ff',r:.58,shape:[1.05,.9,1.7],fins:'side',dorsal:1,tail:'whale',float:1,spout:1},
+};
+const BOSSES=[
+  ()=>{const c=SPECIAL.crab({c:'#ff5d4d'});pirateHat(c,.45,0,1.05,.05);return c},
+  ()=>makeCreature({c:'#5fbf5a',belly:'#d9f0b0',r:.55,shape:[1.25,.75,1.05],legs:4,legLen:.14,legR:.12,eyeTop:1,eyeBig:1.4,brow:'#2f6a2f',mouth:1,crown:1,spots:'#3f8f3a'}),
+  ()=>makeHuman({rock:1,shirt:'#8f7dff',pants:'#6b5bd6',eyeWhite:'#5ee7ff',eyeColor:'#2b2350'}),
+  ()=>makeHuman({robot:1,shirt:'#9aa3b5',pants:'#6b7488',sleeve:'#b9c2d4',shoes:'#4a5266'}),
+  ()=>makeCreature({c:'#6b4a2f',r:.45,shape:[1,1,1.25],legs:2,legLen:.25,legC:'#ffcd3c',head:.32,headC:'#ffffff',neck:.1,snout:'hook',beakC:'#ffcd3c',wings:'bird',wingC:'#5a3a22',tail:'feather',tailC:'#ffffff',brow:'#3b2a20'}),
+  ()=>{const l=makeCreature({c:'#e2b25a',belly:'#f5dca0',r:.45,shape:[.95,.9,1.35],legs:4,legLen:.35,head:.33,ears:'round',snout:'short',snoutC:'#f5dca0',mane:'#a0582a',maneBig:1,maneN:7,tail:'thin',tuft:'#a0582a'});
+    const gem=M(l,new THREE.OctahedronGeometry(.25),'#9f87ff',0,2.1,0,{emissive:'#7b5cff',emissiveIntensity:.7});const a=l.userData.anim;l.userData.anim=(t,mv)=>{a(t,mv);gem.rotation.y=t*2;gem.position.y=2.1+Math.sin(t*2)*.15};return l},
+  ()=>makeHuman({skin:'#e8483a',shirt:'#5a2a2a',pants:'#3a1d1d',belt:'#ff6a00',horns:1,hat:'crown',hairStyle:'spiky',hair:'#ff9a3d',glow:'#ff6a00'}),
+  ()=>makeCreature({c:'#7d8496',belly:'#cfd3dc',r:.45,shape:[.9,.9,1.4],legs:4,legLen:.36,head:.34,ears:'tri',earIn:'#3a3a44',snout:'long',snoutC:'#cfd3dc',tail:'fluffyBig',brow:'#3a3a44'}),
+  ()=>makeCreature({c:'#7a4a2f',r:.6,shape:[1.05,1,1.3],legs:4,legLen:.45,legR:.17,head:.45,headFwd:.05,ears:'flap',earC:'#8a5a3b',trunk:1,tusks:1,tail:'thin',humps:1}),
+  ()=>SPECIAL.octopus({c:'#e05c9f',crown:1}),
+];
+const GUIDES=[
+  ()=>makeHuman({skin:'#c68642',shirt:'#5ee7ff',pants:'#ff9f43',hairStyle:'curly',hair:'#2b1d14',board:1,hat:'cap',hatC:'#ff5d6c'}),
+  ()=>makeHuman({skin:'#f1c27d',shirt:'#3fae5a',pants:'#6b4a2f',ears:'pointy',hairStyle:'long',hair:'#ffd166',hat:'cone',hatC:'#2f7d4f'}),
+  ()=>makeHuman({skin:'#f1c27d',robe:'#5a47c9',shirt:'#5a47c9',hat:'wizard',beard:'#ffffff',hairStyle:'none'}),
+  ()=>makeHuman({skin:'#8d5524',shirt:'#c0583c',pants:'#3b4a7a',hat:'cowboy',hairStyle:'short',hair:'#2b1d14'}),
+  ()=>makeHuman({skin:'#ffdbac',shirt:'#ff9ec7',robe:'#ffc6e5',wings:1,hairStyle:'bun',hair:'#b05cff'}),
+  ()=>makeHuman({skin:'#5ea0e8',shirt:'#8a63d2',floaty:1,hat:'turban',hatC:'#ffd166',beard:'#2b2350'}),
+  ()=>makeHuman({skin:'#e0ac69',shirt:'#ff9f43',pants:'#3b4a7a',hat:'hard',hairStyle:'short',hair:'#3b2a20'}),
+  ()=>makeHuman({skin:'#f1c27d',shirt:'#7b2d26',pants:'#4a3b2a',hairStyle:'bun',hair:'#d8d8de',glasses:1,book:1}),
+  ()=>SPECIAL.snowman(),
+  ()=>makeHuman({skin:'#c68642',shirt:'#5ee7ff',tail:'#2fbfa0',hairStyle:'long',hair:'#ff7ac3'}),
+];
+const makePet=id=>makeCreature(PETSPEC[id]);
+const SKINS=['#ffdbac','#f1c27d','#e0ac69','#c68642','#8d5524','#5c3a21'],HAIRS=['#2b1d14','#3b2a20','#8a5a33','#d8a657','#1d1730','#b5652e','#5a47c9','#ff7ac3'],STYLES=['short','spiky','long','curly','bun'];
+function playerLook(name){let h=0;for(const ch of String(name||'guest'))h=(h*31+ch.charCodeAt(0))>>>0;const r=k=>((h>>>(k*3))%997);
+  return{skin:SKINS[r(1)%SKINS.length],hair:HAIRS[r(2)%HAIRS.length],hairStyle:STYLES[r(3)%STYLES.length],shirt:`hsl(${r(4)%360},70%,60%)`,pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a'][r(5)%4],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43'][r(6)%4]}}
+
+// 3D portraits for menus (rendered once, then cached as images)
+let PR=null;const portraitCache={};
+function portrait(key,build){if(portraitCache[key])return portraitCache[key];if(!window.THREE)return null;
+  try{if(!PR){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(192,192);r.setPixelRatio(1);const sc=new THREE.Scene();
+      sc.add(new THREE.HemisphereLight('#ffffff','#8aa37a',.85));const d=new THREE.DirectionalLight('#ffffff',.6);d.position.set(3,6,5);sc.add(d);PR={r,sc,cam:new THREE.PerspectiveCamera(30,1,.1,50)}}
+    const o=build();o.rotation.y=-.5;o.userData.anim&&o.userData.anim(.6,0);PR.sc.add(o);o.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(o),c=box.getCenter(v3(0,0,0)),sz=box.getSize(v3(0,0,0)).length();
+    PR.cam.position.set(c.x,c.y+sz*.35,c.z+sz*1.75);PR.cam.lookAt(c);PR.r.render(PR.sc,PR.cam);const url=PR.r.domElement.toDataURL();PR.sc.remove(o);return portraitCache[key]=url}catch(e){return null}}
+function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return src?`<img class="pimg" src="${src}" width="${size}" height="${size}" alt="${PET[id].n}" draggable="false">`:PET[id].e}
+
+// ================= 3D world: a hub island + 10 topic islands joined by bridges =================
+const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
+const N=WORLDS.length,HUB_R=24,RING=190,ISL_R=54,TREASURES=5;
+const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
+const islAng=i=>i*Math.PI*2/N;
+const islC=i=>polar(RING,islAng(i));
+const dirOut=i=>polar(1,islAng(i));
+const perpOf=i=>v3(Math.cos(islAng(i)),0,-Math.sin(islAng(i)));
+const entranceOf=i=>islC(i).addScaledVector(dirOut(i),-(ISL_R-5));
+const lateral=(i,t)=>15*Math.sin(t*Math.PI*2+i*1.7)*(.35+.65*Math.sin(t*Math.PI));
+const nodePos=(i,j)=>{const t=j/(NODES.length-1),E=entranceOf(i),B=islC(i).addScaledVector(dirOut(i),ISL_R-9);return E.lerp(B,t).addScaledVector(perpOf(i),lateral(i,t))};
+const sideOf=i=>-(Math.sign(lateral(i,.5))||1);
+const landmarkPos=i=>islC(i).addScaledVector(perpOf(i),sideOf(i)*30).addScaledVector(dirOut(i),4);
+const guidePos=i=>entranceOf(i).addScaledVector(perpOf(i),sideOf(i)*12).addScaledVector(dirOut(i),3);
+const texCache={};
+function emojiTex(e){if(texCache[e])return texCache[e];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.font='96px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,74);
+  return texCache[e]=new THREE.CanvasTexture(c)}
+function sprite(e,s){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(e),transparent:true,depthWrite:false}));m.scale.set(s,s,1);return m}
+function labelSprite(text,bg='#ffffffdd'){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');
+  x.font='600 44px Fredoka,"Trebuchet MS",sans-serif';const w=Math.min(500,x.measureText(text).width+48);
+  x.fillStyle=bg;x.beginPath();x.roundRect?x.roundRect(256-w/2,10,w,76,38):x.rect(256-w/2,10,w,76);x.fill();
+  x.fillStyle='#2b2350';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,50);
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(6,1.125,1);return m}
+const matCache={};
+const mat=(color,o={})=>{const k=color+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshLambertMaterial({color,flatShading:true,...o}))};
+function mesh(geo,m,x=0,y=0,z=0,shadow=true){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;return o}
+function add(...o){o.forEach(x=>G.scene.add(x));return o[0]}
+const shade=(c,f=.82)=>'#'+new THREE.Color(c).multiplyScalar(f).getHexString();
+
+function initWorld(){
+  if(!window.THREE){$('#loading').textContent='The 3D world needs an internet connection to load. Check your connection and refresh.';return false}
+  const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
+  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(R.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe3ff');scene.fog=new THREE.Fog('#bfe3ff',140,360);
+  const cam=new THREE.PerspectiveCamera(50,1,.1,700);
+  scene.add(new THREE.HemisphereLight('#ffffff','#8aa37a',.6));
+  const sun=new THREE.DirectionalLight('#fff4dd',.8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:170});scene.add(sun,sun.target);
+  Object.assign(G,{R,scene,cam,sun,anim:[],staticTriggers:[],triggers:[],nodes:[],domes:[],chests:[],bridges:[],cs:[],clock:new THREE.Clock()});
+  for(let i=0;i<N;i++)G.cs.push(islC(i));
+  const rng=mulberry(42);
+  // sea + far-off islets
+  const sea=add(mesh(new THREE.CircleGeometry(700,64),mat('#4fb3ee'),0,-1.7,0,false));sea.rotation.x=-Math.PI/2;
+  const wg=new THREE.PlaneGeometry(320,320,64,64);wg.rotateX(-Math.PI/2);const water=add(new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:'#4cb5f0',flatShading:true})));water.position.y=-1.25;
+  const wpos=wg.attributes.position,wbase=Float32Array.from(wpos.array);
+  G.anim.push(t=>{const px=Math.round(G.P.position.x/5)*5,pz=Math.round(G.P.position.z/5)*5;water.position.x=px;water.position.z=pz;
+    for(let k=0;k<wpos.count;k++){const x=wbase[k*3]+px,z=wbase[k*3+2]+pz;wpos.array[k*3+1]=Math.sin(x*.18+t*1.4)*.22+Math.cos(z*.15+t*1.1)*.2}wpos.needsUpdate=true});
+  for(let k=0;k<18;k++){const p=polar(270+rng()*90,rng()*Math.PI*2),s=3+rng()*5;
+    add(mesh(new THREE.CylinderGeometry(s,s*1.3,2,9),mat('#f2deb0'),p.x,-1,p.z,false));
+    if(rng()<.7)decor('palm',p.clone().add(v3(0,0,0)),rng)}
+  // hub island
+  baseIsland(v3(0,0,0),HUB_R,'#d8c9ae');
+  const crystal=add(mesh(new THREE.OctahedronGeometry(1.6),mat('#9f87ff',{emissive:'#4b2fd6',emissiveIntensity:.35}),0,2.6,0));crystal.scale.y=1.6;
+  G.anim.push(t=>{crystal.rotation.y=t*.8;crystal.position.y=2.6+Math.sin(t*2)*.25});
+  add(mesh(new THREE.CylinderGeometry(1.8,2.2,.8,8),mat('#cfc6e6'),0,.4,0));
+  [['place','🧭','Level check',0,0],['shop','🛒','Shop',13,Math.PI*.1],['wardrobe','👕','Wardrobe',13,Math.PI*.7],['pets','🏠','Pet house',13,Math.PI*1.1]].forEach(([kind,e,name,r,t])=>{const p=polar(r,t);
+    if(kind!=='place'){add(mesh(new THREE.BoxGeometry(2.6,1.6,2.6),mat({shop:'#ffcf70',wardrobe:'#a8ecd0',pets:'#ff9ec7'}[kind]),p.x,.8,p.z));
+      const roof=add(mesh(new THREE.ConeGeometry(2.4,1.6,4),mat({shop:'#e85d5d',wardrobe:'#2fbf71',pets:'#7b5cff'}[kind]),p.x,2.4,p.z));roof.rotation.y=Math.PI/4}
+    const l=add(labelSprite(name));l.position.set(p.x,kind==='place'?7.6:5.9,p.z);l.scale.multiplyScalar(.7);
+    G.staticTriggers.push({id:'hub-'+kind,kind,pos:p,r:kind==='place'?2.8:2.6})});
+  const hubSign=add(labelSprite('🥚 Hatchery Plaza'));hubSign.position.set(0,9.5,0);
+  // bridges: hub → every island, and around the ring island → island
+  for(let i=0;i<N;i++){const d=dirOut(i);bridge(d.clone().multiplyScalar(HUB_R-1.5),G.cs[i].clone().addScaledVector(d,-(ISL_R-1.5)),true);
+    const j=(i+1)%N,u=G.cs[j].clone().sub(G.cs[i]).normalize();bridge(G.cs[i].clone().addScaledVector(u,ISL_R-1.5),G.cs[j].clone().addScaledVector(u,-(ISL_R-1.5)),false)}
+  // topic islands
+  WORLDS.forEach((w,i)=>buildIsland(w,i,rng));
+  // player
+  const P=new THREE.Group();G.model=makeHuman(playerLook('guest'));P.add(G.model);P.position.set(0,0,6);scene.add(P);G.P=P;
+  cam.position.set(0,22,26);cam.lookAt(0,1,6);
+  G.marker=add(mesh(new THREE.TorusGeometry(.8,.1,5,24),mat('#7b5cff',{emissive:'#7b5cff'}),0,.12,0,false));G.marker.rotation.x=Math.PI/2;G.marker.visible=false;
+  G.pets=[];
+  // input
+  const ray=new THREE.Raycaster(),plane=new THREE.Plane(v3(0,1,0),0),v2=new THREE.Vector2(),hit=v3(0,0,0);
+  let down=null;
+  R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+  R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)return;down=null;
+    v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);
+    if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,.12,hit.z);G.marker.visible=true;G.markerT=1}});
+  R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
+    if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big')});
+  addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
+  addEventListener('blur',()=>G.keys={});
+  const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+  initMinimap();
+  $('#loading').remove();
+  R.setAnimationLoop(tick);
+  return true;
+}
+function baseIsland(c,r,color){
+  add(mesh(new THREE.CylinderGeometry(r,r-1,1.2,64),mat(color),c.x,-.6,c.z,false));
+  add(mesh(new THREE.CylinderGeometry(r+2.6,r+4.2,1,64),mat('#f2deb0'),c.x,-1.05,c.z,false));
+  add(mesh(new THREE.CylinderGeometry(r-1,r*.6,9,20),mat('#9c7b5b'),c.x,-5.6,c.z,false));
+  const f=add(mesh(new THREE.TorusGeometry(r+4.4,.3,3,80),mat('#ffffff'),c.x,-1.12,c.z,false));f.rotation.x=Math.PI/2;G.anim.push(t=>{const k=1+Math.sin(t*1.2+c.x)*.012;f.scale.set(k,k,1)});
+}
+function bridge(a,b,long){
+  const d=b.clone().sub(a),len=d.length(),ang=Math.atan2(d.x,d.z),mid=a.clone().addScaledVector(d,.5),pp=v3(Math.cos(ang),0,-Math.sin(ang));
+  const deck=add(mesh(new THREE.BoxGeometry(4,.5,len),mat('#b07a4a'),mid.x,-.2,mid.z));deck.rotation.y=ang;
+  [-1,1].forEach(s=>{const rl=add(mesh(new THREE.BoxGeometry(.18,.18,len),mat('#8a5a33'),mid.x+pp.x*s*1.9,1,mid.z+pp.z*s*1.9,false));rl.rotation.y=ang});
+  const n=Math.floor(len/5);
+  for(let k=0;k<=n;k++){const p=a.clone().addScaledVector(d,k/n);[-1,1].forEach(s=>add(mesh(new THREE.CylinderGeometry(.14,.16,1.1,5),mat('#8a5a33'),p.x+pp.x*s*1.9,.5,p.z+pp.z*s*1.9,false)));
+    if(long&&k%3===1){const q=p.clone().addScaledVector(pp,2.3);add(mesh(new THREE.CylinderGeometry(.1,.1,2.4,5),mat('#5a4636'),q.x,1.2,q.z,false));
+      add(mesh(new THREE.SphereGeometry(.32,8,6),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,2.5,q.z,false))}}
+  G.bridges.push({a:a.clone(),b:b.clone()});
+}
+function buildIsland(w,i,rng){
+  const C=G.cs[i],d=dirOut(i),pp=perpOf(i);
+  baseIsland(C,ISL_R,w.ground);
+  const ends=G.bridges.flatMap(b=>[b.a,b.b]);
+  for(let k=0;k<40;k++){const q=C.clone().add(polar(ISL_R-.3,k/40*Math.PI*2+rng()*.1));if(ends.some(e=>e.distanceTo(q)<7.5))continue;
+    const r=1.5+rng()*2.2,m=add(mesh(new THREE.DodecahedronGeometry(r,0),mat(shade(w.ground,.72)),q.x,-.7+rng()*.5,q.z));m.scale.set(1,.5+rng()*.4,1);m.rotation.set(rng(),rng()*3,rng())}
+  // path: bridge end → nodes
+  const pts=[C.clone().addScaledVector(d,-(ISL_R-1.5)),...NODES.map((_,j)=>nodePos(i,j))],stones=[];
+  for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],n=Math.ceil(a.distanceTo(b)/1.7);for(let s=1;s<n;s++)stones.push(a.clone().lerp(b,s/n))}
+  const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
+  stones.forEach((p,k)=>{m4.makeRotationY(rng()*3);m4.setPosition(p.x,.05,p.z);inst.setMatrixAt(k,m4)});inst.receiveShadow=true;add(inst);
+  // challenge nodes
+  G.nodes[i]=NODES.map((t,j)=>{const p=nodePos(i,j),boss=t==='boss',g=new THREE.Group();g.position.copy(p);
+    g.add(mesh(new THREE.CylinderGeometry(boss?2.8:1.5,boss?3.2:1.8,boss?1.6:.6,10),mat('#ffffff'),0,boss?.8:.3,0));
+    const ring=mesh(new THREE.TorusGeometry(boss?3.3:1.9,.18,6,28),new THREE.MeshLambertMaterial({color:'#ffd166',emissive:'#ffb627',emissiveIntensity:.6}),0,.15,0,false);ring.rotation.x=Math.PI/2;g.add(ring);
+    const sp=boss?BOSSES[i]():t==='egg'?makeEgg():t==='chest'?makeGift():makeStar(),base=boss?2.6:t==='q'?1.1:1;sp.scale.setScalar(base);sp.position.y=boss?1.6:t==='q'?1.9:.6;if(boss)sp.rotation.y=islAng(i)+Math.PI;g.add(sp);
+    const tick=sprite('✅',1);tick.position.set(boss?2.5:1,boss?8.8:3.6,0);g.add(tick);
+    if(boss){const l=labelSprite('Boss: '+w.boss[1]);l.position.y=10;g.add(l)}
+    add(g);const node={g,ring,sp,tick,t,i,j,boss,base,pos:p,phase:rng()*6};
+    G.anim.push(tt=>{const ph=node.phase;if(boss)animOf(sp)(tt+ph,0);else if(t==='q'){sp.rotation.y=tt*1.5+ph;sp.position.y=1.9+Math.sin(tt*2+ph)*.2}else if(t==='egg')sp.rotation.z=Math.sin(tt*3+ph)*.1;else{sp.position.y=.6+Math.abs(Math.sin(tt*2+ph))*.25;sp.rotation.y=Math.sin(tt+ph)*.3}if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
+    return node});
+  // entrance sign, landmark, guide
+  const sign=add(labelSprite(`${w.icon} ${w.name}`));sign.position.copy(entranceOf(i).addScaledVector(d,-3)).setY(6);sign.scale.multiplyScalar(1.15);
+  const L=landmarkPos(i);landmark(w.landmark,L,i);
+  const gp=guidePos(i);add(mesh(new THREE.CylinderGeometry(1.3,1.5,.5,10),mat('#ffffff'),gp.x,.25,gp.z));
+  const gs=add(GUIDES[i]());gs.position.set(gp.x,.5,gp.z);gs.rotation.y=islAng(i)+Math.PI;
+  G.anim.push(t=>{animOf(gs)(t+i,0);const dx=G.P.position.x-gp.x,dz=G.P.position.z-gp.z;if(dx*dx+dz*dz<160){let d=Math.atan2(dx,dz)-gs.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));gs.rotation.y+=d*.06}});const bub=add(sprite('💬',1.4));bub.position.set(gp.x+1.2,4,gp.z);
+  const gl=add(labelSprite('Guide · tips'));gl.scale.multiplyScalar(.6);gl.position.set(gp.x,5.2,gp.z);
+  G.anim.push(t=>{bub.position.y=4+Math.sin(t*3+i)*.2});
+  G.staticTriggers.push({id:'guide'+i,kind:'guide',w:i,pos:gp,r:2.2});
+  // hidden treasure chests (off the path)
+  const avoid=[...pts,L,gp];
+  G.chests[i]=[];
+  for(let k=0,tries=0;k<TREASURES&&tries<300;tries++){const p=C.clone().add(polar(6+rng()*(ISL_R-11),rng()*Math.PI*2));
+    if(avoid.some(q=>q.distanceTo(p)<(q===L?10:6)))continue;avoid.push(p);
+    const g=new THREE.Group();g.position.copy(p);g.rotation.y=rng()*6;
+    g.add(mesh(new THREE.BoxGeometry(1.4,.9,1),mat('#a0522d'),0,.45,0),mesh(new THREE.BoxGeometry(1.5,.35,1.1),mat('#ffcf3f'),0,1.05,0));
+    const sp=sprite('✨',1.3);sp.position.y=2;g.add(sp);G.anim.push(t=>{sp.material.opacity=.5+.5*Math.sin(t*4+k)});
+    add(g);G.chests[i].push({g,pos:p,key:`${i}-${k}`});k++}
+  // decorations
+  for(let k=0;k<180;k++){const p=C.clone().add(polar(3+rng()*(ISL_R-5),rng()*Math.PI*2));
+    if(avoid.some(q=>q.distanceTo(p)<(q===L?9:4.2)))continue;decor(w.deco,p,rng)}
+  if(['tree','forest','cloud','cactus','shapes','crystal'].includes(w.deco)){const n=800,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color();let k=0;
+    for(let tries=0;k<n&&tries<n*3;tries++){const q=C.clone().add(polar(2+rng()*(ISL_R-3.5),rng()*Math.PI*2));if(pts.some(a=>a.distanceTo(q)<1.5))continue;
+      m4.makeRotationY(rng()*3);m4.setPosition(q.x,.22,q.z);gi.setMatrixAt(k,m4);col.set(shade(w.ground,.68+rng()*.25));gi.setColorAt(k,col);k++}
+    gi.count=k;gi.receiveShadow=true;add(gi)}
+  // magic shield over locked islands
+  const dome=add(mesh(new THREE.SphereGeometry(ISL_R+2,32,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:'#a98bff',transparent:true,opacity:.28,depthWrite:false,emissive:'#5b3fd6',emissiveIntensity:.25}),C.x,-.5,C.z,false));
+  const lock=makePadlock();lock.scale.setScalar(4);dome.add(lock);lock.position.set(0,ISL_R+6,0);G.anim.push(t=>{lock.rotation.y=t*.5});
+  const ll=labelSprite(i?`Beat the ${WORLDS[i-1].boss[1]} to open`:'');ll.scale.multiplyScalar(1.4);ll.position.set(0,ISL_R+10,0);dome.add(ll);
+  G.domes[i]=dome;
+}
+function decor(type,p,rng){const s=.7+rng()*.8,r=rng();
+  const tree=(trunk,leaf,h=1,pine)=>{add(mesh(CYL(.2*s,.32*s,1.8*s*h,5),mat(trunk),p.x,.9*s*h,p.z));
+    if(pine)[0,1,2].forEach(k=>add(mesh(CONE((1.55-k*.4)*s,1.7*s*h,7),mat(k%2?shade(leaf):leaf),p.x,(1.9+k*1.05)*s*h,p.z)));
+    else{const n=2+Math.floor(rng()*2);for(let k=0;k<n;k++){const c=add(mesh(ICO((1.25-k*.25)*s,0),mat(k%2?shade(leaf):leaf),p.x+(rng()-.5)*.9*s,(2.3+k*.75)*s*h,p.z+(rng()-.5)*.9*s));c.rotation.set(rng()*3,rng()*3,rng()*3)}}};
+  const rock=(r,c,y)=>{const m=add(mesh(new THREE.DodecahedronGeometry(r,0),mat(c),p.x,y,p.z));m.scale.set(1+rng()*.5,.6+rng()*.4,1+rng()*.4);m.rotation.set(rng(),rng()*3,rng());return m};
+  const flower=()=>{const fc=pick(['#ff7ac3','#ffd166','#ffffff','#b05cff','#ff8a65']);add(mesh(CYL(.03,.03,.55,3),mat('#3f8f3a'),p.x,.27,p.z,false));
+    for(let k=0;k<5;k++){const a=k/5*Math.PI*2;add(mesh(ICO(.12,0),mat(fc),p.x+Math.sin(a)*.15,.56,p.z+Math.cos(a)*.15,false))}add(mesh(ICO(.08,0),mat('#ffd166'),p.x,.58,p.z,false))};
+  if(type==='palm'){if(r<.6){const g=new THREE.Group();g.position.copy(p);g.rotation.y=rng()*6;const tr=mesh(new THREE.CylinderGeometry(.2*s,.32*s,4*s,6),mat('#a9784e'),0,2*s,0);tr.rotation.z=.2;g.add(tr);
+      for(let k=0;k<5;k++){const lf=mesh(new THREE.ConeGeometry(.5*s,2.6*s,4),mat('#3fae5a'),.4*s,4*s,0);lf.rotation.set(0,k*1.25,1.9);lf.geometry.translate(0,1.2*s,0);g.add(lf)}add(g)}
+    else add(mesh(new THREE.SphereGeometry(.3,6,5),mat(pick(['#ff9eb5','#ffd6a5','#fff'])),p.x,.2,p.z,false))}
+  else if(type==='tree'){if(r<.6)tree('#8a5a3b',r<.3?'#3fae5a':'#5cc76d');else if(r<.75)rock(.7*s,'#9aa0a8',.3);else flower()}
+  else if(type==='crystal'){if(r<.55){const c=add(mesh(new THREE.OctahedronGeometry(.9*s),mat(pick(['#8f7dff','#5ee7ff','#ff7ac3']),{emissive:'#3a2a99',emissiveIntensity:.3}),p.x,1.2*s,p.z));c.scale.y=2;c.rotation.z=(rng()-.5)*.6}
+    else rock(1.1*s,'#8d86a8',.5*s)}
+  else if(type==='cactus'){if(r<.55){add(mesh(new THREE.CylinderGeometry(.4*s,.45*s,3*s,7),mat('#4d9a4f'),p.x,1.5*s,p.z));
+      [-1,1].forEach(k=>{if(rng()<.7){add(mesh(new THREE.CylinderGeometry(.25*s,.25*s,1.2*s,6),mat('#4d9a4f'),p.x+k*.7*s,(1.6+rng())*s,p.z))}})}
+    else{const h=1.5+rng()*4;add(mesh(new THREE.BoxGeometry(2.2*s,h,2*s),mat(pick(['#c9663a','#d9814f','#b8572e'])),p.x,h/2,p.z))}}
+  else if(type==='cloud'){if(r<.5){const g=new THREE.Group(),y=3+rng()*5;[0,1,2].forEach(k=>{const c=mesh(ICO((1-k*.2)*1.3*s,0),mat('#ffffff'),k*1.1*s-1,y,(k%2)*.5,false);c.rotation.set(k,k*2,0);g.add(c)});g.position.set(p.x,0,p.z);add(g);const ph=rng()*6;G.anim.push(t=>g.position.y=Math.sin(t*.7+ph)*.6)}
+    else{add(mesh(new THREE.CylinderGeometry(.2*s,.3*s,1.4*s,6),mat('#b98b6b'),p.x,.7*s,p.z),mesh(ICO(1.2*s,0),mat(pick(['#ffc6e5','#c6f1ff','#fff3b0'])),p.x,2.2*s,p.z))}}
+  else if(type==='shapes'){const geos=[new THREE.BoxGeometry(1.4*s,1.4*s,1.4*s),new THREE.TetrahedronGeometry(1.1*s),new THREE.TorusGeometry(.8*s,.3*s,8,16),new THREE.SphereGeometry(.9*s,10,8),new THREE.ConeGeometry(.9*s,1.8*s,6),new THREE.CylinderGeometry(.7*s,.7*s,1.6*s,12)];
+    const o=add(mesh(pick(geos),mat(pick(['#ff9ec7','#9f87ff','#5ee7ff','#ffd166','#7be0a8','#ff8a65'])),p.x,1+(r<.4?2+rng()*3:0),p.z));
+    if(r<.4){const ph=rng()*6,y0=o.position.y;G.anim.push(t=>{o.rotation.y=t*.6+ph;o.rotation.x=t*.4;o.position.y=y0+Math.sin(t+ph)*.4})}}
+  else if(type==='lava'){if(r<.6)rock(1.2*s,'#5b4a4a',.5*s);
+    else{const l=add(mesh(new THREE.CircleGeometry(1.4*s,10),mat('#ff7b2e',{emissive:'#ff4d00',emissiveIntensity:.8}),p.x,.06,p.z,false));l.rotation.x=-Math.PI/2}}
+  else if(type==='forest'){if(r<.6){tree('#6b4a2f',pick(['#2f7d4f','#3a8f5c','#24693f']),1.4,r<.35)}
+    else{add(mesh(new THREE.CylinderGeometry(.18*s,.22*s,.8*s,6),mat('#f5efe0'),p.x,.4*s,p.z),mesh(new THREE.SphereGeometry(.6*s,10,6,0,Math.PI*2,0,Math.PI/2),mat(pick(['#e84a5f','#ff9f43','#b05cff'])),p.x,.8*s,p.z))}}
+  else if(type==='snow'){if(r<.6){add(mesh(new THREE.CylinderGeometry(.25*s,.3*s,1.2*s,6),mat('#6b4a2f'),p.x,.6*s,p.z),mesh(new THREE.ConeGeometry(1.4*s,3.2*s,7),mat('#2f7d5f'),p.x,2.6*s,p.z),mesh(new THREE.ConeGeometry(.8*s,1.4*s,7),mat('#ffffff'),p.x,3.9*s,p.z))}
+    else if(r<.8)add(mesh(new THREE.BoxGeometry(1.4*s,1*s,1.2*s),new THREE.MeshLambertMaterial({color:'#bfe9ff',transparent:true,opacity:.8}),p.x,.5*s,p.z));
+    else add(mesh(new THREE.SphereGeometry(.6*s,8,6),mat('#ffffff'),p.x,.4*s,p.z))}
+  else{if(r<.6){const c=pick(['#ff7f9e','#ffb36b','#b98cff']);for(let k=0;k<3;k++){const b=add(mesh(new THREE.CylinderGeometry(.18,.25,(1.2+k*.5)*s,5),mat(c),p.x+(k-1)*.4,(.6+k*.25)*s,p.z+(k%2)*.3));b.rotation.z=(k-1)*.35}}
+    else{const b=add(mesh(new THREE.SphereGeometry(.4*s,8,6),new THREE.MeshLambertMaterial({color:'#e8f7ff',transparent:true,opacity:.6}),p.x,1,p.z,false));const ph=rng()*6;G.anim.push(t=>b.position.y=1+((t*.6+ph)%4))}}
+}
+function landmark(type,p,i){
+  const g=new THREE.Group();g.position.copy(p);add(g);const M=(geo,c,x,y,z,o)=>{const m=mesh(geo,mat(c,o),x,y,z);g.add(m);return m};
+  if(type==='lighthouse'){for(let k=0;k<5;k++)M(new THREE.CylinderGeometry(2.4-k*.3,2.6-k*.3,2.4,14),k%2?'#ffffff':'#e84a5f',0,1.2+k*2.4,0);
+    M(new THREE.CylinderGeometry(1.3,1.3,1.6,10),'#fff4b0',0,12.8,0,{emissive:'#ffd166',emissiveIntensity:1});M(new THREE.ConeGeometry(1.7,1.8,10),'#e84a5f',0,14.5,0);
+    const beam=M(new THREE.BoxGeometry(.4,.4,9),'#fff7cf',0,12.8,4.5,{emissive:'#fff3a0',emissiveIntensity:1,transparent:true,opacity:.5});const bp=new THREE.Group();g.add(bp);bp.position.y=0;bp.add(beam);G.anim.push(t=>bp.rotation.y=t*.8)}
+  else if(type==='windmill'){M(new THREE.CylinderGeometry(1.8,2.8,8,8),'#f5efe0',0,4,0);M(new THREE.ConeGeometry(2.4,2.4,8),'#c0583c',0,9.2,0);
+    const hub=new THREE.Group();hub.position.set(0,7.5,2.4);g.add(hub);for(let k=0;k<4;k++){const b=mesh(new THREE.BoxGeometry(1,6,.2),mat('#8a5a33'),0,3,0);const a=new THREE.Group();a.rotation.z=k*Math.PI/2;a.add(b);hub.add(a)}
+    G.anim.push(t=>hub.rotation.z=t*.9)}
+  else if(type==='geode'){for(let k=0;k<7;k++){const c=M(new THREE.OctahedronGeometry(1.6+(k%3)*.5),pick(['#8f7dff','#5ee7ff','#ff7ac3']),Math.sin(k)*2.2,3+(k%3),Math.cos(k*1.3)*2.2,{emissive:'#4b2fd6',emissiveIntensity:.45});c.scale.y=2.6;c.rotation.set(Math.sin(k)*.5,k,Math.cos(k)*.5)}
+    G.anim.push(t=>g.rotation.y=t*.15)}
+  else if(type==='clocktower'){M(new THREE.BoxGeometry(4,12,4),'#c9663a',0,6,0);M(new THREE.ConeGeometry(3.2,3,4),'#7a3b1e',0,13.5,0).rotation.y=Math.PI/4;
+    const face=M(new THREE.CylinderGeometry(1.6,1.6,.3,24),'#fffbe8',0,9.5,2.1);face.rotation.x=Math.PI/2;
+    const hands=new THREE.Group();hands.position.set(0,9.5,2.3);g.add(hands);const mh=mesh(new THREE.BoxGeometry(.15,1.3,.1),mat('#2b2350'),0,.6,0),hh=mesh(new THREE.BoxGeometry(.2,.9,.1),mat('#2b2350'),0,.4,0);
+    const a1=new THREE.Group(),a2=new THREE.Group();a1.add(mh);a2.add(hh);hands.add(a1,a2);G.anim.push(t=>{a1.rotation.z=-t;a2.rotation.z=-t/12});
+    const gear=M(new THREE.TorusGeometry(1.4,.35,6,10),'#d4a017',-2.8,4,2.1);G.anim.push(t=>gear.rotation.z=t)}
+  else if(type==='rainbow'){['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#5ee7ff','#9f87ff'].forEach((c,k)=>{const a=M(new THREE.TorusGeometry(9-k*.7,.35,6,40,Math.PI),c,0,0,0,{emissive:c,emissiveIntensity:.25});a.castShadow=false});
+    [-8.5,8.5].forEach(x=>{const cl=M(new THREE.SphereGeometry(2,8,6),'#ffffff',x,1,0);cl.scale.set(1.4,.8,1)})}
+  else if(type==='pyramid'){const py=M(new THREE.ConeGeometry(7,9,4),'#e8c46a',0,4.5,0);py.rotation.y=Math.PI/4;
+    const gem=M(new THREE.OctahedronGeometry(1.2),'#9f87ff',0,11.5,0,{emissive:'#7b5cff',emissiveIntensity:.6});G.anim.push(t=>{gem.rotation.y=t*1.5;gem.position.y=11.5+Math.sin(t*2)*.5})}
+  else if(type==='volcano'){M(new THREE.CylinderGeometry(2.6,9,9,12),'#6b4a3a',0,4.5,0);M(new THREE.CylinderGeometry(2.4,2.4,.3,12),'#ff7b2e',0,9.05,0,{emissive:'#ff4d00',emissiveIntensity:1});
+    for(let k=0;k<5;k++){const sm=M(new THREE.SphereGeometry(1.2,8,6),'#9e9e9e',0,10,0,{transparent:true,opacity:.55});sm.castShadow=false;G.anim.push(t=>{const q=((t*.4+k/5)%1);sm.position.set(Math.sin(k)*q*2,10+q*9,Math.cos(k)*q*2);sm.scale.setScalar(.5+q*1.5);sm.material.opacity=.6*(1-q)})}}
+  else if(type==='book'){[-1,1].forEach(s=>{const c=M(new THREE.BoxGeometry(5,.6,7),'#7b2d26',s*2.5,1,0);c.rotation.z=-s*.25;const pg=M(new THREE.BoxGeometry(4.6,.5,6.6),'#fffaf0',s*2.4,1.5,0);pg.rotation.z=-s*.25});
+    for(let k=0;k<6;k++){const lt=sprite(pick(['📖','✏️','❓','💡','➕','➗']),1.4);lt.position.set(0,0,0);g.add(lt);G.anim.push(t=>{const a=t*.6+k;lt.position.set(Math.sin(a)*3,4+Math.sin(t+k)*1.2,Math.cos(a)*3)})}}
+  else if(type==='igloo'){M(new THREE.SphereGeometry(4.5,18,10,0,Math.PI*2,0,Math.PI/2),'#f4fbff',0,0,0);const tn=M(new THREE.CylinderGeometry(1.6,1.6,3,12,1,false,0,Math.PI),'#e6f4ff',0,0,4.2);tn.rotation.x=Math.PI/2;tn.rotation.z=Math.PI/2;
+    for(let k=0;k<5;k++){const sp=M(new THREE.ConeGeometry(.8,4+k,5),'#bfe9ff',-6+k*.6,2+k/2,-3+k*1.4,{transparent:true,opacity:.85})}}
+  else{[[0,0,9,2.2],[-4,1,6,1.5],[4,-1,7,1.6],[0,-4,6,1.4]].forEach(([x,z,h,r])=>{M(new THREE.CylinderGeometry(r,r*1.1,h,10),'#ff9eb5',x,h/2,z);M(new THREE.ConeGeometry(r*1.3,2.6,10),'#7b8cff',x,h+1.3,z)})}
+}
+const modalOpen=()=>!$('#modal').classList.contains('hidden');
+function segDist(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)}
+function islandAt(p){if(Math.hypot(p.x,p.z)<HUB_R-.5)return -1;for(let i=0;i<N;i++)if(Math.hypot(p.x-G.cs[i].x,p.z-G.cs[i].z)<ISL_R-.8)return i;return -2}
+function walkable(p){if(islandAt(p)!==-2)return true;return G.bridges.some(b=>segDist(p,b.a,b.b)<1.6)}
+function refreshWorld(){
+  if(!G.R)return;
+  G.triggers=[...G.staticTriggers];
+  WORLDS.forEach((w,i)=>{const open=i<S.unlocked;G.domes[i].visible=!open;
+    G.nodes[i].forEach(n=>{const prog=S.progress[i],done=n.j<prog,cur=n.j===prog,ahead=n.j>prog;n.cur=cur&&open;
+      n.tick.visible=done;n.ring.visible=cur||done;n.ring.material.color.set(cur?'#ffd166':'#7be0a8');n.ring.material.emissive.set(cur?'#ffb627':'#2ec27e');if(!cur)n.ring.scale.set(1,1,1);
+      n.sp.scale.setScalar(n.base*(ahead?.6:1));
+      if(open&&!ahead)G.triggers.push({id:`n${i}-${n.j}`,kind:'node',pos:n.pos,r:n.boss?3.2:2.1,w:i,node:n.j})});
+    G.chests[i].forEach(c=>{const found=!!S.found[c.key];c.g.visible=!found;if(open&&!found)G.triggers.push({id:'t'+c.key,kind:'treasure',pos:c.pos,r:1.9,w:i,key:c.key})})});
+  const key=S.team.join();if(key!==G.teamKey){G.teamKey=key;G.pets.forEach(p=>G.scene.remove(p));
+    G.pets=S.team.map((id,k)=>{const s=makePet(id);s.position.copy(G.P.position).add(v3(0,0,2+k*1.8));s.position.y=0;G.scene.add(s);return s})}
+  if(USER&&G.nameFor!==USER){G.nameFor=USER;if(G.name)G.P.remove(G.name);G.name=labelSprite(USER==='guest'?'Guest':USER);G.name.position.y=3.2;G.name.scale.multiplyScalar(.6);G.P.add(G.name)}
+  const lk=JSON.stringify(curLook());if(lk!==G.lookKey){G.lookKey=lk;G.P.remove(G.model);G.model=makeHuman(curLook());G.P.add(G.model)}
+  drawMinimap();
+}
+function renderZone(force){
+  if(!G.P)return;const s=islandAt(G.P.position),key=String(s);if(!force&&key===G.zone)return;G.zone=key;
+  if(s===-2)return; // keep the last name while crossing a bridge
+  const found=s>=0?G.chests[s].filter(c=>S.found[c.key]).length:0;
+  $('#zone').innerHTML=s<0?'🏠 Hatchery Plaza <span class="dim">· cross a bridge to explore</span>'
+    :`${WORLDS[s].icon} ${WORLDS[s].name} <span class="dim">· ${SKILLS[WORLDS[s].skill]} · level ${level(WORLDS[s].skill)} · ⭐ ${S.progress[s]}/${NODES.length} · 🗝️ ${found}/${TREASURES}</span>`;
+}
+function fire(t){
+  G.target=null;G.marker.visible=false;
+  if(t.kind==='node')startQuiz({w:t.w,node:t.node});
+  else if(t.kind==='treasure')startQuiz({w:t.w,treasure:t.key});
+  else if(t.kind==='guide')openGuide(t.w);
+  else if(t.kind==='place')startQuiz({placement:true});
+  else openPanel(t.kind);
+}
+function openGuide(i){const w=WORLDS[i],found=G.chests[i].filter(c=>S.found[c.key]).length;
+  openModal(`<div class="center"><div class="big">${w.guide}</div><h2 style="margin:0">Welcome to ${w.name}!</h2><p class="dim">This island is all about <b>${SKILLS[w.skill]}</b>.</p></div>
+    <div class="fb info">💡 ${w.tip}</div>
+    <p class="center">🗝️ Hidden treasure chests found here: <b>${found}/${TREASURES}</b>${found<TREASURES?' (look off the path!)':' 🎉'}</p>
+    <div class="row" style="justify-content:center"><button class="btn" id="gp">Practice ×5</button>
+    <a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(w.ka)}">Learn on Khan Academy ↗</a>
+    <button class="btn alt" id="gx">Thanks!</button></div>`);
+  $('#gp').onclick=()=>startQuiz({w:i,practice:true});$('#gx').onclick=()=>closeModal();
+}
+function travel(where){
+  const f=$('#fade');f.classList.add('on');beep(523,.12);beep(784,.15,'triangle',.1,.1);
+  setTimeout(()=>{const p=where<0?v3(0,0,6):G.cs[where].clone().addScaledVector(dirOut(where),-(ISL_R-1.6));G.P.position.copy(p);G.target=null;G.marker.visible=false;
+    G.pets.forEach(s=>s.position.set(p.x,0,p.z+2));G.inside='travel';G.cam.position.copy(p).add(v3(0,12.5,17).multiplyScalar(G.zoom));f.classList.remove('on')},350);
+}
+// minimap: click an island to fast-travel there
+function initMinimap(){const c=$('#mini');c.onclick=e=>{const r=c.getBoundingClientRect(),sc=(RING+ISL_R+8)/(r.width/2);
+  const x=(e.clientX-r.left-r.width/2)*sc,z=(e.clientY-r.top-r.height/2)*sc,p=v3(x,0,z);
+  if(Math.hypot(x,z)<HUB_R+6){travel(-1);return}
+  for(let i=0;i<N;i++)if(p.distanceTo(G.cs[i])<ISL_R+6){if(i>=S.unlocked){toast(`🔒 ${WORLDS[i].name} is still locked`);return}travel(i);return}};
+  setInterval(drawMinimap,250)}
+function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const W=c.width,x=c.getContext('2d'),sc=(W/2)/(RING+ISL_R+8),o=W/2,P=q=>[o+q.x*sc,o+q.z*sc];
+  x.clearRect(0,0,W,W);x.fillStyle='#5fc0f5';x.beginPath();x.arc(o,o,W/2,0,7);x.fill();
+  x.strokeStyle='#b07a4a';x.lineWidth=Math.max(2,4*sc);G.bridges.forEach(b=>{x.beginPath();x.moveTo(...P(b.a));x.lineTo(...P(b.b));x.stroke()});
+  x.fillStyle='#d8c9ae';x.beginPath();x.arc(o,o,HUB_R*sc,0,7);x.fill();
+  WORLDS.forEach((w,i)=>{const [cx,cy]=P(G.cs[i]),open=i<S.unlocked;x.fillStyle=open?w.ground:'#b7b1c6';x.beginPath();x.arc(cx,cy,ISL_R*sc,0,7);x.fill();
+    if(open){const n=G.nodes[i][Math.min(NODES.length-1,S.progress[i])];if(S.progress[i]<NODES.length){const [nx,ny]=P(n.pos);x.fillStyle='#ffb627';x.beginPath();x.arc(nx,ny,3,0,7);x.fill()}}
+    x.font=`${Math.round(ISL_R*sc)}px "Segoe UI Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(open?w.icon:'🔒',cx,cy)});
+  const [px,py]=P(G.P.position);x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(px,py,5,0,7);x.fill();x.stroke();
+}
+function tick(){
+  const dt=Math.min(.1,G.clock.getDelta()),t=G.clock.elapsedTime,P=G.P;
+  const busy=modalOpen();
+  let mv=v3(0,0,0);const k=G.keys;
+  if(!busy){if(k.w||k.arrowup)mv.z-=1;if(k.s||k.arrowdown)mv.z+=1;if(k.a||k.arrowleft)mv.x-=1;if(k.d||k.arrowright)mv.x+=1;}
+  if(mv.lengthSq())G.target=null,G.marker.visible=false;
+  else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
+  const moving=mv.lengthSq()>0;
+  if(moving){const speed=k.shift?30:17;mv.normalize().multiplyScalar(speed*dt);const prev=P.position.clone();
+    let nx=prev.clone().add(mv);
+    if(!walkable(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=walkable(a)?a:walkable(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
+    const s=islandAt(nx);
+    if(s>=0&&s>=S.unlocked&&islandAt(prev)!==s){nx=prev;G.target=null;G.marker.visible=false;
+      if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(`🔒 ${WORLDS[s].name} opens when you beat the ${WORLDS[s-1].boss[1]}!`)}}
+    P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
+  P.position.y=0;animOf(G.model)(t,moving?1:0);trailTick(t,dt,moving);
+  let lead=P.position;G.pets.forEach((s,i)=>{const want=v3(0,0,0).subVectors(s.position,lead);want.y=0;let go=0;
+    if(want.length()>1.9){const ox=s.position.x,oz=s.position.z;want.setLength(1.9);s.position.x=lead.x+want.x;s.position.z=lead.z+want.z;
+      const dx=s.position.x-ox,dz=s.position.z-oz;if(dx*dx+dz*dz>1e-6){s.rotation.y=Math.atan2(dx,dz);go=1}}
+    s.userData.mv=(s.userData.mv||0)*.85+go*.15;s.position.y=0;animOf(s)(t+i*.7,s.userData.mv);lead=s.position});
+  if(!busy){let inside=null;for(const tr of G.triggers){if(Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
+    if(inside&&G.inside!==inside.id){G.inside=inside.id;fire(inside)}else if(!inside)G.inside=null;}
+  renderZone();
+  if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
+  G.anim.forEach(f=>f(t));
+  const want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(G.zoom));
+  G.cam.position.lerp(want,1-Math.exp(-5*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
+  G.sun.position.set(P.position.x+25,55,P.position.z+20);G.sun.target.position.copy(P.position);
+  G.R.render(G.scene,G.cam);
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function petCard(p){const own=S.pets[p.id],inT=S.team.includes(p.id),lv=petLvl(p.id),evo=own&&lv>=5;
+  return`<button class="pet ${own?'':'unknown'} ${inT?'inteam':''}" data-p="${p.id}">${evo?'<span class="evo" title="Evolved: ability doubled">👑</span>':''}
+    <div class="pe">${petImg(p.id,72)}</div><div><b>${own?(evo?'Mega ':'')+p.n:'???'}</b></div>
+    <div class="rar" style="color:var(--${p.r})">${p.r}</div>
+    <div class="ab">${own?ABIL[p.t](power(p.id)):'Hatch eggs from '+WORLDS[p.w].name}</div>
+    ${own?`<div class="lv">Lv ${lv}${lv<10?` · ${S.pets[p.id].xp}/${lv*10} XP`:' · MAX'}</div><div class="meter" style="margin-top:4px"><i style="width:${lv<10?S.pets[p.id].xp/(lv*10)*100:100}%"></i></div>`:''}</button>`}
+function renderPets(){
+  const n=Object.keys(S.pets).length;
+  let h=`<h3 style="margin-top:0">Your team</h3><p class="dim">Up to 3 pets join your adventures. Their powers stack, so build a team that suits you! Pets level up from right answers and <b>evolve at level 5</b> (power ×2).</p><div class="team">`;
+  for(let i=0;i<3;i++){const id=S.team[i];h+=`<div class="slot" title="${id?PET[id].n:'Empty slot'}">${id?petImg(id,72):''}</div>`}
+  h+=`</div><h3>Petdex <span class="dim">${n}/${PETS.length}</span></h3><p class="dim">Tap a pet to add it to your team or take it off.</p><div class="pets">${PETS.map(petCard).join('')}</div>`;
+  $('#panel').innerHTML=h;
+  document.querySelectorAll('.pet').forEach(b=>b.onclick=()=>{const id=b.dataset.p;if(!S.pets[id])return;
+    const i=S.team.indexOf(id);if(i>=0)S.team.splice(i,1);else{if(S.team.length>=3){toast('Team is full: tap a team pet to remove it first');return}S.team.push(id);beep(660)}render()});
+}
+function renderSkills(){
+  const dq=daily();
+  let h=`<div class="card"><b>🎓 Khan Academy bonus</b><p class="dim" style="margin:6px 0">Did a practice exercise on Khan Academy today? Log it for <b>+25 💎</b> and <b>+5 warmth</b> on your eggs (up to 3 per day).</p>
+    <div class="row"><button class="btn" id="kalog" ${dq.ka>=3?'disabled':''}>I finished a Khan Academy exercise (${dq.ka}/3)</button><a href="https://www.khanacademy.org/math" target="_blank" rel="noopener">Open Khan Academy ↗</a></div></div>
+    <div class="card"><b>🧭 Level check</b><p class="dim" style="margin:6px 0">1–2 questions per topic (10 topics) to find the right level for you.
+      ${S.placed?'You can retake it any time. It resets your topic levels to the new results.':'Great to do first!'}
+      Not sure? Press <b>🤷 I don't know</b> instead of guessing so the result is accurate.</p>
+      <button class="btn" id="place">${S.placed?'Retake the level check':'Take the level check'}</button></div>
+    <p class="dim">The game watches how you do and makes questions harder as you improve. Questions you miss come back later so you can beat them. <b>${S.review.length}</b> waiting for review.</p>`;
+  WORLDS.forEach((w,i)=>{const s=sk(w.skill),L=level(w.skill),acc=s.total?Math.round(s.right/s.total*100):0,lock=i>=S.unlocked;
+    h+=`<div class="card"><div class="row"><b style="min-width:170px">${w.icon} ${SKILLS[w.skill]}</b><span class="dim">Level ${L}/5</span><div class="meter"><i style="width:${s.m}%"></i></div><span class="dim">${s.m}%</span></div>
+      <div class="row" style="margin-top:8px"><span class="dim">${s.total?`${acc}% right of ${s.total}`:'Not tried yet'}</span><span style="flex:1"></span>
+      <a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(w.ka)}" target="_blank" rel="noopener">Learn on Khan Academy ↗</a>
+      <button class="btn alt" data-s="${i}" ${lock?'disabled title="Unlock this world first"':''}>Practice ×5</button></div></div>`});
+  $('#panel').innerHTML=h;
+  $('#kalog').onclick=()=>{if(dq.ka>=3)return;dq.ka++;S.gems+=25;warm(5);jingle([523,784]);toast('🎓 Nice studying! +25 💎, eggs +5 warmth');render()};
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startQuiz({w:+b.dataset.s,practice:true}));
+  $('#place').onclick=()=>startQuiz({placement:true});
+}
+function renderShop(){
+  const top=S.unlocked-1,items=[
+    {id:'egg',ic:'🥚',n:`${WORLDS[top].name} egg`,d:'A mystery egg from your newest world.',c:120,ok:true},
+    {id:'slot',ic:'🔥',n:'Extra incubator',d:'Warm more eggs at the same time.',c:S.slots===1?250:600,ok:S.slots<3},
+    {id:'treat',ic:'🍪',n:'Pet treats',d:'+15 XP for every pet on your team.',c:40,ok:S.team.length>0},
+    {id:'boss',ic:'🥚✨',n:'Golden egg',d:'Rare or better pet, guaranteed!',c:400,ok:true},
+  ];
+  $('#panel').innerHTML=`<p class="dim" style="margin-top:0">Spend gems earned by answering questions.</p>`+items.map(it=>`<div class="card row"><span style="font-size:34px">${it.ic}</span>
+    <div style="flex:1"><b>${it.n}</b><div class="dim">${it.d}</div></div><button class="btn" data-b="${it.id}" ${S.gems<it.c||!it.ok?'disabled':''}>${it.ok?it.c+' 💎':'Maxed'}</button></div>`).join('')+
+    `<div class="card row"><span>Sound</span><span style="flex:1"></span><button class="btn alt" id="snd">${S.sound?'🔊 On':'🔇 Off'}</button>
+     <button class="btn alt" id="wipe">Start over</button></div>`;
+  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.b);if(S.gems<it.c||!it.ok)return;S.gems-=it.c;
+    if(it.id==='egg')addEgg(top,false);if(it.id==='boss')addEgg(top,true);if(it.id==='slot')S.slots++;if(it.id==='treat')S.team.forEach(id=>petXP(id,15));
+    jingle([660,880]);toast(`Bought ${it.n}!`);render()});
+  $('#snd').onclick=()=>{S.sound=!S.sound;render()};
+  let arm=false;$('#wipe').onclick=e=>{if(!arm){arm=true;e.target.textContent='Sure? Tap again';return}S=fresh();save();render();toast('Fresh start!')};
+}
+
+// ================= eggs & pets =================
+function addEgg(w,boss){S.eggs.push({w,boss,warm:0,need:boss?16:10})}
+function warm(n){for(let i=0;i<Math.min(S.slots,S.eggs.length);i++)S.eggs[i].warm=Math.min(S.eggs[i].need,S.eggs[i].warm+n)}
+function rollPet(w,boss){
+  const luck=team('luck'),pool=PETS.filter(p=>p.w===w);
+  const wt={common:boss?0:Math.max(20,70-luck*.6),rare:boss?70:25,epic:(boss?30:5)*(1+luck/100),legendary:(boss?30:5)*(1+luck/100)};
+  const cnt={};pool.forEach(p=>cnt[p.r]=(cnt[p.r]||0)+1);
+  const ws=pool.map(p=>wt[p.r]/cnt[p.r]),tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
+  for(let i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i]}return pool[pool.length-1];
+}
+function petXP(id,n){const p=S.pets[id];if(!p||p.lvl>=10)return;p.xp+=Math.round(n);
+  while(p.lvl<10&&p.xp>=p.lvl*10){p.xp-=p.lvl*10;p.lvl++;
+    if(p.lvl===5){toast(`👑 ${PET[id].e} ${PET[id].n} EVOLVED into Mega ${PET[id].n}! Power ×2`);confetti(30,[PET[id].e,'👑','✨'])}
+    else toast(`${PET[id].e} ${PET[id].n} reached level ${p.lvl}!`)}
+  if(p.lvl>=10)p.xp=0;
+}
+function hatch(i){
+  const egg=S.eggs[i];if(!egg||egg.warm<egg.need)return;
+  S.eggs.splice(i,1);const p=rollPet(egg.w,egg.boss),isNew=!S.pets[p.id];
+  if(isNew){S.pets[p.id]={lvl:1,xp:0};if(S.team.length<3)S.team.push(p.id)}else petXP(p.id,40);
+  save(true);renderHeader();
+  openModal(`<div class="center"><h2 style="margin:0">Your egg is hatching…</h2><div class="big hatching" id="hegg">🥚</div></div>`);
+  [0,.4,.8].forEach(d=>beep(300,.08,'square',.06,d));
+  setTimeout(()=>{jingle(p.r==='common'?[523,659,784]:[523,659,784,1047,1319]);if(p.r!=='common')confetti(p.r==='rare'?30:70,[p.e,'✨','⭐']);
+    $('#sheet').innerHTML=`<div class="center"><div class="big pop">${petImg(p.id,170)}</div><h2 style="margin:4px 0">${isNew?'NEW! ':''}${p.n}</h2>
+      <div class="rar" style="color:var(--${p.r});font-weight:700;letter-spacing:2px;text-transform:uppercase">${p.r}</div>
+      <p>${ABIL[p.t](power(p.id))}</p><p class="dim">${isNew?(S.team.includes(p.id)?'Joined your team!':'Add it to your team in the Pets tab.'):`You already had ${p.n}, so it gets +40 XP instead!`}</p>
+      <button class="btn" id="ok">Yay!</button></div>`;$('#ok').onclick=()=>{closeModal();render()}},1500);
+}
+
+// ================= quiz =================
+let Q=null,timerI=null;
+function openModal(h){$('#sheet').innerHTML=h;$('#modal').classList.remove('hidden')}
+function closeModal(){$('#modal').classList.add('hidden');clearInterval(timerI);panel=null}
+function startQuiz({w,node,practice,placement,treasure}){
+  panel=null;G.target=null;
+  if(treasure){Q={w,type:'treasure',tkey:treasure,boss:false,i:0,total:1,right:0,gems:0,hp:0,shields:team('shield'),hints:team('hint'),since:0,q:null};nextQ();return}
+  if(placement){Q={w:0,type:'placement',boss:false,i:0,total:99,right:0,gems:0,hp:0,shields:0,hints:0,since:0,q:null,pi:0,step:0,res:{}};nextQ();return}
+  const type=practice?'practice':NODES[node],boss=type==='boss';
+  Q={w,node,type,boss,i:0,total:boss?6:practice?5:3,right:0,gems:0,hp:boss?4:0,
+     shields:team('shield'),hints:team('hint'),time:15+team('time'),since:0,q:null};
+  nextQ();
+}
+// Level check: per topic, one question at level 3. Wrong → level 1. Right → one at level 5 (right = 5, wrong = 4).
+function placeRecord(ok){
+  if(!Q||Q.type!=='placement')return;
+  const k=WORLDS[Q.pi].skill;
+  if(Q.step===0){if(ok)Q.step=1;else{Q.res[k]=1;Q.pi++}return}
+  Q.res[k]=ok?5:4;Q.step=0;Q.pi++;
+}
+function makeQ(){
+  if(Q.type==='placement'){Q.w=Math.min(Q.pi,WORLDS.length-1);const skill=WORLDS[Q.w].skill;
+    return{...GEN[skill](Q.step===0?3:5),skill}}
+  const skill=WORLDS[Q.w].skill;Q.since++;
+  if(S.review.length&&Q.since>=2&&Math.random()<.35){Q.since=0;const r=S.review.shift();return{...r,review:true}}
+  return{...GEN[skill](level(skill)),skill};
+}
+function nextQ(){
+  if(Q.type==='placement'&&Q.pi>=WORLDS.length){finish();return}
+  if(Q.i>=Q.total||(Q.boss&&Q.hp<=0)||(Q.boss&&Q.hp>Q.total-Q.i)){finish();return}
+  Q.q=makeQ();Q.locked=false;Q.t0=Date.now();drawQ();
+  clearInterval(timerI);
+  if(Q.boss){Q.deadline=Date.now()+Q.time*1000;timerI=setInterval(()=>{const left=Q.deadline-Date.now(),bar=$('#tbar');
+    if(bar)bar.style.width=Math.max(0,left/(Q.time*1000)*100)+'%';if(left<=0&&!Q.locked){clearInterval(timerI);answer(-1)}},100)}
+}
+function drawQ(){
+  const W=WORLDS[Q.w],q=Q.q;
+  const pl=Q.type==='placement',title=pl?`🧭 Level check: ${SKILLS[W.skill]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[W.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.name}`;
+  let h=`<div class="qtop"><span>${title}</span><span class="dim">${pl?`topic ${Q.pi+1}/${WORLDS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
+    <div class="prog"><i style="width:${(pl?Q.pi/WORLDS.length:Q.i/Q.total)*100}%"></i></div>`;
+  if(Q.boss)h+=`<div class="boss" id="bossE">${W.boss[0]}</div><div class="hp">${'❤️'.repeat(Q.hp)}${'🤍'.repeat(4-Q.hp)}</div><div class="prog timer"><i id="tbar" style="width:100%"></i></div>`;
+  if(q.review)h+=`<div class="center"><span class="chip" style="display:inline-flex">🔁 Review: you missed this one before</span></div>`;
+  h+=`<div class="prompt">${q.prompt}</div>`;
+  if(q.story)h+=`<div class="story">${q.story}</div>`;
+  if(q.text)h+=`<div class="qtext">${q.text}</div>`;
+  if(q.svg)h+=`<div class="center" style="margin-bottom:12px">${q.svg}</div>`;
+  if(q.visual)h+=`<div class="fracbar">${Array.from({length:q.visual.d},(_,i)=>`<span class="${i<q.visual.n?'on':''}"></span>`).join('')}</div>`;
+  h+=`<div class="choices">${q.choices.map((c,i)=>`<button class="ch" data-i="${i}">${c}</button>`).join('')}</div>
+    <div id="fb"></div>
+    <div class="qfoot"><div class="mini" title="Your team">${S.team.map(id=>petImg(id,34)).join('')||'<span class="dim" style="font-size:14px">No pets yet: hatch your egg!</span>'}</div>
+    <div class="row">${Q.shields?`<span class="chip" title="Mistakes your pets will block">🛡️ ${Q.shields}</span>`:''}
+    <button class="btn alt" id="idk" title="Skip guessing and see how to solve it">🤷 I don't know</button>
+    ${Q.type==='placement'?'':Q.hints?`<button class="btn alt" id="hint">💡 Hint (${Q.hints})</button>`:`<button class="btn alt" id="tip">🤔 Tip</button>`}</div></div>`;
+  openModal(h);
+  document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+  $('#qx').onclick=()=>{closeModal();Q=null;render()};
+  const hb=$('#hint');if(hb)hb.onclick=()=>{if(Q.locked||!Q.hints)return;Q.hints--;let n=0;
+    document.querySelectorAll('.ch').forEach(b=>{if(n<2&&q.choices[+b.dataset.i]!==String(q.ans)&&!b.disabled){b.disabled=true;b.classList.add('gone');n++}});
+    hb.textContent=`💡 Hint (${Q.hints})`;if(!Q.hints)hb.disabled=true;$('#fb').innerHTML=`<div class="fb info">💡 ${q.hint}</div>`};
+  const tb=$('#tip');if(tb)tb.onclick=()=>{$('#fb').innerHTML=`<div class="fb info">🤔 ${q.hint}</div>`};
+  $('#idk').onclick=()=>answer(-2);
+}
+function answer(i){
+  if(Q.locked)return;const q=Q.q,ans=String(q.ans),btns=[...document.querySelectorAll('.ch')],ok=i>=0&&q.choices[i]===ans;
+  const s=sk(q.skill),fast=Date.now()-Q.t0<8000;
+  if(ok){
+    Q.locked=true;clearInterval(timerI);btns[i].classList.add('right');btns.forEach(b=>b.disabled=true);
+    s.right++;s.total++;s.m=Math.min(100,s.m+(fast?9:6));S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);S.totalRight++;daily().c++;
+    const g=2+level(q.skill)+team('gems')+Math.floor(S.streak/5);S.gems+=g;Q.gems+=g;Q.right++;
+    warm(1+team('warm'));S.team.forEach(id=>petXP(id,3*(1+team('xp')/100)));
+    const cheer=pick(['Nice!','Great job!','You got it!','Brilliant!','Boom!','Awesome!']);
+    if(Q.boss){Q.hp--;const be=$('#bossE');if(be){be.classList.add('shake')}}
+    jingle(S.streak%5===0?[659,784,988,1319]:[659,988]);
+    $('#fb').innerHTML=`<div class="fb good">✅ ${cheer} +${g} 💎${S.streak>=3?` · 🔥 ${S.streak} in a row!`:''}</div>`;
+    placeRecord(true);renderHeader();Q.i++;setTimeout(nextQ,1000);return;
+  }
+  if(i>=0&&Q.shields>0){Q.shields--;btns[i].classList.add('wrong');btns[i].disabled=true;beep(200,.15,'sine',.08);
+    const sh=S.team.find(id=>PET[id].t==='shield');
+    $('#fb').innerHTML=`<div class="fb info">🛡️ ${sh?PET[sh].e+' '+PET[sh].n:'Your pet'} blocked that mistake! Try again.</div>`;drawShield();return}
+  Q.locked=true;clearInterval(timerI);placeRecord(false);
+  const idk=i===-2;
+  btns.forEach(b=>{b.disabled=true;if(q.choices[+b.dataset.i]===ans)b.classList.add('right')});if(i>=0)btns[i].classList.add('wrong');
+  const ib=$('#idk');if(ib)ib.disabled=true;
+  s.total++;
+  // "I don't know" is honest, so it costs less than a wrong guess and keeps your streak
+  if(idk){s.m=Math.max(0,s.m-3);beep(392,.15,'sine',.06)}else{s.m=Math.max(0,s.m-5);S.streak=0;beep(160,.25,'sawtooth',.06)}
+  {const {review,...keep}=q;keep.choices=shuffle([...keep.choices]);
+   const qk=r=>r.prompt+'|'+r.text+'|'+(r.story||'');if(S.review.length<30&&!S.review.some(r=>qk(r)===qk(keep)))S.review.push(keep)}
+  if(Q.boss)$('.sheet').classList.add('shake');
+  $('#fb').innerHTML=`<div class="fb ${idk?'info':'bad'}">${idk?'🤷 That\'s OK! Here\'s how it works. ':i<0?'⏰ Out of time! ':'Not quite. '}The answer is <b>${ans}</b>.<br>${q.explain}${idk?'<br><span class="dim">It will come back later so you can try it yourself.</span>':''}</div>
+    <div class="center" style="margin-top:10px"><button class="btn" id="got">Got it →</button></div>`;
+  renderHeader();$('#got').onclick=()=>{$('.sheet').classList.remove('shake');Q.i++;nextQ()};
+}
+function drawShield(){const c=document.querySelector('.qfoot .chip');if(c)c.textContent='🛡️ '+Q.shields;if(!Q.shields&&c)c.remove()}
+function finishPlacement(){
+  let lead=0;for(const w of WORLDS){if((Q.res[w.skill]||1)>=4)lead++;else break}
+  const before=S.unlocked;
+  WORLDS.forEach(w=>{const L=Q.res[w.skill]||1;sk(w.skill).m=(L-1)*20});
+  S.unlocked=Math.max(S.unlocked,Math.min(WORLDS.length,1+lead));S.placed=true;
+  const rows=WORLDS.map(w=>{const L=Q.res[w.skill]||1;return`<div class="row" style="margin:6px 0"><b style="min-width:160px;text-align:left">${w.icon} ${SKILLS[w.skill]}</b>
+    <div class="meter"><i style="width:${L*20}%"></i></div><span>Level ${L}</span></div>`}).join('');
+  const opened=S.unlocked>before?`<p>🗺️ You're strong enough to skip ahead: <b>${S.unlocked-before}</b> new island${S.unlocked-before>1?'s':''} opened!</p>`:'';
+  confetti(30);jingle([523,659,784,1047]);
+  openModal(`<div class="center"><h2 style="margin:0">🧭 Level check done!</h2><p>${Q.right}/${Q.i} right · +${Q.gems} 💎</p></div>${rows}${opened}
+    <p class="dim center">Questions in each world now start at your level and keep adjusting as you play.</p>
+    <div class="center"><button class="btn" id="done">Start exploring!</button></div>`);
+  $('#done').onclick=()=>{closeModal();Q=null;render()};save(true);renderHeader();
+}
+function finishTreasure(){
+  const ok=Q.right>0,W=WORLDS[Q.w];let extra='';
+  if(ok){S.found[Q.tkey]=true;const g=25+ri(0,15);S.gems+=g;Q.gems+=g;extra=`<p>+${g} 💎</p>`;
+    if(Math.random()<.35){addEgg(Q.w,false);extra+='<p>…and a 🥚 egg was inside!</p>'}
+    const n=Object.keys(S.found).length;extra+=`<p class="dim">Treasures found: ${n}/${WORLDS.length*TREASURES}</p>`;confetti(25,['💰','💎','✨']);jingle([784,988,1175])}
+  openModal(`<div class="center"><div class="big">${ok?'💰':'🔒'}</div><h2 style="margin:0">${ok?'Treasure unlocked!':'Still locked…'}</h2>
+    ${ok?extra:`<p>The chest needs a right answer to open. Walk away and come back to try again!</p>`}
+    <button class="btn" id="done">Continue</button></div>`);
+  $('#done').onclick=()=>{closeModal();Q=null;render()};save(true);renderHeader();
+}
+function finish(){
+  clearInterval(timerI);if(Q.type==='placement'){finishPlacement();return}if(Q.type==='treasure'){finishTreasure();return}const W=WORLDS[Q.w],acc=Q.i?Q.right/Q.i:0,stars=acc>=.99?3:acc>=.6?2:1;let extra='',win=true;
+  const first=Q.type!=='practice'&&Q.node===S.progress[Q.w];
+  if(Q.boss){win=Q.hp<=0;
+    if(win){if(first){S.progress[Q.w]=NODES.length;if(Q.w+1<WORLDS.length&&S.unlocked<=Q.w+1){S.unlocked=Q.w+2;extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].name}</b> is now open!</p>`}
+        else if(Q.w+1>=WORLDS.length)extra+='<p>🏆 You beat every world! Keep training to max out your skills and pets.</p>'}
+      addEgg(Q.w,true);extra=`<p>🥚✨ You got a <b>Golden egg</b>! (rare or better)</p>`+extra;confetti(80);jingle([523,659,784,1047,1319,1568])}
+    else{extra=`<p>The ${W.boss[1]} is still standing… You need 4 right answers to win. Try again! Your pets believe in you.</p>`}}
+  else if(Q.type!=='practice'){
+    if(first)S.progress[Q.w]=Q.node+1;
+    if(Q.type==='egg'){if(first){addEgg(Q.w,false);extra=`<p>🥚 You found an egg!</p>`}else{S.gems+=10;Q.gems+=10;extra='<p>The nest is empty now, but you found +10 💎.</p>'}}
+    if(Q.type==='chest'){const g=Math.round(ri(30,60)*(1+team('luck')/100)*(first?1:.4));S.gems+=g;Q.gems+=g;extra=`<p>🎁 Treasure! +${g} 💎</p>`;if(first&&Math.random()<.5){addEgg(Q.w,false);extra+='<p>…and an egg was hiding inside! 🥚</p>'}}
+    if(stars===3)confetti(30);
+  }else if(stars===3)confetti(30);
+  const msg=win?['Good try!','Nice work!','PERFECT!'][stars-1]:'So close!';
+  openModal(`<div class="center"><h2 style="margin:0 0 4px">${msg}</h2><div style="font-size:44px">${win?'⭐'.repeat(stars)+'☆'.repeat(3-stars):W.boss[0]}</div>
+    <p><b>${Q.right}/${Q.i}</b> right · +${Q.gems} 💎</p>${extra}
+    <div class="row" style="justify-content:center"><button class="btn" id="done">Continue</button>${!win||Q.type==='practice'?'<button class="btn alt" id="again">Try again</button>':''}</div></div>`);
+  const spec={w:Q.w,node:Q.node,practice:Q.type==='practice'};
+  $('#done').onclick=()=>{closeModal();Q=null;render()};
+  const ag=$('#again');if(ag)ag.onclick=()=>startQuiz(spec);
+  save(true);renderHeader();
+}
+
+// ================= login (student names + passcodes) =================
+// accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
+const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+const normCode=c=>String(c).toLowerCase().replace(/[^a-z0-9]/g,'');
+const niceName=n=>String(n).trim().replace(/\s+/g,' ').replace(/(^|\s)\S/g,m=>m.toUpperCase());
+async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function enterAs(id,name,k){USER=name;KEY='questlings.v2.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
+  SYNC=id!=='guest'&&k?{id,k}:null;
+  try{localStorage.setItem('questlings.user',JSON.stringify({id,name,k}))}catch(e){}
+  const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;
+  await cloudLoad();closeModal();start()}
+function showLogin(){
+  openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Questlings</h2><p class="dim">Type your name and the passcode your teacher gave you.</p></div>
+    <form id="login" autocomplete="off">
+      <label class="lbl">Your name<input class="inp" id="lu" spellcheck="false" placeholder="e.g. Mia Rodriguez"></label>
+      <label class="lbl">Passcode<input class="inp" id="lc" autocapitalize="off" spellcheck="false" placeholder="e.g. maple-otter-42"></label>
+      <div class="fb bad" id="lerr" style="display:none"></div>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" type="submit">Enter 🚀</button>
+      ${ACCOUNTS.guest?'<button class="btn alt" type="button" id="guest">Play as guest</button>':''}</div></form>`);
+  $('#lu').focus();
+  const g=$('#guest');if(g)g.onclick=()=>enterAs('guest','guest');
+  $('#login').onsubmit=async e=>{e.preventDefault();const err=$('#lerr'),raw=$('#lu').value,n=normName(raw);
+    if(!window.crypto||!crypto.subtle){err.style.display='';err.textContent='Open the game from its https:// link (GitHub Pages) to log in.';return}
+    const id=await sha256(`${ACCOUNTS.salt}:name:${n}`),h=await sha256(`${ACCOUNTS.salt}:${n}:${normCode($('#lc').value)}`);
+    if(n&&ACCOUNTS.users[id]===h){beep(784);enterAs(id,niceName(raw),await sha256(`${ACCOUNTS.salt}:sync:${n}:${normCode($('#lc').value)}`))}
+    else{beep(160,.25,'sawtooth',.06);err.style.display='';
+      err.textContent=ACCOUNTS.users[id]?'That passcode isn\'t right. Check for typos!':'Hmm, that name and passcode don\'t match. Type your name the way your teacher wrote it.';
+      $('.sheet').classList.add('shake');setTimeout(()=>$('.sheet').classList.remove('shake'),400)}};
+}
+$('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))return;save(true);USER=null;SYNC=null;setCloud('ok');
+  try{localStorage.removeItem('questlings.user')}catch(e){}$('#who').style.display='none';showLogin()};
+
+// ================= boot =================
+initWorld();
+function start(){
+  render();
+  if(!S.seen){S.seen=1;save();openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!</h2>
+    <p>Explore worlds, answer questions, and hatch pets that help you on your adventures.</p>
+    <p class="dim">Every right answer warms your egg. Your first egg hatches after just 5! Questions adapt to you, and the ones you miss come back for another try.</p>
+    <p><b>Start with a quick level check?</b> 1–2 questions per topic so the game knows what you already know.</p>
+    <div class="row" style="justify-content:center"><button class="btn" id="go">🧭 Level check</button><button class="btn alt" id="skip">Just start exploring</button></div></div>`);
+    $('#go').onclick=()=>startQuiz({placement:true});$('#skip').onclick=()=>{closeModal();toast('🏖️ Cross the bridge to Sunny Shore and walk into the glowing ⭐!')}}
+}
+if(ACCOUNTS){let last=null;try{last=JSON.parse(localStorage.getItem('questlings.user'))}catch(e){}
+  if(last&&((last.id==='guest'&&ACCOUNTS.guest)||ACCOUNTS.users[last.id]))enterAs(last.id,last.name,last.k);else{render();showLogin()}}
+else{loadSave();start()}
+setInterval(save,15000);
+</script>
+</body>
+</html>

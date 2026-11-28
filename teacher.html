@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questlings Teacher View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--ink:#2b2350;--dim:#6f6797;--line:#e4defa;--pri:#7b5cff;--ok:#1f9e63;--bad:#d93f50;--warn:#b7791f;
+  --l1:#ffe1e4;--l2:#ffeccc;--l3:#fff7c2;--l4:#dcf5e3;--l5:#bfe9cf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;color:var(--pri);margin-right:auto}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;background:var(--pri);color:#fff;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.inp{padding:10px 12px;border:2px solid var(--line);border-radius:10px;font:inherit;width:100%;color:var(--ink);background:var(--card)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}
+.dim{color:var(--dim)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-size:30px}
+.stat span{color:var(--dim);font-size:14px}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.topic .bar{height:12px;border-radius:9px;background:#0001;overflow:hidden;margin:6px 0 4px}
+.topic .bar i{display:block;height:100%;background:linear-gradient(90deg,#7b5cff,#ff7ac3)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tools .inp{max-width:260px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1350px;font-size:14px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{cursor:pointer;user-select:none;color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--card)}
+th:hover{color:var(--ink)}
+td.lv{text-align:center;font-weight:700;border-radius:8px}
+.l1{background:var(--l1)}.l2{background:var(--l2)}.l3{background:var(--l3)}.l4{background:var(--l4)}.l5{background:var(--l5)}
+.help{color:var(--bad);font-weight:600;white-space:normal}
+.tag{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.tag.on{background:#dcf5e3;color:var(--ok)}.tag.off{background:#eee;color:#777}
+.err{background:#ffe9ec;color:#9c1f2e;border-radius:12px;padding:12px;margin-top:10px}
+.legend{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--dim);flex-wrap:wrap}
+.legend span{display:inline-block;width:26px;text-align:center;border-radius:6px;font-weight:700;color:var(--ink)}
+#login{max-width:520px;margin:40px auto}
+label{display:block;font-weight:600;margin:12px 0 4px}
+</style>
+</head>
+<body>
+<header><h1>🥚 Questlings · Teacher View</h1><span class="dim" id="when"></span>
+  <button class="btn alt" id="refresh" style="display:none">↻ Refresh</button>
+  <button class="btn alt" id="csv" style="display:none">⬇ Download CSV</button>
+  <button class="btn alt" id="out" style="display:none">Log out</button></header>
+<main>
+  <div class="card" id="login">
+    <h2 style="margin-top:0">See your class</h2>
+    <p class="dim">Type the teacher key you set in the Google Sheet's Apps Script (<code>TEACHER_KEY</code>).</p>
+    <label for="url">Class sync address</label><input class="inp" id="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="key">Teacher key</label><input class="inp" id="key" type="password">
+    <div style="margin-top:14px"><button class="btn" id="go">Show my class</button></div>
+    <div class="err" id="lerr" style="display:none"></div>
+  </div>
+  <div id="dash" style="display:none">
+    <div class="stats" id="stats"></div>
+    <div class="card"><h3 style="margin-top:0">Topics across the class</h3><div class="topics" id="topics"></div></div>
+    <div class="card">
+      <div class="tools"><input class="inp" id="q" placeholder="🔎 Find a student"><label style="margin:0;font-weight:400"><input type="checkbox" id="onlyHelp"> Only students who need help</label>
+        <span style="flex:1"></span><div class="legend">Level: <span class="l1">1</span><span class="l2">2</span><span class="l3">3</span><span class="l4">4</span><span class="l5">5</span></div></div>
+      <div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="dim" style="font-size:13px">Click a column to sort. Hover a level to see the % right in that topic. "Needs help" = at least 6 tries in a topic and under 60% right.</p>
+    </div>
+  </div>
+</main>
+<script src="accounts.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const TOPICS=[['place','Place Value','🏖️'],['addsub','Add & Subtract','🌿'],['muldiv','Multiply & Divide','💎'],['measure','Time & Measurement','⏰'],['frac','Fractions','☁️'],
+  ['geo','Geometry','🔺'],['dec','Decimals & %','🌋'],['word','Word Problems','📚'],['ratio','Ratios & Rates','❄️'],['alg','Equations','🌊']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const ACC=window.QUEST_ACCOUNTS||{};
+$('#url').value=store.get('qt.url')||ACC.sync||'';
+$('#key').value=store.get('qt.key')||'';
+let DATA=[],sortKey='name',sortDir=1,timer=null;
+
+function ago(ms){if(!ms)return'never';const m=Math.round((Date.now()-ms)/60000);if(m<1)return'just now';if(m<60)return m+' min ago';
+  const h=Math.round(m/60);if(h<24)return h+' h ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
+const pct=(a,b)=>b?Math.round(100*a/b):null;
+
+async function load(){
+  const url=$('#url').value.trim(),key=$('#key').value;const err=$('#lerr');err.style.display='none';
+  if(!/^https:\/\//.test(url)&&!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)){err.style.display='';err.textContent='Paste the Apps Script web app address (it starts with https://script.google.com/…).';return}
+  try{const r=await fetch(`${url}?type=class&key=${encodeURIComponent(key)}`);const o=await r.json();
+    if(!o.ok)throw new Error(o.error==='wrong teacher key'?'That teacher key is not right.':o.error);
+    store.set('qt.url',url);store.set('qt.key',key);
+    DATA=o.students.map(s=>({...s.summary,name:s.name||s.summary.name||'?',updated:s.updated}));
+    $('#login').style.display='none';$('#dash').style.display='';['#refresh','#csv','#out'].forEach(b=>$(b).style.display='');
+    $('#when').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    draw();clearInterval(timer);timer=setInterval(load,60000);
+  }catch(e){if($('#dash').style.display===''){$('#when').textContent='⚠️ Could not refresh: '+e.message;return}
+    err.style.display='';err.textContent=e.message==='Failed to fetch'?'Could not reach the sync address. Check it and that the script is deployed for "Anyone".':e.message}
+}
+function draw(){
+  const now=Date.now(),week=DATA.filter(s=>s.updated&&now-s.updated<7*864e5).length;
+  const ans=DATA.reduce((a,s)=>a+(s.answered||0),0),right=DATA.reduce((a,s)=>a+(s.right||0),0);
+  const mins=Math.round(DATA.reduce((a,s)=>a+(s.playSec||0),0)/60);
+  const needHelp=DATA.filter(s=>(s.help||[]).length).length;
+  $('#stats').innerHTML=[[DATA.length,'students have played'],[week,'played in the last 7 days'],[ans?pct(right,ans)+'%':'–','of all answers right'],
+    [ans.toLocaleString(),'questions answered'],[mins.toLocaleString(),'minutes of practice'],[needHelp,'need help in a topic']]
+    .map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#topics').innerHTML=TOPICS.map(([k,n,ic])=>{const lv=DATA.map(s=>s.levels?.[k]).filter(Boolean),avg=lv.length?lv.reduce((a,b)=>a+b,0)/lv.length:0;
+    const accs=DATA.map(s=>s.acc?.[k]).filter(v=>v!=null),aa=accs.length?Math.round(accs.reduce((a,b)=>a+b,0)/accs.length):null;
+    const hp=DATA.filter(s=>(s.help||[]).some(h=>h.startsWith(n.split(' ')[0]))).length;
+    return`<div class="topic"><b>${ic} ${n}</b><div class="bar"><i style="width:${avg*20}%"></i></div>
+      <span class="dim">Avg level ${avg?avg.toFixed(1):'–'} · ${aa==null?'no answers yet':aa+'% right'}${hp?` · <b style="color:var(--bad)">${hp} need help</b>`:''}</span></div>`}).join('');
+  const cols=[['name','Student'],['updated','Last played'],['playSec','Minutes'],['answered','Answered'],['accAll','% right'],
+    ...TOPICS.map(([k,n,ic])=>['lv_'+k,ic+' '+n.split(' ')[0]]),['unlocked','Lands'],['bosses','Bosses'],['pets','Pets'],['helpN','Needs help with']];
+  $('#head').innerHTML=cols.map(([k,n])=>`<th data-k="${k}">${n}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('');
+  document.querySelectorAll('#head th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortDir=sortKey===k?-sortDir:(k==='name'?1:-1);sortKey=k;draw()});
+  const val=(s,k)=>k==='accAll'?pct(s.right,s.answered)??-1:k==='helpN'?(s.help||[]).length:k.startsWith('lv_')?s.levels?.[k.slice(3)]??0:s[k]??(k==='name'?'':0);
+  const q=$('#q').value.trim().toLowerCase(),only=$('#onlyHelp').checked;
+  const rows=DATA.filter(s=>(!q||String(s.name).toLowerCase().includes(q))&&(!only||(s.help||[]).length))
+    .sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return(typeof x==='string'?x.localeCompare(y):x-y)*sortDir});
+  $('#rows').innerHTML=rows.map(s=>`<tr><td><b>${esc(s.name)}</b>${s.placed?'':' <span class="tag off" title="Has not taken the level check">no level check</span>'}</td>
+    <td>${ago(s.updated)}</td><td>${Math.round((s.playSec||0)/60)}</td><td>${s.answered||0}</td><td>${s.answered?pct(s.right,s.answered)+'%':'–'}</td>
+    ${TOPICS.map(([k])=>{const L=s.levels?.[k]||1,a=s.acc?.[k];return`<td class="lv l${L}" title="${a==null?'Not tried yet':a+'% right'}">${L}</td>`}).join('')}
+    <td>${s.unlocked||1}/10</td><td>${s.bosses||0}</td><td>${s.pets||0}</td><td class="help">${esc((s.help||[]).join(', '))}</td></tr>`).join('')
+    ||'<tr><td colspan="19" class="dim">No students yet. Progress shows up here after students log in and answer a few questions.</td></tr>';
+}
+function csv(){
+  const head=['Student','Last played','Minutes','Answered','% right',...TOPICS.map(t=>t[1]+' level'),...TOPICS.map(t=>t[1]+' % right'),'Lands open','Bosses','Pets','Needs help with'];
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const lines=[head.map(q).join(',')].concat(DATA.map(s=>[s.name,s.updated?new Date(s.updated).toLocaleString():'',Math.round((s.playSec||0)/60),s.answered||0,
+    s.answered?pct(s.right,s.answered):'',...TOPICS.map(t=>s.levels?.[t[0]]??''),...TOPICS.map(t=>s.acc?.[t[0]]??''),s.unlocked||1,s.bosses||0,s.pets||0,(s.help||[]).join('; ')].map(q).join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+  a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+$('#go').onclick=load;$('#key').onkeydown=e=>{if(e.key==='Enter')load()};
+$('#refresh').onclick=load;$('#csv').onclick=csv;$('#q').oninput=draw;$('#onlyHelp').onchange=draw;
+$('#out').onclick=()=>{store.set('qt.key',null);location.reload()};
+if($('#url').value&&$('#key').value)load();
+</script>
+</body>
+</html>

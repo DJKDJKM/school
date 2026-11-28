@@ -2,7 +2,7 @@
 
 A giant 3D learning world: one island per grade, maths that adapts to each student, pets that help you, and other explorers walking around with you.
 
-- **8 grade islands (Grades 1–8)**, all joined by bridges to a lively main plaza (fountain, shops, townsfolk) and to each other. Each island has **its own plaza in the middle**, and its **4 topic zones** spread out from it like a star
+- **8 grade islands (Grades 1–8) linked in a chain**: the lively main plaza (fountain, shops, townsfolk) → Grade 1 → Grade 2 → … → Grade 8, each joined by a bridge to the next. Each island has **its own plaza in the middle**, and its **4 topic zones** spread out from it like a star
   (e.g. Grade 4: time & conversions, rounding big numbers, what fractions mean, equal-groups word problems). 12 challenge spots per island, then the boss appears in the island's plaza. A spot needs 2 of 3 right to clear; "I don't know" never earns rewards.
 - **Pick your grade** at the start: your grade's island and every grade below it open right away; beating a boss opens the next grade up.
 - **A guide in the middle of every island** gives a full lesson: an overview of the island, then for each zone the key words, a step-by-step method, live worked examples, common mistakes, and a practice question.

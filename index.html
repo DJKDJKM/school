@@ -1091,20 +1091,32 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 
 // ================= 3D world: a hub island + 10 topic islands joined by bridges =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
-const N=WORLDS.length,HUB_R=30,RING=168,ISL_R=50,PLAZA_R=9,TREASURES=5;
+const N=WORLDS.length,HUB_R=30,ISL_R=50,PLAZA_R=9,TREASURES=5,GAP=20,STEP=2*ISL_R+GAP;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
-const islAng=i=>i*Math.PI*2/N;                       // direction from the main plaza to island i
-const islC=i=>polar(RING,islAng(i));                 // island i's own centre
+// The grade islands are linked one after another like a chain: plaza → Grade 1 → 2 → 3 → 4,
+// then the chain turns and comes back along a second row: → 5 → 6 → 7 → 8.
+const CHAIN=(()=>{const a=[],x0=HUB_R+GAP+ISL_R;for(let k=0;k<4;k++)a.push([x0+k*STEP,0]);for(let k=0;k<4;k++)a.push([x0+(3-k)*STEP,STEP]);return a})();
+const islC=i=>v3(CHAIN[i][0],0,CHAIN[i][1]);
+const prevC=i=>i?islC(i-1):v3(0,0,0);
+const nextC=i=>i<N-1?islC(i+1):null;
+const angTo=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
+const hubAng=i=>angTo(islC(i),prevC(i));               // the way you came in (from the plaza or the grade before)
+const exitAng=i=>i<N-1?angTo(islC(i),nextC(i)):null;   // the bridge on to the next grade
+const islAng=i=>angTo(v3(0,0,0),islC(i));
 const dirOut=i=>polar(1,islAng(i));
 const perpOf=i=>v3(Math.cos(islAng(i)),0,-Math.sin(islAng(i)));
-const hubAng=i=>islAng(i)+Math.PI;                   // from an island's centre back towards the main plaza
-// each island's 4 zones spread out from its centre like a star (the bridge from the main plaza lands between zone 4 and zone 1)
+// which of the 4 zone borders the exit bridge sits on (0 = the entry border)
+const exitB=i=>{const e=exitAng(i);if(e==null)return -1;const d=((e-hubAng(i))%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return Math.round(d/(Math.PI/2))%4};
+// the size of the whole world, for the map
+const WB=(()=>{let x0=-HUB_R,x1=HUB_R,z0=-HUB_R,z1=HUB_R;CHAIN.forEach(([x,z])=>{x0=Math.min(x0,x-ISL_R);x1=Math.max(x1,x+ISL_R);z0=Math.min(z0,z-ISL_R);z1=Math.max(z1,z+ISL_R)});
+  return{cx:(x0+x1)/2,cz:(z0+z1)/2,ext:Math.max(x1-x0,z1-z0)/2+10}})();
 const spokeAng=(i,z)=>hubAng(i)+Math.PI/4+z*Math.PI/2;
 const SPOKE_R=[17,28,39];
 const nodePos=(i,j)=>{if(NODES[j]==='boss')return islC(i);const z=zoneOfNode(j),k=j%3;return islC(i).add(polar(SPOKE_R[k],spokeAng(i,z)+Math.sin(k*2.1+i+z)*.12))};
 const landingOf=i=>islC(i).add(polar(ISL_R-1.6,hubAng(i)));
-const landmarkPos=i=>islC(i).add(polar(31,hubAng(i)+Math.PI));
+const landmarkPos=i=>{const b=[2,1,3].find(b=>b!==exitB(i));return islC(i).add(polar(31,hubAng(i)+b*Math.PI/2))};
+const exitLanding=i=>i<N-1?islC(i).add(polar(ISL_R-1.6,exitAng(i))):null;
 const guidePos=i=>islC(i).add(polar(PLAZA_R-2.5,hubAng(i)+.55));
 function spotIn(i,rng,rmin,rmax){const r=Math.sqrt(rmin*rmin+rng()*(rmax*rmax-rmin*rmin));return islC(i).add(polar(r,rng()*Math.PI*2))}
 const tint=(c,f)=>{const col=new THREE.Color(c);if(f<=1)col.multiplyScalar(f);else col.lerp(new THREE.Color('#ffffff'),f-1);return '#'+col.getHexString()};
@@ -1153,15 +1165,14 @@ function initWorld(){
   const wpos=wg.attributes.position,wbase=Float32Array.from(wpos.array);
   G.anim.push(t=>{const px=Math.round(G.P.position.x/5)*5,pz=Math.round(G.P.position.z/5)*5;water.position.x=px;water.position.z=pz;
     for(let k=0;k<wpos.count;k++){const x=wbase[k*3]+px,z=wbase[k*3+2]+pz;wpos.array[k*3+1]=Math.sin(x*.18+t*1.4)*.22+Math.cos(z*.15+t*1.1)*.2}wpos.needsUpdate=true});
-  for(let k=0;k<18;k++){const p=polar(RING+ISL_R+40+rng()*90,rng()*Math.PI*2),s=3+rng()*5;
+  for(let k=0;k<22;k++){const p=v3(WB.cx,0,WB.cz).add(polar(WB.ext+40+rng()*110,rng()*Math.PI*2)),s=3+rng()*5;
     add(mesh(new THREE.CylinderGeometry(s,s*1.3,2,9),mat('#f2deb0'),p.x,-1,p.z,false));
     if(rng()<.7)decor('palm',p.clone().add(v3(0,0,0)),rng)}
   // the main plaza, full of life
   buildHub(rng);
-  // bridges: main plaza → every island, and island → island around the ring
+  // bridges: the plaza → Grade 1 → Grade 2 → … → Grade 8
   G.collect=[];
-  for(let i=0;i<N;i++){const d=dirOut(i);bridge(d.clone().multiplyScalar(HUB_R-1.5),G.cs[i].clone().addScaledVector(d,-(ISL_R-1.5)),true);
-    const j=(i+1)%N,u=G.cs[j].clone().sub(G.cs[i]).normalize();bridge(G.cs[i].clone().addScaledVector(u,ISL_R-1.5),G.cs[j].clone().addScaledVector(u,-(ISL_R-1.5)),false)}
+  for(let i=0;i<N;i++){const a=prevC(i),b=islC(i),u=b.clone().sub(a).normalize();bridge(a.clone().addScaledVector(u,(i?ISL_R:HUB_R)-1.5),b.clone().addScaledVector(u,-(ISL_R-1.5)),true)}
   flushCollect();
   // grade lands
   WORLDS.forEach((w,i)=>buildIsland(w,i,rng));
@@ -1228,21 +1239,24 @@ function buildHub(rng){
     const l=add(labelSprite(name));l.position.set(p.x,4.6,p.z);l.scale.multiplyScalar(.7);
     G.staticTriggers.push({id:'hub-'+kind,kind,pos:p,r:2.8})});
   G.collect=[];
-  for(let i=0;i<N;i++){const a=islAng(i);
-    // lamp posts on both sides of every bridge, with bunting strung between them
-    const ends=[-1,1].map(sg=>polar(HUB_R-3,a+sg*.15));
+  const ex=islAng(0),nearGate=a=>Math.abs(Math.atan2(Math.sin(a-ex),Math.cos(a-ex)))<.42;
+  // the gate to Grade 1: lamp posts with bunting, and a big sign
+  {const ends=[-1,1].map(sg=>polar(HUB_R-3,ex+sg*.15));
     ends.forEach(q=>{add(mesh(CYL(.12,.15,3.4,6),mat('#5a4636'),q.x,1.7,q.z));add(mesh(ICO(.38,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.55,q.z,false))});
     for(let k=1;k<10;k++){const f=k/10,q=ends[0].clone().lerp(ends[1],f),fl=add(mesh(CONE(.22,.45,3),mat(cols[k%6]),q.x,3.2-Math.sin(f*Math.PI)*.6,q.z,false));fl.rotation.x=Math.PI}
-    // signpost for the grade
-    const sp=polar(HUB_R-5.5,a+.32);add(mesh(CYL(.1,.12,2.4,5),mat('#8a5a33'),sp.x,1.2,sp.z));
-    const sg=add(labelSprite(`Grade ${WORLDS[i].grade} → ${WORLDS[i].name}`));sg.position.set(sp.x,2.9,sp.z);sg.scale.multiplyScalar(.55);
-    // blossom tree, bench and flower beds between bridges
-    const tq=polar(24,a+Math.PI/8);add(mesh(CYL(.25,.38,2.2,6),mat('#8a5a3b'),tq.x,1.1,tq.z));
-    for(let k=0;k<3;k++){const c=add(mesh(ICO(1.3-k*.25,0),mat(k%2?'#ffb3d1':'#ff9ec7'),tq.x+(rng()-.5),2.8+k*.7,tq.z+(rng()-.5)));c.rotation.set(rng()*3,rng()*3,rng()*3)}
-    const bq=polar(20.8,a+Math.PI/8),bench=new THREE.Group();bench.position.copy(bq);bench.rotation.y=a+Math.PI/8+Math.PI;
+    const sp=polar(HUB_R-6,ex+.32);add(mesh(CYL(.12,.14,2.6,5),mat('#8a5a33'),sp.x,1.3,sp.z));
+    const sg=add(labelSprite('🗺️ Grades 1 → 8 this way!'));sg.position.set(sp.x,3.1,sp.z);sg.scale.multiplyScalar(.6)}
+  // lamps around the edge
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.1;if(nearGate(a))continue;const q=polar(HUB_R-2.2,a);
+    add(mesh(CYL(.12,.15,3,6),mat('#5a4636'),q.x,1.5,q.z));add(mesh(ICO(.34,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.15,q.z,false))}
+  // blossom trees, benches and flower beds
+  for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;if(nearGate(a))continue;
+    const tq=polar(24,a);add(mesh(CYL(.25,.38,2.2,6),mat('#8a5a3b'),tq.x,1.1,tq.z));
+    for(let j=0;j<3;j++){const c=add(mesh(ICO(1.3-j*.25,0),mat(j%2?'#ffb3d1':'#ff9ec7'),tq.x+(rng()-.5),2.8+j*.7,tq.z+(rng()-.5)));c.rotation.set(rng()*3,rng()*3,rng()*3)}
+    const bq=polar(20.8,a),bench=new THREE.Group();bench.position.copy(bq);bench.rotation.y=a+Math.PI;
     bench.add(mesh(BOX(2,.15,.6),mat('#b07a4a'),0,.55,0),mesh(BOX(2,.6,.12),mat('#b07a4a'),0,.9,-.28),mesh(BOX(.12,.55,.5),mat('#5a4636'),-.85,.27,0),mesh(BOX(.12,.55,.5),mat('#5a4636'),.85,.27,0));add(bench);
-    [Math.PI/16,Math.PI*3/16].forEach(off=>{const fq=polar(26.5,a+off);add(mesh(CYL(1.2,1.3,.4,8),mat('#8a5a3b'),fq.x,.2,fq.z));
-      for(let k=0;k<6;k++){const fp=fq.clone().add(polar(.7*rng(),rng()*6.3));add(mesh(ICO(.2,0),mat(pick(['#ff7ac3','#ffd166','#ffffff','#b05cff','#ff8a65'])),fp.x,.55,fp.z,false))}})}
+    [-.22,.22].forEach(off=>{const fq=polar(26.5,a+off);add(mesh(CYL(1.2,1.3,.4,8),mat('#8a5a3b'),fq.x,.2,fq.z));
+      for(let j=0;j<6;j++){const fp=fq.clone().add(polar(.7*rng(),rng()*6.3));add(mesh(ICO(.2,0),mat(pick(['#ff7ac3','#ffd166','#ffffff','#b05cff','#ff8a65'])),fp.x,.55,fp.z,false))}})}
   flushCollect();
   // balloons and butterflies
   [Math.PI/8,Math.PI*5/8,Math.PI*11/8].forEach((t,k)=>{const base=polar(17.8,t+.22);[0,1,2].forEach(b=>{const bl=mesh(ICO(.45,1),mat(cols[(k*3+b)%6]),base.x+(b-1)*.5,4.4+b*.3,base.z,false);bl.scale.y=1.2;bl.userData.dyn=1;add(bl);
@@ -1268,13 +1282,14 @@ function buildIsland(w,i,rng){
   const ends=G.bridges.flatMap(b=>[b.a,b.b]);
   G.collect=[];
   // low stone lines between zones (not on the path in from the bridge)
-  for(let z=1;z<4;z++)for(let r=PLAZA_R+3;r<ISL_R-2;r+=2.6){const q=C.clone().add(polar(r,hubAng(i)+z*Math.PI/2));const m=add(mesh(new THREE.DodecahedronGeometry(.5+rng()*.3,0),mat('#a9a39a'),q.x,.15,q.z));m.rotation.set(rng(),rng()*3,rng())}
+  for(let z=1;z<4;z++){if(z===exitB(i))continue;for(let r=PLAZA_R+3;r<ISL_R-2;r+=2.6){const q=C.clone().add(polar(r,hubAng(i)+z*Math.PI/2));const m=add(mesh(new THREE.DodecahedronGeometry(.5+rng()*.3,0),mat('#a9a39a'),q.x,.15,q.z));m.rotation.set(rng(),rng()*3,rng())}}
   // rocky edge (leaving room where bridges land)
   for(let k=0;k<56;k++){const q=C.clone().add(polar(ISL_R-.3,k/56*Math.PI*2+rng()*.1));if(ends.some(e=>e.distanceTo(q)<7.5))continue;
     const r=1.5+rng()*2.2,m=add(mesh(new THREE.DodecahedronGeometry(r,0),mat(shade(w.ground,.72)),q.x,-.7+rng()*.5,q.z));m.scale.set(1,.5+rng()*.4,1);m.rotation.set(rng(),rng()*3,rng())}
   flushCollect();
   // paths: bridge → plaza, then from the plaza out along each zone
   const segs=[[landingOf(i),C.clone().add(polar(PLAZA_R,hubAng(i)))]];
+  if(i<N-1)segs.push([C.clone().add(polar(PLAZA_R,exitAng(i))),exitLanding(i)]);
   for(let z=0;z<4;z++){let prev=C.clone().add(polar(PLAZA_R,spokeAng(i,z)));for(let k=0;k<3;k++){const q=nodePos(i,z*3+k);segs.push([prev,q]);prev=q}}
   const pts=[],stones=[];segs.forEach(([a,b])=>{pts.push(a,b);const n=Math.ceil(a.distanceTo(b)/1.7);for(let s=1;s<n;s++)stones.push(a.clone().lerp(b,s/n))});
   const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
@@ -1290,7 +1305,8 @@ function buildIsland(w,i,rng){
     G.anim.push(tt=>{const ph=node.phase;if(boss)animOf(sp)(tt+ph,0);else if(t==='q'){sp.rotation.y=tt*1.5+ph;sp.position.y=1.9+Math.sin(tt*2+ph)*.2}else if(t==='egg')sp.rotation.z=Math.sin(tt*3+ph)*.1;else{sp.position.y=.6+Math.abs(Math.sin(tt*2+ph))*.25;sp.rotation.y=Math.sin(tt+ph)*.3}if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
     return node});
   // signs: island name at the bridge, one sign per zone at the start of its path
-  const sign=add(labelSprite(`${w.icon} ${w.title}`));sign.position.copy(landingOf(i).add(polar(3,islAng(i)))).setY(6);sign.scale.multiplyScalar(1.1);
+  const sign=add(labelSprite(`${w.icon} ${w.title}`));sign.position.copy(islC(i).add(polar(ISL_R-5,hubAng(i)))).setY(6);sign.scale.multiplyScalar(1.1);
+  if(i<N-1){const ns=add(labelSprite(`Next: Grade ${WORLDS[i+1].grade} →`));ns.position.copy(islC(i).add(polar(ISL_R-5,exitAng(i)))).setY(5);ns.scale.multiplyScalar(.8)}
   w.zones.forEach((z,k)=>{const q=C.clone().add(polar(PLAZA_R+3.5,spokeAng(i,k)));const l=add(labelSprite(`${k+1}. ${TOPIC_ICON[z[0]]} ${z[3]}`));l.position.set(q.x,4,q.z);l.scale.multiplyScalar(.62)});
   const L=landmarkPos(i);landmark(w.landmark,L,i);
   const gp=guidePos(i);add(mesh(new THREE.CylinderGeometry(1.3,1.5,.5,10),mat('#ffffff'),gp.x,.25,gp.z));
@@ -1405,7 +1421,7 @@ function renderZone(force){
   if(s>=0){let best=1e9;G.nodes[s].forEach(n=>{const d=n.pos.distanceTo(G.P.position);if(d<best){best=d;z=n.boss?4:zoneOfNode(n.j)}})}
   const key=s+'|'+z;if(!force&&key===G.zone)return;G.zone=key;
   if(s===-2)return;
-  if(s<0){$('#zone').innerHTML='🏠 Hatchery Plaza <span class="dim">· take a bridge to your grade\'s island</span>';return}
+  if(s<0){$('#zone').innerHTML='🏠 Hatchery Plaza <span class="dim">· the bridge leads to Grade 1, then on to every grade</span>';return}
   const w=WORLDS[s],found=G.chests[s].filter(c=>S.found[c.key]).length,zn=z===4?`${w.boss[0]} Boss: ${w.boss[1]}`:`${TOPIC_ICON[w.zones[z][0]]} ${w.zones[z][3]}`;
   $('#zone').innerHTML=`${w.icon} <b>${w.title}</b><br><span class="dim">${zn} · ⭐ ${S.progress[s]}/${NODES.length} · 🗝️ ${found}/${TREASURES}</span> <button class="btn alt" id="lessonBtn" style="padding:3px 10px;margin-left:4px">📖 Lesson</button>`;
   $('#lessonBtn').onclick=()=>openLesson(s,z===4?0:z+1);
@@ -1462,19 +1478,19 @@ function travel(where){
     G.pets.forEach(s=>s.position.set(p.x,0,p.z+2));G.inside='travel';G.cam.position.copy(p).add(v3(0,12.5,17).multiplyScalar(G.zoom));f.classList.remove('on')},350);
 }
 // minimap: click an island to fast-travel there
-function initMinimap(){const c=$('#mini');c.onclick=e=>{const r=c.getBoundingClientRect(),sc=(RING+ISL_R+8)/(r.width/2);
-  const x=(e.clientX-r.left-r.width/2)*sc,z=(e.clientY-r.top-r.height/2)*sc,p=v3(x,0,z);
+function initMinimap(){const c=$('#mini');c.onclick=e=>{const r=c.getBoundingClientRect(),sc=WB.ext/(r.width/2);
+  const x=WB.cx+(e.clientX-r.left-r.width/2)*sc,z=WB.cz+(e.clientY-r.top-r.height/2)*sc,p=v3(x,0,z);
   if(Math.hypot(x,z)<HUB_R+6){travel(-1);return}
   for(let i=0;i<N;i++)if(p.distanceTo(G.cs[i])<ISL_R+6){if(!isOpen(i)){toast(`🔒 ${WORLDS[i].title} is still locked`);return}travel(i);return}};
   setInterval(drawMinimap,250)}
-function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const W=c.width,x=c.getContext('2d'),sc=(W/2)/(RING+ISL_R+8),o=W/2,P=q=>[o+q.x*sc,o+q.z*sc];
+function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const W=c.width,x=c.getContext('2d'),sc=(W/2)/WB.ext,o=W/2,P=q=>[o+(q.x-WB.cx)*sc,o+(q.z-WB.cz)*sc];
   x.clearRect(0,0,W,W);x.fillStyle='#5fc0f5';x.beginPath();x.arc(o,o,W/2,0,7);x.fill();
-  x.strokeStyle='#b07a4a';x.lineWidth=Math.max(2,4*sc);G.bridges.forEach(b=>{x.beginPath();x.moveTo(...P(b.a));x.lineTo(...P(b.b));x.stroke()});
-  x.fillStyle='#f6e7c8';x.beginPath();x.arc(o,o,HUB_R*sc,0,7);x.fill();
+  x.strokeStyle='#b07a4a';x.lineWidth=Math.max(3,4*sc);G.bridges.forEach(b=>{x.beginPath();x.moveTo(...P(b.a));x.lineTo(...P(b.b));x.stroke()});
+  const [hx,hy]=P(v3(0,0,0));x.fillStyle='#f6e7c8';x.beginPath();x.arc(hx,hy,HUB_R*sc,0,7);x.fill();x.font=`${Math.round(HUB_R*sc)}px "Segoe UI Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('⛲',hx,hy);
   WORLDS.forEach((w,i)=>{const [cx,cy]=P(G.cs[i]),open=isOpen(i);x.fillStyle=open?w.ground:'#b7b1c6';x.beginPath();x.arc(cx,cy,ISL_R*sc,0,7);x.fill();
-    x.fillStyle='#efe3c8';x.beginPath();x.arc(cx,cy,PLAZA_R*sc,0,7);x.fill();
     if(open&&S.progress[i]<NODES.length){const [nx,ny]=P(G.nodes[i][S.progress[i]].pos);x.fillStyle='#ffb627';x.beginPath();x.arc(nx,ny,3.5,0,7);x.fill()}
-    x.font=`${Math.round(ISL_R*sc*.8)}px "Segoe UI Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(open?w.icon:'🔒',cx,cy)});
+    x.font=`${Math.round(ISL_R*sc*.75)}px "Segoe UI Emoji",sans-serif`;x.fillStyle='#2b2350';x.fillText(open?w.icon:'🔒',cx,cy-ISL_R*sc*.15);
+    x.font=`700 ${Math.max(9,Math.round(ISL_R*sc*.32))}px Fredoka,sans-serif`;x.fillText(w.grade,cx,cy+ISL_R*sc*.55)});
   const [px,py]=P(G.P.position);x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(px,py,5,0,7);x.fill();x.stroke();
 }
 function tick(){

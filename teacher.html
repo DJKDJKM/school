@@ -43,6 +43,9 @@ td.lv{text-align:center;font-weight:700;border-radius:8px}
 .legend span{display:inline-block;width:26px;text-align:center;border-radius:6px;font-weight:700;color:var(--ink)}
 #login{max-width:520px;margin:40px auto}
 label{display:block;font-weight:600;margin:12px 0 4px}
+.isl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.islg{background:var(--bg);border-radius:12px;padding:10px 12px}
+.islg label{display:block;font-weight:400;margin:4px 0}
 </style>
 </head>
 <body>
@@ -62,6 +65,10 @@ label{display:block;font-weight:600;margin:12px 0 4px}
   <div id="dash" style="display:none">
     <div class="stats" id="stats"></div>
     <div class="card"><h3 style="margin-top:0">Topics across the class</h3><div class="topics" id="topics"></div></div>
+    <div class="card"><h3 style="margin-top:0">🏝️ Islands open for the class</h3>
+      <p class="dim" style="margin-top:0">Untick a topic island to close it for everyone (for example, to focus on one topic this week). Closed islands show a padlock that says "Opens when your teacher unlocks it". Students' games check for changes every few minutes.</p>
+      <div class="isl" id="isl"></div>
+      <div style="margin-top:10px"><button class="btn" id="islSave">Save island settings</button> <button class="btn alt" id="islAll">Open all</button> <span class="dim" id="islMsg"></span></div></div>
     <div class="card">
       <div class="tools"><input class="inp" id="q" placeholder="🔎 Find a student"><label style="margin:0;font-weight:400"><input type="checkbox" id="onlyHelp"> Only students who need help</label>
         <span style="flex:1"></span><div class="legend">Level: <span class="l1">1</span><span class="l2">2</span><span class="l3">3</span><span class="l4">4</span><span class="l5">5</span></div></div>
@@ -74,6 +81,21 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
+const GRADES=[['Grade 1 · Sunny Shore',['Adding & taking away within 10','Adding & subtracting within 20','Bigger, smaller or equal','Skip counting','Shapes & their sides','Story problems: putting together']],
+  ['Grade 2 · Mossy Meadow',['What each digit is worth','Expanded form','Two-digit adding & subtracting','Counting coins & money','Odd, even & number patterns','Story problems: taking away']],
+  ['Grade 3 · Crystal Caves',['Times tables','Division facts','Rounding to the nearest 10','Perimeter','Making change','Comparing big numbers']],
+  ['Grade 4 · Clockwork Canyon',['Time & unit conversions','Rounding big numbers','What fractions mean','Simplifying fractions','Multiples, factors & primes','Story problems: equal groups']],
+  ['Grade 5 · Cloudtop Isles',['Multi-digit multiplying & dividing','Adding fractions','Mixed numbers','Comparing & adding decimals','Area of rectangles','Volume of boxes']],
+  ['Grade 6 · Prism Peaks',['Ratios & unit rates','Percents','Multiplying fractions','Order of operations','Exponents & square roots','GCF & LCM']],
+  ['Grade 7 · Ember Peaks',['Speed & sharing in a ratio','Angles & triangle area','Negative numbers','Mean, median & range','Circles','Discounts, tips & percent change']],
+  ['Grade 8 · Starlit Deep',['One-step equations','Two-step equations','Brackets & dividing in equations','Expressions & like terms','The Pythagorean theorem','Slope & straight lines']]];
+let CLOSED={};
+function drawIslands(){$('#isl').innerHTML=GRADES.map(([g,zs],i)=>`<div class="islg"><b>${g}</b>${zs.map((z,k)=>`<label><input type="checkbox" data-k="${i}-${k}" ${CLOSED[i+'-'+k]?'':'checked'}> ${k+1}. ${z}</label>`).join('')}</div>`).join('');
+  document.querySelectorAll('#isl input').forEach(c=>c.onchange=()=>{if(c.checked)delete CLOSED[c.dataset.k];else CLOSED[c.dataset.k]=1})}
+async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok)CLOSED=o.closed||{}}catch(e){}drawIslands()}
+async function saveIslands(){const m=$('#islMsg');m.textContent='Saving…';
+  try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'settings',key:$('#key').value,closed:CLOSED})})).json();
+    m.textContent=o.ok?`✅ Saved. ${Object.keys(o.closed).length} island(s) closed.`:'⚠️ '+o.error}catch(e){m.textContent='⚠️ Could not save: check the sync address.'}}
 const TOPICS=[['place','Place Value','🏖️'],['addsub','Add & Subtract','🌿'],['muldiv','Multiply & Divide','💎'],['measure','Time & Measurement','⏰'],['frac','Fractions','☁️'],
   ['geo','Geometry','🔺'],['dec','Decimals & %','🌋'],['word','Word Problems','📚'],['ratio','Ratios & Rates','❄️'],['alg','Equations','🌊']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,7 +118,7 @@ async function load(){
     DATA=o.students.map(s=>({...s.summary,name:s.name||s.summary.name||'?',updated:s.updated}));
     $('#login').style.display='none';$('#dash').style.display='';['#refresh','#csv','#out'].forEach(b=>$(b).style.display='');
     $('#when').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    draw();clearInterval(timer);timer=setInterval(load,60000);
+    draw();clearInterval(timer);timer=setInterval(load,60000);if(!$('#isl').children.length)loadIslands(url);
   }catch(e){if($('#dash').style.display===''){$('#when').textContent='⚠️ Could not refresh: '+e.message;return}
     err.style.display='';err.textContent=e.message==='Failed to fetch'?'Could not reach the sync address. Check it and that the script is deployed for "Anyone".':e.message}
 }
@@ -135,7 +157,7 @@ function csv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
-$('#go').onclick=load;$('#key').onkeydown=e=>{if(e.key==='Enter')load()};
+$('#go').onclick=load;$('#islSave').onclick=saveIslands;$('#islAll').onclick=()=>{CLOSED={};drawIslands()};$('#key').onkeydown=e=>{if(e.key==='Enter')load()};
 $('#refresh').onclick=load;$('#csv').onclick=csv;$('#q').oninput=draw;$('#onlyHelp').onchange=draw;
 $('#out').onclick=()=>{store.set('qt.key',null);location.reload()};
 if($('#url').value&&$('#key').value)load();

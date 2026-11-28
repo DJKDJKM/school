@@ -41,6 +41,14 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const d = JSON.parse(e.postData.contents);
+    // teacher.html: which topic islands are open for the class this week
+    if (d.type === 'settings') {
+      if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
+      const closed = {};
+      Object.keys(d.closed || {}).forEach(k => { if (/^[0-7]-[0-5]$/.test(k)) closed[k] = 1; });
+      PropertiesService.getScriptProperties().setProperty('closed', JSON.stringify(closed));
+      return out_({ ok: true, closed });
+    }
     if (!HEX64.test(d.id || '') || !HEX64.test(d.k || '')) return out_({ ok: false, error: 'bad request' });
     const save = JSON.stringify(d.save || {});
     if (save.length > 45000) return out_({ ok: false, error: 'save too big' });
@@ -87,6 +95,11 @@ function doGet(e) {
     const v = sv.getRange(r, 1, 1, 5).getValues()[0];
     if (v[1] !== p.k) return out_({ ok: false, error: 'wrong key' });
     return out_({ ok: true, save: JSON.parse(v[4] || 'null') });
+  }
+  if (p.type === 'settings') {
+    let closed = {};
+    try { closed = JSON.parse(PropertiesService.getScriptProperties().getProperty('closed') || '{}'); } catch (err) {}
+    return out_({ ok: true, closed });
   }
   if (p.type === 'class') {
     if (TEACHER_KEY === 'CHANGE-ME') return out_({ ok: false, error: 'Set TEACHER_KEY in the Apps Script first.' });

@@ -12,19 +12,19 @@ const MAX_PLAYERS = +(process.env.MAX_PLAYERS || 400);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://djkdjkm.github.io,http://localhost,http://127.0.0.1')
   .split(',').map(s => s.trim()).filter(Boolean);
 const TICK_MS = 100;           // send positions 10× a second
-const WORLD_LIMIT = 520;       // players can't be further than this from the centre
+const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 1100); // players can't be further than this from the centre
 
 const ADJ = ['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];
 const ANIMAL = ['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Dolphin','Lynx','Puffin','Badger','Llama','Hedgehog','Dragon',
   'Moose','Raven','Bunny','Narwhal','Yeti','Penguin','Turtle','Octopus','Walrus','Beaver','Sloth','Toucan','Quokka','Axolotl','Kiwi','Lemur','Seal'];
 const EMOTES = 8;
-const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan'.split(' '));
+const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan bookworm pumpkat gobbles rudy zippy snuggles chirp puddles shelly sunny'.split(' '));
 const LOOK_ITEMS = {
   hairStyle: ['short','spiky','long','curly','bun','mohawk','none'],
-  hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown'],
-  glasses: ['none','round','sun','star'],
-  back: ['none','backpack','scarf','cape','wings','jetpack'],
+  hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat'],
+  glasses: ['none','round','sun','star','heart'],
+  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard'],
   trail: ['none','sparkle','hearts','bubbles','notes','rainbow'],
 };
 const COLOUR = /^(#[0-9a-fA-F]{6}|hsl\(\d{1,3},\d{1,3}%,\d{1,3}%\))$/;

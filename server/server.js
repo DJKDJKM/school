@@ -18,14 +18,15 @@ const ADJ = ['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];
 const ANIMAL = ['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Dolphin','Lynx','Puffin','Badger','Llama','Hedgehog','Dragon',
   'Moose','Raven','Bunny','Narwhal','Yeti','Penguin','Turtle','Octopus','Walrus','Beaver','Sloth','Toucan','Quokka','Axolotl','Kiwi','Lemur','Seal'];
-const EMOTES = 8;
+const EMOTES = 10;
 const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan bookworm pumpkat gobbles rudy zippy snuggles chirp puddles shelly sunny'.split(' '));
 const LOOK_ITEMS = {
   hairStyle: ['short','spiky','long','curly','bun','mohawk','none'],
-  hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat'],
-  glasses: ['none','round','sun','star','heart'],
-  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard'],
-  trail: ['none','sparkle','hearts','bubbles','notes','rainbow'],
+  hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
+  glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],
+  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel'],
+  trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap'],
+  hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy'],
 };
 const COLOUR = /^(#[0-9a-fA-F]{6}|hsl\(\d{1,3},\d{1,3}%,\d{1,3}%\))$/;
 
@@ -46,6 +47,20 @@ function nickFor(seed) {
 }
 
 const players = new Map(); // id → player
+// Grade team challenge: each device reports its own right answers this month for its grade.
+// Stored in memory by a hashed device id (never a name). Growth is limited so nobody can fake big numbers.
+const CONTRIB = new Map();
+function setContrib(seedHash, gc) {
+  if (!gc || typeof gc !== 'object') return;
+  const g = gc.g, id = gc.id; let c = Math.floor(+gc.c || 0);
+  if (!Number.isInteger(g) || g < 1 || g > 8 || typeof id !== 'string' || !/^\d{4}-\d{1,2}$/.test(id)) return;
+  c = Math.max(0, Math.min(1500, c));
+  const now = Date.now(), old = CONTRIB.get(seedHash);
+  if (old && old.id === id && old.g === g) c = Math.max(old.c, Math.min(c, old.c + Math.floor((now - old.t) / 2000) + 5));
+  else c = Math.min(c, 400); // a device we haven't seen this month can't start above 400
+  CONTRIB.set(seedHash, { g, id, c, t: now });
+}
+function teamTotals() { const tot = {}; for (const v of CONTRIB.values()) { (tot[v.id] = tot[v.id] || [0,0,0,0,0,0,0,0])[v.g - 1] += v.c; } return tot; }
 let nextId = 1;
 const publicInfo = p => ({ id: p.id, nick: p.nick, look: p.look, pets: p.pets, x: p.x, z: p.z, r: p.r });
 
@@ -76,15 +91,18 @@ wss.on('connection', (ws, req) => {
       let nick = nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;
-      me = { id: nextId++, ws, nick, look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };
+      me = { id: nextId++, ws, nick, seedHash: 'h' + nickFor(m.seed || '') + ':' + String(m.seed || '').length + ':' + [...String(m.seed || '')].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381), look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };
       players.set(me.id, me);
+      setContrib(me.seedHash, m.gc);
       send(ws, { t: 'w', id: me.id, nick: me.nick, ps: [...players.values()].filter(p => p !== me).map(publicInfo) });
+      send(ws, { t: 'gt', tot: teamTotals() });
       broadcast({ t: 'j', p: publicInfo(me) }, ws);
       broadcast({ t: 'c', n: players.size });
       return;
     }
     if (!me) return;
     if (m.t === 'p') { me.x = num(m.x, WORLD_LIMIT); me.z = num(m.z, WORLD_LIMIT); me.r = num(m.r, 7); me.mv = m.m ? 1 : 0; me.moved = true; }
+    else if (m.t === 'gc') { setContrib(me.seedHash, m); }
     else if (m.t === 'k') { me.look = cleanLook(m.look); me.pets = cleanPets(m.pets); broadcast({ t: 'k', id: me.id, look: me.look, pets: me.pets }, ws); }
     else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOTES) {
       if (now - (me.lastEmote || 0) < 1200) return; me.lastEmote = now;
@@ -101,6 +119,8 @@ setInterval(() => {
   for (const p of players.values()) if (p.moved) { d.push([p.id, p.x, p.z, p.r, p.mv]); p.moved = false; }
   if (d.length) broadcast({ t: 's', d });
 }, TICK_MS);
+// grade team totals every 10 seconds
+setInterval(() => { if (players.size) broadcast({ t: 'gt', tot: teamTotals() }); }, 10000);
 // drop dead connections
 setInterval(() => { for (const ws of wss.clients) { if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 20000);
 

@@ -98,6 +98,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .bline{font-size:14px;color:var(--dim);margin-top:4px;font-style:italic}
 .hit{animation:hit .45s}@keyframes hit{20%{transform:translateX(-10px) rotate(-8deg)}50%{transform:translateX(8px) rotate(6deg)}80%{transform:translateX(-4px)}}
 .gloat{animation:gloat .6s}@keyframes gloat{30%{transform:translateY(-10px) scale(1.06)}60%{transform:translateY(0)}}
+.tiers{position:relative;overflow:visible;height:12px}.tiers span{position:absolute;top:-6px;transform:translateX(-50%);font-size:16px}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .gbtn{border:3px solid transparent;border-radius:14px;padding:12px 6px;color:#fff;text-shadow:0 1px 2px #0006;display:flex;flex-direction:column;align-items:center;gap:2px}
 .gbtn b{font-size:18px}.gbtn small{font-size:12px}
@@ -159,13 +160,14 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
   <div class="chip" title="Answer streak">🔥 <span id="streak">0</span></div>
   <div class="chip" id="cloud" style="display:none">☁️</div>
   <div class="chip" id="online" style="display:none">🌍</div>
+  <div class="chip" id="hot" style="display:none;background:#ffe2c6;color:#c0450f" title="Hot streak: double gems!">🔥</div>
   <div id="eggs" title="Your incubators: right answers warm your eggs"></div>
 </header>
 <div id="loading">Building the island…</div>
 <div id="world"></div>
 <canvas id="mini" width="360" height="360" title="Map: click an island to travel there (M = bigger map)"></canvas>
 <div id="fade"></div>
-<div id="hud"><div class="hudc" id="zone"></div><div class="hudc" id="quest"></div><div class="hudc" id="event"></div></div>
+<div id="hud"><div class="hudc" id="zone"></div><div class="hudc" id="quest"></div><div class="hudc" id="event"></div><div class="hudc" id="team" style="display:none"></div></div>
 <div id="dock">
   <button data-p="pets"><span>🐾</span>Pets</button>
   <button data-p="skills"><span>📚</span>Skills</button>
@@ -174,7 +176,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
   <button id="placeBtn"><span>🧭</span>Level check</button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk into a glowing spot to start a challenge. Click the map to travel, <b>M</b> for a bigger map. <b>1–8</b> = emotes.</div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk into a glowing spot to start a challenge. Click the map to travel, <b>M</b> for a bigger map. <b>1–9, 0</b> = emotes (9 = dance!).</div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
 
@@ -881,7 +883,7 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 let KEY='questlings.v4',USER=null;
-function fresh(){return{ev:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},
+function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
 function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};return s}
@@ -987,6 +989,13 @@ function openPanel(name){panel=name;G.target=null;
 document.querySelectorAll('#dock [data-p]').forEach(b=>b.onclick=()=>openPanel(b.dataset.p));
 $('#placeBtn').onclick=()=>startQuiz({placement:true});
 function render(){renderHeader();renderHUD();if(panel&&$('#panel'))PANELS[panel][1]();refreshWorld();save()}
+// Grade team challenge: everyone in the same grade, all over the world, adds their right answers together each month.
+const TEAM_TIERS=[{n:300,gems:50,icon:'🥉',name:'Bronze'},{n:1000,gems:100,icon:'🥈',name:'Silver'},{n:2500,gems:200,icon:'🥇',name:'Gold'}];
+let TEAM_TOTAL=null;
+function teamState(){if(!S.tm||S.tm.id!==EV.id+'-'+S.grade)S.tm={id:EV.id+'-'+S.grade,got:[]};return S.tm}
+function claimTeam(k){const t=TEAM_TIERS[k],st=teamState();if(st.got[k]||TEAM_TOTAL==null||TEAM_TOTAL<t.n)return;st.got[k]=1;S.gems+=t.gems;
+  let extra='';if(k===2&&!S.owned['hand:trophy']){S.owned['hand:trophy']=true;extra=' and the 🏆 Team Trophy for your wardrobe'}
+  confetti(60,[t.icon,'👥','💎']);jingle([523,659,784,1047]);toast(`${t.icon} Grade ${S.grade} reached ${t.name}! +${t.gems} 💎${extra}`);render()}
 function evState(){if(!S.ev||S.ev.id!==EV.id)S.ev={id:EV.id,c:0,claimed:false};return S.ev}
 function claimEvent(){const st=evState();if(st.claimed||st.c<EVENT_GOAL)return;st.claimed=true;const [pid]=EV.pet,[slot,id,name,icon]=EV.item;
   if(!S.pets[pid])S.pets[pid]={lvl:1,xp:0};else petXP(pid,60);if(S.team.length<3&&!S.team.includes(pid))S.team.push(pid);S.owned[slot+':'+id]=true;
@@ -1003,6 +1012,11 @@ function renderHUD(){
     <span class="dim" style="font-size:13px">${es.claimed?'✅ You won this month\'s prizes!':`Prize: ${PET[EV.pet[0]].e} ${EV.pet[2]} + ${EV.item[3]} ${EV.item[2]} (this month only)`}</span>
     ${es.c>=EVENT_GOAL&&!es.claimed?'<button class="btn gold" id="evclaim" style="margin-top:6px">Claim prizes 🎁</button>':''}`;
   const ec=$('#evclaim');if(ec)ec.onclick=claimEvent;
+  const tb=$('#team');if(S.grade&&serverURL()){const st=teamState(),T=TEAM_TOTAL,top=TEAM_TIERS[2].n;tb.style.display='';
+    tb.innerHTML=`👥 <b>Grade ${S.grade} team challenge</b> <span class="dim">(everyone in Grade ${S.grade})</span><br>${T==null?'<span class="dim">Connecting to the world…</span>':`${T.toLocaleString()} right answers together this month`}
+      <div class="meter tiers" style="margin-top:4px"><i style="width:${Math.min(100,(T||0)/top*100)}%;background:linear-gradient(90deg,#cd7f32,#c0c0c0,#ffd166)"></i>${TEAM_TIERS.map(t=>`<span style="left:${t.n/top*100}%">${t.icon}</span>`).join('')}</div>
+      <div class="row" style="margin-top:6px;gap:6px">${TEAM_TIERS.map((t,k)=>st.got[k]?`<span class="chip">${t.icon} ✓</span>`:T!=null&&T>=t.n?`<button class="btn gold" data-tm="${k}" style="padding:4px 10px">${t.icon} Claim +${t.gems} 💎</button>`:`<span class="chip dim">${t.icon} ${t.n.toLocaleString()}</span>`).join('')}</div>`;
+    tb.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>claimTeam(+b.dataset.tm))}else tb.style.display='none';
   const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=60;addEgg(topIsland(),false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +60 💎 and an egg!');render()};
   renderZone(true);
 }
@@ -1013,23 +1027,30 @@ function renderHUD(){
 const WARDROBE={
   hat:[['none','No hat','🙂',0],['cap','Cap','🧢',0],['beanie','Beanie','🧶',60],['headphones','Headphones','🎧',120],['cowboy','Cowboy hat','🤠',150],['flower','Flower crown','🌸',150],
     ['wizard','Wizard hat','🧙',250],['pirate','Pirate hat','🏴‍☠️',300],['grad','Graduation cap','🎓',{need:'placed',txt:'Finish the level check'}],
+    ['bandana','Bandana','🧣',80],['beret','Beret','🎨',100],['catears','Cat ears','🐱',120],['mushroom','Mushroom cap','🍄',140],['chef','Chef hat','👨‍🍳',150],['antlerband','Antler headband','🦌',160],
+    ['tophat','Top hat','🎩',200],['tiara','Tiara','👸',220],['propeller','Propeller cap','🚁',250],['viking','Viking helmet','⛑️',260],
+    ['halo','Halo','😇',{need:'streak',n:20,txt:'Get 20 right in a row'}],['astronaut','Astronaut helmet','👩‍🚀',{need:'bosses',n:3,txt:'Beat 3 grade bosses'}],
     ['hard','Hard hat','⛑️',{need:'bosses',n:2,txt:'Beat 2 bosses'}],['crown','Crown','👑',{need:'bosses',n:4,txt:'Beat 4 bosses'}]],
-  glasses:[['none','No glasses','🙂',0],['round','Round glasses','👓',0],['sun','Sunglasses','🕶️',80],['star','Star glasses','🤩',{need:'streak',n:10,txt:'Get 10 right in a row'}]],
-  back:[['none','Nothing','🙂',0],['backpack','Backpack','🎒',0],['scarf','Scarf','🧣',80],['cape','Hero cape','🦸',200],
+  glasses:[['none','No glasses','🙂',0],['round','Round glasses','👓',0],['sun','Sunglasses','🕶️',80],['nerd','Thick frames','🤓',60],['goggles','Goggles','🥽',120],['monocle','Monocle','🧐',150],['aviator','Aviators','🛩️',180],['pixel','Pixel shades','😎',200],['star','Star glasses','🤩',{need:'streak',n:10,txt:'Get 10 right in a row'}]],
+  back:[['none','Nothing','🙂',0],['backpack','Backpack','🎒',0],['scarf','Scarf','🧣',80],['cape','Hero cape','🦸',200],['shell','Turtle shell','🐢',150],['kite','Kite','🪁',160],['balloons','Balloon bunch','🎈',180],['butterfly','Butterfly wings','🦋',220],
+    ['dragonwings','Dragon wings','🐉',{need:'guardians',n:12,txt:'Beat 12 guardians'}],['angel','Angel wings','👼',{need:'treasures',n:20,txt:'Find 20 treasures'}],
     ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:6,txt:'Beat 6 bosses'}]],
-  trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],
+  hand:[['none','Nothing','🙂',0],['book','Book','📕',50],['icecream','Ice cream','🍦',60],['flowerhand','Flower','🌷',60],['flag','Flag','🚩',70],['balloon','Balloon','🎈',80],['paintbrush','Paintbrush','🖌️',90],
+    ['lantern','Lantern','🏮',140],['telescope','Telescope','🔭',180],['wand','Magic wand','🪄',200],['trophy','Team Trophy','🏆',{need:'team',txt:'Your grade reaches the 🥇 Gold team goal'}]],
+  trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],['paws','Paw prints','🐾',100],['leaves','Leaves','🍃',100],['snow','Snowflakes','❄️',120],['stars','Stars','⭐',150],['confetti','Confetti','🎊',150],
+    ['zap','Lightning','⚡',{need:'guardians',n:24,txt:'Beat 24 guardians'}],
     ['rainbow','Rainbow','🌈',{need:'bosses',n:8,txt:'Beat all 8 bosses'}]],
 };
 Object.entries(EVENTS).forEach(([k,e])=>{const [slot,id,name,icon]=e.item;WARDROBE[slot].push([id,name,icon,{need:'event',ev:k,txt:`${e.icon} ${e.name} event`}])});
 const SWATCH={shirt:['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#2fbf71','#5ee7ff','#4f7bff','#7b5cff','#ff7ac3','#ffffff','#5a5a66','#2b2350'],
   pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a','#8a8a96','#c0583c','#7b5cff','#e8d5b0'],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43','#ffffff','#2fbf71','#ffd166','#8a5a33']};
 const HAIRSTYLES=[['short','Short'],['spiky','Spiky'],['long','Long'],['curly','Curly'],['bun','Bun'],['mohawk','Mohawk'],['none','Bald']];
-function progressCount(need){return need==='bosses'?S.progress.filter(p=>p>=NODES.length).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
+function progressCount(need){return need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=NODES.length).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
 function itemState(slot,it){const price=it[3];if(price===0||S.owned[slot+':'+it[0]])return{own:true};
   if(price.need==='event'){const ev=EVENTS[price.ev],now=price.ev===EV.key;return{own:false,locked:true,txt:now?`Win it in this month's ${ev.icon} ${ev.name} quest`:`Only from the ${ev.icon} ${ev.name} event`,have:now?Math.min(evState().c,EVENT_GOAL):0,n:now?EVENT_GOAL:1}}
   if(typeof price==='number')return{own:false,price};const have=progressCount(price.need),n=price.n||1;
   if(have>=n){S.owned[slot+':'+it[0]]=true;return{own:true,earned:true}}return{own:false,locked:true,txt:price.txt,have:Math.min(have,n),n}}
-const curLook=()=>({...playerLook(USER||'guest'),back:'backpack',...(S.look||{})});
+const curLook=()=>({...playerLook(USER||'guest'),back:'backpack',hand:'none',...(S.look||{})});
 let wardTab='body',WR=null;
 function wardrobePreview(el){
   if(!window.THREE)return;
@@ -1049,7 +1070,7 @@ function wardrobePreview(el){
 function updatePreview(){if(!WR)return;const look=curLook(),k=JSON.stringify(look);if(k===WR.key)return;WR.key=k;if(WR.model)WR.sc.remove(WR.model);WR.model=makeHuman(look);WR.sc.add(WR.model)}
 function setLook(k,v){S.look={...(S.look||{}),[k]:v};beep(660,.08);render()}
 function renderWardrobe(){
-  const L=curLook(),tabs=[['body','🧑 Body'],['clothes','👕 Clothes'],['hat','🎩 Hats'],['extras','🕶️ Extras'],['trail','✨ Trails']];
+  const L=curLook(),tabs=[['body','🧑 Body'],['clothes','👕 Clothes'],['hat','🎩 Hats'],['extras','🕶️ Extras'],['hand','✋ Hand'],['trail','✨ Trails']];
   const sw=(k,list)=>`<div class="swatches">${list.map(c=>`<button class="sw ${L[k]===c?'on':''}" data-k="${k}" data-v="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>`;
   const items=slot=>`<div class="witems">${WARDROBE[slot].map(it=>{const st=itemState(slot,it),on=(L[slot]||'none')===it[0];
     return`<button class="witem ${on?'on':''} ${st.locked?'locked':''}" data-slot="${slot}" data-id="${it[0]}"><span class="wi">${it[2]}</span><b>${it[1]}</b>
@@ -1059,6 +1080,7 @@ function renderWardrobe(){
   if(wardTab==='clothes')body=`<h4>Shirt</h4>${sw('shirt',SWATCH.shirt)}<h4>Pants</h4>${sw('pants',SWATCH.pants)}<h4>Shoes</h4>${sw('shoes',SWATCH.shoes)}`;
   if(wardTab==='hat')body=items('hat');
   if(wardTab==='extras')body=`<h4>Glasses</h4>${items('glasses')}<h4>On your back</h4>${items('back')}`;
+  if(wardTab==='hand')body=`<p class="dim" style="margin-top:0">Something to hold in your hand.</p>${items('hand')}`;
   if(wardTab==='trail')body=`<p class="dim" style="margin-top:0">A trail follows you when you walk around the islands.</p>${items('trail')}`;
   $('#panel').innerHTML=`<div class="wardrobe"><div class="wprev"><div id="wcanvas"></div><div class="dim center" style="font-size:13px">Drag to spin · 💎 ${S.gems}</div>
       <button class="btn alt" id="wrand" style="margin-top:6px">🎲 Surprise me</button></div>
@@ -1073,10 +1095,10 @@ function renderWardrobe(){
     setLook(slot,it[0])});
   $('#wrand').onclick=()=>{const own=slot=>WARDROBE[slot].filter(it=>itemState(slot,it).own).map(it=>it[0]);
     S.look={skin:L.skin,hairStyle:pick(HAIRSTYLES)[0],hair:pick(HAIRS),shirt:pick(SWATCH.shirt),pants:pick(SWATCH.pants),shoes:pick(SWATCH.shoes),
-      hat:pick(own('hat')),glasses:pick(own('glasses')),back:pick(own('back')),trail:L.trail};beep(880,.1);render()};
+      hat:pick(own('hat')),glasses:pick(own('glasses')),back:pick(own('back')),hand:pick(own('hand')),trail:L.trail};beep(880,.1);render()};
 }
 // walking trails
-const TRAIL={sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
+const TRAIL={paws:['🐾'],leaves:['🍃'],snow:['❄️'],stars:['⭐'],confetti:['🎊','🎉'],zap:['⚡'],sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
 function trailTick(t,dt,moving){const kind=(S.look||{}).trail;if(moving&&kind&&kind!=='none')spawnTrail(G,kind,dt,G.P.position);updateTrail(dt)}
 function spawnTrail(owner,kind,dt,pos){owner.trailT=(owner.trailT||0)-dt;if(owner.trailT>0)return;const set=TRAIL[kind];if(!set)return;owner.trailT=kind==='rainbow'?.04:.09;
   const sp=sprite(set[Math.floor(performance.now()/80)%set.length],kind==='rainbow'?.45:.7);sp.position.copy(pos).add(v3((Math.random()-.5)*.6,.4+Math.random()*.6,(Math.random()-.5)*.6));
@@ -1086,12 +1108,12 @@ function updateTrail(dt){G.trail=(G.trail||[]).filter(sp=>{const k=sp.userData.k
 
 // ================= multiplayer: one big shared world =================
 // Safety: the server never gets a real name. It hands out a fun nickname. There is no chat, only emotes.
-const EMOTE_LIST=['👋','🎉','❤️','😂','👍','🤔','⭐','🔥'];
+const EMOTE_LIST=['👋','🎉','❤️','😂','👍','🤔','⭐','🔥','💃','🙌'];
 const NET={ws:null,id:0,nick:'',others:new Map(),retry:1500,lastSend:0,lastPos:'',lookKey:'',lastEmote:0};
 const serverURL=()=>{let q='';try{q=new URLSearchParams(location.search).get('server')||''}catch(e){}return q||window.QUEST_SERVER||''};
 function nickSeed(){let s=null;try{s=localStorage.getItem('questlings.seed');if(!s){s=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('questlings.seed',s)}}catch(e){s=String(Math.random())}return s}
 function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)return;let ws;try{ws=new WebSocket(url)}catch(e){return}NET.ws=ws;setOnline('…');
-  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z}))};
+  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z,gc:S.grade?{g:S.grade,id:EV.id,c:evState().c}:null}));NET.gcKey=''};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netMsg(m)};
   ws.onclose=()=>{NET.ws=null;NET.id=0;NET.others.forEach(removeOther);NET.others.clear();setOnline(null);setTimeout(netConnect,NET.retry);NET.retry=Math.min(30000,NET.retry*2)};
   ws.onerror=()=>{}}
@@ -1103,7 +1125,8 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
-  else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown)showEmote(o.g,m.e)}
+  else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8)o.dance=performance.now()+1600}}
+  else if(m.t==='gt'){const arr=(m.tot||{})[EV.id];const v=arr&&S.grade?arr[S.grade-1]:0;if(v!==TEAM_TOTAL){TEAM_TOTAL=v||0;renderHUD()}}
   else if(m.t==='full'){toast('🌍 The world is full right now. You can still play on your own!')}}
 function addOther(p){if(!p||p.id===NET.id||NET.others.has(p.id))return;
   const o={id:p.id,nick:p.nick,look:p.look||{},pets:p.pets||[],tx:p.x,tz:p.z,tr:p.r||0,mv:0,g:new THREE.Group(),model:null,petObjs:[],dirty:true,shown:false};
@@ -1113,12 +1136,13 @@ function buildOther(o){if(o.model)o.g.remove(o.model);o.model=makeHuman({...play
 function removeOther(o){G.scene.remove(o.g);o.petObjs.forEach(x=>G.scene.remove(x))}
 function setOnline(n){const c=$('#online');if(!c)return;c.style.display=n==null?'none':'';c.textContent=`🌍 ${n}`;c.title=NET.nick?`${n} explorers online. Others see you as "${NET.nick}".`:'Connecting to the world…'}
 function showEmote(g,e){const x=sprite(EMOTE_LIST[e]||'👋',1.7);x.position.y=4.2;x.userData.t=0;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
-function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);netSend({t:'e',e});$('#emotes').classList.remove('open')}
+function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);if(e===8)G.dance=performance.now()+1600;netSend({t:'e',e});$('#emotes').classList.remove('open')}
 function updateEmotes(dt){G.emotes=(G.emotes||[]).filter(x=>{x.userData.t+=dt;x.position.y=4.2+x.userData.t*.7;x.material.opacity=Math.max(0,1-Math.max(0,x.userData.t-2));if(x.userData.t>3){x.parent&&x.parent.remove(x);return false}return true})}
 function netTick(t,dt){
   if(!NET.id)return;
   const now=performance.now(),P=G.P.position,mv=G.lastMoving?1:0,key=`${P.x.toFixed(1)},${P.z.toFixed(1)},${mv}`;
   if(now-NET.lastSend>(key!==NET.lastPos?125:1000)){NET.lastSend=now;NET.lastPos=key;netSend({t:'p',x:P.x,z:P.z,r:G.P.rotation.y,m:mv})}
+  const gk=`${S.grade}|${EV.id}|${evState().c}`;if(S.grade&&gk!==NET.gcKey&&now-(NET.gcT||0)>4000){NET.gcKey=gk;NET.gcT=now;netSend({t:'gc',g:S.grade,id:EV.id,c:evState().c})}
   const lk=JSON.stringify([curLook(),S.team]);if(lk!==NET.lookKey){NET.lookKey=lk;netSend({t:'k',look:curLook(),pets:S.team.slice(0,3)})}
   // only draw the 40 nearest explorers that are close enough to see
   const f=1-Math.exp(-10*dt);
@@ -1130,7 +1154,7 @@ function netTick(t,dt){
     o.g.position.x=jump?o.tx:o.g.position.x+(o.tx-o.g.position.x)*f;o.g.position.z=jump?o.tz:o.g.position.z+(o.tz-o.g.position.z)*f;
     let dr=o.tr-o.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.g.rotation.y+=dr*f;
     if(!o.shown)return;if(o.dirty)buildOther(o);
-    animOf(o.model)(t+o.id,o.mv?1:0);
+    animOf(o.model)(t+o.id,o.mv?1:0);if(o.dance&&performance.now()<o.dance)o.model.rotation.y+=dt*12;else o.model.rotation.y=0;
     let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
       if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
       x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=0;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
@@ -1319,6 +1343,11 @@ function makeHuman(o={}){
     const gl=o.glasses===1||o.glasses===true?'round':o.glasses;
     if(gl==='round'){[-1,1].forEach(k=>M(H,new THREE.TorusGeometry(.09,.015,4,10),'#2b2350',k*.14,.04,.33));M(H,BOX(.08,.015,.015),'#2b2350',0,.05,.34)}
     if(gl==='sun'){[-1,1].forEach(k=>M(H,BOX(.2,.12,.03),'#1d1730',k*.13,.05,.35));M(H,BOX(.5,.03,.03),'#1d1730',0,.08,.35)}
+    if(gl==='nerd'){[-1,1].forEach(k=>{M(H,BOX(.22,.16,.03),'#2b2350',k*.14,.04,.34);M(H,BOX(.15,.09,.02),'#e8f6ff',k*.14,.04,.355)});M(H,BOX(.08,.03,.03),'#2b2350',0,.06,.35)}
+    if(gl==='monocle'){M(H,new THREE.TorusGeometry(.1,.018,4,12),'#ffd166',.14,.04,.34);M(H,CYL(.008,.008,.35,3),'#ffd166',.2,-.13,.32)}
+    if(gl==='goggles'){[-1,1].forEach(k=>{const l=M(H,CYL(.11,.11,.08,10),'#5ec8ff',k*.14,.05,.33,{transparent:true,opacity:.8});l.rotation.x=Math.PI/2});M(H,new THREE.TorusGeometry(.37,.03,4,16),'#5a4636',0,.05,0).rotation.x=Math.PI/2}
+    if(gl==='pixel'){M(H,BOX(.5,.08,.03),'#1d1730',0,.06,.35);[-1,1].forEach(k=>M(H,BOX(.16,.08,.03),'#1d1730',k*.13,0,.35))}
+    if(gl==='aviator'){[-1,1].forEach(k=>{const l=M(H,ICO(.1,1),'#3b2a20',k*.14,.03,.34,{transparent:true,opacity:.85});l.scale.set(1,.8,.3)});M(H,BOX(.36,.015,.02),'#ffd166',0,.1,.35)}
     if(gl==='heart')[-1,1].forEach(k=>{[-1,1].forEach(j=>M(H,ICO(.06,1),'#ff5d8f',k*.14+j*.035,.07,.35));const t=M(H,CONE(.085,.1,4),'#ff5d8f',k*.14,.01,.35);t.rotation.x=Math.PI});
     if(gl==='star')[-1,1].forEach(k=>{const st=makeStar();st.scale.setScalar(.15);st.position.set(k*.14,.05,.36);H.add(st)});
     if(o.horns)[-1,1].forEach(k=>{const h=M(H,CONE(.08,.4,5),'#f3e9d2',k*.25,.35,0);h.rotation.z=-k*.4});
@@ -1342,17 +1371,50 @@ function makeHuman(o={}){
   if(hat==='party'){M(H,CONE(.22,.6,8),'#5ec8ff',0,.62,0);M(H,new THREE.TorusGeometry(.17,.03,4,10),'#ffd166',0,.55,0).rotation.x=Math.PI/2;M(H,ICO(.08,0),'#ff7ac3',0,.94,0)}
   if(hat==='bunnyears')[-1,1].forEach(k=>{const e=M(H,ICO(.12,1),'#ffffff',k*.16,.62,-.05);e.scale.set(.7,2.6,.5);const n=M(H,ICO(.07,1),'#ffb3c7',k*.16,.62,0);n.scale.set(.6,2.3,.3)});
   if(hat==='sunhat'){M(H,CYL(.75,.75,.04,12),'#f2deb0',0,.28,0);M(H,CYL(.32,.36,.3,10),'#f2deb0',0,.42,0);M(H,CYL(.37,.37,.08,10),'#ff7ac3',0,.32,0)}
+  if(hat==='tophat'){M(H,CYL(.55,.55,.05,12),'#2b2350',0,.3,0);M(H,CYL(.32,.32,.6,12),'#2b2350',0,.62,0);M(H,CYL(.33,.33,.1,12),'#e84a5f',0,.38,0)}
+  if(hat==='chef'){M(H,CYL(.34,.32,.35,10),'#ffffff',0,.42,0);M(H,ICO(.38,1),'#ffffff',0,.7,0).scale.y=.7}
+  if(hat==='propeller'){M(H,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2),'#5ec8ff',0,.06,0);M(H,CYL(.03,.03,.2,5),'#2b2350',0,.52,0);const pr=pivot(H,0,.62,0);M(pr,BOX(.7,.03,.1),'#ff5d6c');M(pr,BOX(.1,.03,.7),'#ffd166');G.anim&&G.anim.push(t=>pr.rotation.y=t*14)}
+  if(hat==='catears')[-1,1].forEach(k=>{const e=M(H,CONE(.12,.25,4),o.hair||'#3b2a20',k*.22,.38,0);e.rotation.z=-k*.3;M(H,CONE(.06,.14,4),'#ffb3c7',k*.22,.37,.04).rotation.z=-k*.3});
+  if(hat==='halo'){const h2=M(H,new THREE.TorusGeometry(.28,.04,6,20),'#ffd166',0,.62,0,{emissive:'#ffd166',emissiveIntensity:.9});h2.rotation.x=Math.PI/2}
+  if(hat==='beret'){const br=M(H,CYL(.4,.38,.12,12),'#e84a5f',.05,.36,0);br.rotation.z=-.2;M(H,ICO(.04,0),'#e84a5f',.05,.44,0)}
+  if(hat==='bandana'){M(H,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2.4),'#e84a5f',0,.05,0);const kn=M(H,CONE(.08,.25,4),'#e84a5f',0,.05,-.42);kn.rotation.x=-1.2}
+  if(hat==='tiara'){M(H,new THREE.TorusGeometry(.3,.03,4,16,Math.PI),'#e6e9f0',0,.3,.05).rotation.x=-1.2;[-1,0,1].forEach(k=>M(H,CONE(.05,k?.12:.18,4),'#e6e9f0',k*.12,.4,.22));M(H,ICO(.05,0),'#ff7ac3',0,.48,.23,{emissive:'#ff7ac3',emissiveIntensity:.5})}
+  if(hat==='viking'){M(H,new THREE.SphereGeometry(.4,9,5,0,Math.PI*2,0,Math.PI/2),'#9aa3b5',0,.08,0);[-1,1].forEach(k=>{const h3=M(H,CONE(.07,.35,6),'#f3e9d2',k*.38,.32,0);h3.rotation.z=-k*.9})}
+  if(hat==='astronaut'){M(H,ICO(.52,2),'#bfe9ff',0,0,0,{transparent:true,opacity:.35});M(H,new THREE.TorusGeometry(.42,.06,5,16),'#ffffff',0,-.32,0).rotation.x=Math.PI/2}
+  if(hat==='mushroom'){M(H,new THREE.SphereGeometry(.5,10,5,0,Math.PI*2,0,Math.PI/2),'#e84a5f',0,.22,0);[[.2,.5,.1],[-.25,.45,-.05],[0,.62,-.15],[.1,.4,.33]].forEach(([x,y,z])=>M(H,ICO(.07,0),'#ffffff',x,y,z))}
+  if(hat==='antlerband'){M(H,new THREE.TorusGeometry(.38,.03,4,14,Math.PI),'#5a4636',0,.1,0).rotation.y=Math.PI/2;[-1,1].forEach(k=>{const p2=pivot(H,k*.3,.35,0);p2.rotation.z=-k*.4;M(p2,CYL(.03,.04,.4,5),'#8a5a33',0,.2,0);M(p2,CYL(.02,.03,.18,5),'#8a5a33',k*.08,.3,0).rotation.z=-k*1})}
   if(hat==='cap'){M(H,new THREE.SphereGeometry(.39,8,4,0,Math.PI*2,0,Math.PI/2),o.hatC||'#e84a5f',0,.08,-.02);M(H,BOX(.4,.04,.3),o.hatC||'#e84a5f',0,.1,.35)}
   const back=o.back||(o.wings?'wings':'');let cape=null,flames=[],wingP=[];
   if(back==='wings')[-1,1].forEach(k=>{const p=pivot(b,k*.12,1.35,-.3);const w=M(p,ICO(.4,1),'#e8f6ff',k*.3,.1,0,{transparent:true,opacity:.75});w.scale.set(.15,1,.6);w.rotation.z=k*.5;wingP.push(p)});
   if(back==='backpack'){M(b,BOX(.5,.6,.25),o.packC||'#ff9f43',0,1.15,-.35);M(b,BOX(.4,.2,.08),shade(o.packC||'#ff9f43'),0,1,-.5);[-1,1].forEach(k=>M(b,BOX(.06,.6,.06),'#5a4636',k*.18,1.2,.08))}
   if(back==='scarf'){M(b,new THREE.TorusGeometry(.26,.08,5,12),'#e84a5f',0,1.52,0).rotation.x=Math.PI/2;const t=M(b,BOX(.14,.45,.06),'#e84a5f',.12,1.3,.25);t.rotation.z=.15}
   if(back==='cape'){cape=pivot(b,0,1.5,-.25);M(cape,BOX(.75,1.1,.05),'#e84a5f',0,-.55,-.02);M(cape,ICO(.07,0),'#ffd166',0,0,.1)}
+  if(back==='shell'){const sh=M(b,new THREE.SphereGeometry(.42,7,4,0,Math.PI*2,0,Math.PI/2),'#3f8f3a',0,1.1,-.25);sh.rotation.x=-Math.PI/2}
+  if(back==='kite'){M(b,CYL(.01,.01,1.6,3),'#ffffff',.25,1.9,-.4).rotation.z=-.3;const kt=M(b,new THREE.OctahedronGeometry(.4,0),'#ff5d6c',.55,2.7,-.45);kt.scale.set(1,1.3,.1);wingP.push(pivot(b))}
+  if(back==='balloons')[['#ff5d6c',-.25],['#ffd166',0],['#5ec8ff',.25]].forEach(([c,x],k)=>{M(b,CYL(.008,.008,1.2,3),'#ffffff',x*.4,1.9,-.35);const bl=M(b,ICO(.25,1),c,x,2.6+k%2*.2,-.35);bl.scale.y=1.2});
+  if(back==='butterfly'||back==='dragonwings'||back==='angel')[-1,1].forEach(k=>{const p=pivot(b,k*.12,1.35,-.3);
+    if(back==='butterfly'){[[.35,.15,.36,'#ff7ac3'],[.28,-.25,.26,'#ffd166']].forEach(([x,y,r,c])=>{const w=M(p,ICO(r,1),c,k*x,y,0);w.scale.set(1,1,.1)})}
+    else if(back==='dragonwings'){const w=M(p,CONE(.6,.9,3),'#7b5cff',k*.4,.1,0);w.rotation.set(0,0,-k*Math.PI/2);w.scale.set(1,1,.12)}
+    else{const w=M(p,ICO(.45,1),'#ffffff',k*.35,.05,0);w.scale.set(.6,1.1,.15);w.rotation.z=k*.4}
+    wingP.push(p)});
   if(back==='umbrella'){M(b,CYL(.03,.03,2.2,5),'#5a4636',.3,2.1,-.2);['#ff5d6c','#ffd166','#6fd67a','#5ec8ff','#a98bff','#ff9f43'].forEach((c,k)=>{M(b,new THREE.ConeGeometry(.95,.45,6,1,false,k*Math.PI/3,Math.PI/3),c,.3,3.15,-.2)})}
   if(back==='surfboard'){const bd=M(b,BOX(.4,1.7,.08),'#5ec8ff',0,1.15,-.35);bd.rotation.z=.25;M(b,BOX(.06,1.5,.09),'#ffffff',0,1.15,-.35).rotation.z=.25}
   if(back==='jetpack'){[-1,1].forEach(k=>{M(b,CYL(.12,.12,.6,8),'#b9c2d4',k*.15,1.15,-.35);const f=M(b,CONE(.1,.35,6),'#ff9a3d',k*.15,.68,-.35,{emissive:'#ff6a00',emissiveIntensity:1});f.rotation.x=Math.PI;flames.push(f)})}
   if(o.board){const bd=M(b,BOX(.35,1.6,.08),'#5ee7ff',0,1.1,-.35);bd.rotation.z=.25}
   if(o.book){const bk=M(b,BOX(.35,.45,.1),'#7b2d26',.3,1,.3);bk.rotation.y=-.4}
+  // something held in the right hand
+  const hand=o.hand,HP=A.arms[1]?pivot(A.arms[1],0,-.68,.1):null;
+  if(HP&&hand&&hand!=='none'){
+    if(hand==='wand'){M(HP,CYL(.025,.025,.6,5),'#2b2350',0,.15,.1).rotation.x=.6;const st=makeStar();st.scale.setScalar(.14);st.position.set(0,.4,.28);HP.add(st)}
+    if(hand==='balloon'){M(HP,CYL(.006,.006,1.6,3),'#ffffff',0,.8,0);const bl=M(HP,ICO(.28,1),'#ff5d6c',0,1.75,0);bl.scale.y=1.2}
+    if(hand==='icecream'){const c=M(HP,CONE(.1,.3,6),'#e8c46a',0,.05,.1);c.rotation.x=Math.PI;M(HP,ICO(.12,1),'#ffb3d1',0,.24,.1)}
+    if(hand==='flag'){M(HP,CYL(.02,.02,1,4),'#8a5a33',0,.4,.1);M(HP,BOX(.4,.26,.02),'#5ec8ff',.2,.75,.1)}
+    if(hand==='book'){M(HP,BOX(.3,.38,.08),'#7b2d26',0,.05,.12)}
+    if(hand==='telescope'){const tl=M(HP,CYL(.05,.08,.6,8),'#d4a017',0,.15,.15);tl.rotation.x=1.2}
+    if(hand==='lantern'){M(HP,BOX(.2,.25,.2),'#fff1a8',0,-.1,.1,{emissive:'#ffd166',emissiveIntensity:.9});M(HP,CYL(.11,.11,.05,6),'#5a4636',0,.05,.1)}
+    if(hand==='flowerhand'){M(HP,CYL(.012,.012,.5,3),'#3f8f3a',0,.2,.1);for(let k=0;k<5;k++){const a=k/5*Math.PI*2;M(HP,ICO(.06,0),'#ff7ac3',Math.sin(a)*.08,.47,.1+Math.cos(a)*.08)}}
+    if(hand==='trophy'){M(HP,CYL(.13,.06,.22,10),'#ffd166',0,.12,.12,{emissive:'#ffb627',emissiveIntensity:.3});M(HP,CYL(.07,.09,.08,8),'#ffd166',0,-.02,.12);[-1,1].forEach(k=>M(HP,new THREE.TorusGeometry(.06,.015,4,8),'#ffd166',k*.14,.14,.12))}
+    if(hand==='paintbrush'){const br=M(HP,CYL(.02,.02,.45,5),'#b07a4a',0,.15,.12);br.rotation.x=.5;M(HP,CONE(.04,.1,5),'#5ec8ff',0,.34,.24).rotation.x=.5}}
   root.scale.setScalar(sc);
   root.userData.anim=(t,mv)=>{const w=t*10;A.legs.forEach(p=>p.rotation.x=Math.sin(w+p.userData.ph)*.7*mv);
     A.arms.forEach((p,k)=>p.rotation.x=mv?Math.sin(w+p.userData.ph)*.6:Math.sin(t*1.5+k)*.06);
@@ -1573,7 +1635,7 @@ function initWorld(){
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
   addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
-    if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[1-8]$/.test(e.key))doEmote(+e.key-1)});
+    if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
   const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
@@ -1934,7 +1996,7 @@ function tick(){
     if(na&&!areaOpen(na)&&(!pa||pa.key!==na.key)){nx=prev;G.target=null;G.marker.visible=false;
       if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(lockMsg(na))}}
     P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
-  P.position.y=0;animOf(G.model)(t,moving?1:0);trailTick(t,dt,moving);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
+  P.position.y=0;animOf(G.model)(t,moving?1:0);if(G.dance&&performance.now()<G.dance){G.model.rotation.y+=dt*12;G.model.position.y=Math.abs(Math.sin(t*10))*.3}else{G.model.rotation.y=0;G.model.position.y=0}trailTick(t,dt,moving);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   let lead=P.position;G.pets.forEach((s,i)=>{const want=v3(0,0,0).subVectors(s.position,lead);want.y=0;let go=0;
     if(want.length()>1.9){const ox=s.position.x,oz=s.position.z;want.setLength(1.9);s.position.x=lead.x+want.x;s.position.z=lead.z+want.z;
       const dx=s.position.x-ox,dz=s.position.z-oz;if(dx*dx+dz*dz>1e-6){s.rotation.y=Math.atan2(dx,dz);go=1}}
@@ -2036,7 +2098,8 @@ function hatch(i){
 }
 
 // ================= quiz =================
-let Q=null,timerI=null;
+let Q=null,timerI=null,HOT_UNTIL=0;
+setInterval(()=>{const c=$('#hot');if(!c)return;const l=Math.ceil((HOT_UNTIL-Date.now())/1000);c.style.display=l>0?'':'none';if(l>0)c.textContent=`🔥 ×2 ${l}s`},500);
 function openModal(h){$('#sheet').innerHTML=h;$('#modal').classList.remove('hidden')}
 function closeModal(){$('#modal').classList.add('hidden');clearInterval(timerI);panel=null}
 function startQuiz({w,node,practice,placement,treasure,skill}){
@@ -2108,7 +2171,8 @@ function answer(i){
   if(ok){
     Q.locked=true;clearInterval(timerI);btns[i].classList.add('right');btns.forEach(b=>b.disabled=true);
     s.right++;s.total++;s.m=Math.min(100,s.m+(fast?9:6));S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);S.totalRight++;daily().c++;evState().c++;
-    const g=2+level(q.skill)+team('gems')+Math.floor(S.streak/5);S.gems+=g;Q.gems+=g;Q.right++;
+    if(S.streak%5===0){HOT_UNTIL=Date.now()+60000;toast(`🔥 ${S.streak} in a row! Double gems for 60 seconds!`)}
+    const g=(2+level(q.skill)+team('gems')+Math.floor(S.streak/5))*(Date.now()<HOT_UNTIL?2:1);S.gems+=g;Q.gems+=g;Q.right++;
     warm(1+team('warm'));S.team.forEach(id=>petXP(id,3*(1+team('xp')/100)));
     const cheer=pick(['Nice!','Great job!','You got it!','Brilliant!','Boom!','Awesome!']);
     if(Q.battle){Q.hp--;battleFx(true)}
@@ -2133,6 +2197,15 @@ function answer(i){
     <div class="center" style="margin-top:10px"><button class="btn" id="got">Got it →</button></div>`;
   renderHeader();$('#got').onclick=()=>{$('.sheet').classList.remove('shake');Q.i++;nextQ()};
 }
+const FUN_FACTS=['Zero is the only number that can\'t be written in Roman numerals.','A "googol" is 1 followed by 100 zeros.','The word "hundred" comes from an old word meaning 120!',
+  'Bees build honeycombs out of hexagons, the shape that uses the least wax.','If you shuffle a deck of cards well, that exact order has probably never existed before.',
+  'The equals sign (=) was invented in 1557 by Robert Recorde, who was tired of writing "is equal to".','Pizza is a circle, served in a square box, and eaten as triangles.',
+  '111,111,111 × 111,111,111 = 12,345,678,987,654,321.','A snail can sleep for three years (but it can\'t do your homework).','Every odd number has an "e" in it when you spell it in English.',
+  '"Forty" is the only number spelled with its letters in alphabetical order.','The opposite sides of a dice always add up to 7.','π (pi) has been calculated to over 100 trillion digits.',
+  'A day on Venus is longer than a year on Venus.','The number 4 is the only number with the same number of letters as its value.','Octopuses have 3 hearts and 9 brains (one main brain and one in each arm).',
+  'Ancient Egyptians used fractions over 3,000 years ago.','A "jiffy" is a real unit of time: 1/100 of a second.','There are more possible chess games than atoms in the known universe.',
+  'Honeybees can do simple counting up to about 4.','The Fibonacci pattern (1, 1, 2, 3, 5, 8...) appears in pinecones, sunflowers and pineapples.','A cube has 6 faces, 8 corners and 12 edges.',
+  'The Eiffel Tower grows about 15 cm taller in summer because metal expands in heat.','Your heart beats about 100,000 times a day.','If you fold a piece of paper in half 42 times, it would reach the Moon!'];
 const BOSS_LINES={intro:['"Halt, explorer! Answer my questions to pass!"','"So you think you know {t}? Let\'s find out!"','"Welcome! Show me what you\'ve learned!"','"Ready? I\'ve been practising all week!"'],
   hit:['"Ooh, nice one!"','"Hey, you\'re good at this!"','"Correct?! Impressive!"','"Wow, right again!"','"How did you know that?!"'],
   miss:['"Hehe, not quite! Read it carefully."','"Nope! But you\'ve got this."','"Close! Try the next one."'],
@@ -2187,6 +2260,7 @@ function finish(){
       if(Q.type==='chest'){const g=Math.round(ri(30,60)*(Q.right/Q.total)*(1+team('luck')/100)*(first?1:.4));S.gems+=g;Q.gems+=g;extra+=`<p>🎁 Treasure! +${g} 💎</p>`;if(first&&Q.right===Q.total&&Math.random()<.5){addEgg(Q.w,false);extra+='<p>…and an egg was hiding inside! 🥚</p>'}}
       if(stars===3)confetti(30)}
   }else if(stars===3)confetti(30);
+  if(win&&stars===3&&!Q.boss)extra+=`<div class="fb info" style="margin-top:8px">🤓 <b>Fun fact:</b> ${pick(FUN_FACTS)}</div>`;
   const msg=win?['Good try!','Nice work!','PERFECT!'][stars-1]:'So close!';
   openModal(`<div class="center"><h2 style="margin:0 0 4px">${msg}</h2><div style="font-size:44px">${win?'⭐'.repeat(stars)+'☆'.repeat(3-stars):Q.boss?W.boss[0]:'🔁'}</div>
     <p><b>${Q.right}/${Q.i}</b> right · +${Q.gems} 💎</p>${extra}

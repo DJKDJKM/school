@@ -1,17 +1,17 @@
 # Questlings 🥚
 
-A giant 3D learning world: one island per grade, maths that adapts to each student, pets that help you, and other explorers walking around with you.
+A giant 3D learning world for a whole school year: one star of islands per grade, maths that adapts to each student, pets, outfits, guardians, monthly events, and other explorers walking around with you.
 
-- **8 grade islands (Grades 1–8) linked in a chain**: the lively main plaza (fountain, shops, townsfolk) → Grade 1 → Grade 2 → … → Grade 8, each joined by a bridge to the next. Each island has **its own plaza in the middle**, and its **4 topic zones** spread out from it like a star
-  (e.g. Grade 4: time & conversions, rounding big numbers, what fractions mean, equal-groups word problems). 12 challenge spots per island, then the boss appears in the island's plaza. A spot needs 2 of 3 right to clear; "I don't know" never earns rewards.
-- **Pick your grade** at the start: your grade's island and every grade below it open right away; beating a boss opens the next grade up.
-- **A guide in the middle of every island** gives a full lesson: an overview of the island, then for each zone the key words, a step-by-step method, live worked examples, common mistakes, and a practice question.
-- **Multiplayer:** everyone shares one big world. You see other explorers, their outfits and pets, and can send emotes.
-- **36 pets** to hatch, level up and evolve, plus a **Wardrobe** with items you buy or earn by learning.
-- **Adaptive:** questions get harder as you improve; missed ones come back for review; every mistake shows a worked explanation. **🤷 I don't know** shows how to solve it without guessing.
-- Optional **student logins**, **cloud saves** and a **teacher dashboard** (below).
+- **8 grades, 56 islands.** Each grade is a hub island with **6 unique topic islands** around it (48 topics in all, covering 27 skills from counting coins to slope). The grade hubs link in a chain from the main plaza: plaza → Grade 1 → … → Grade 8.
+- **Every topic island** has a 📖 lesson stand (key words, step-by-step method, worked examples, common mistakes, practice question), 2 star challenges, an egg nest or treasure chest, and a **unique guardian boss** (48 of them, like "Professor Fraction Fox"). Beat all 6 guardians and the **grade boss** opens on the hub.
+- **Fair rewards:** a spot needs 2 of 3 right; "I don't know" never earns gems. **Hot streaks** (5 in a row) double gems for a minute. Perfect rounds show a maths fun fact.
+- **Grade team challenge:** everyone in the same grade adds their right answers together each month for 🥉 / 🥈 / 🥇 rewards (gold gives the Team Trophy).
+- **Monthly events (Sep–Jun):** themed decorations and a monthly quest for a limited pet and outfit item.
+- **Teacher controls:** close or open topic islands for the class from `teacher.html` (needs the Google Sheet below).
+- **Wardrobe:** 77 items: hats, glasses, back items, things to hold, and walking trails. Many are earned by learning (beat guardians, find treasures, streaks).
+- **Multiplayer:** everyone shares one world; no chat, emotes only (9 = dance), random nicknames.
 
-Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open island (M makes the map bigger). Keys 1–8 or the 😀 button send emotes.
+Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open island (M makes the map bigger). Keys 1–9 and 0 or the 😀 button send emotes (9 = dance).
 
 ## Student logins (names + passcodes)
 
@@ -82,6 +82,11 @@ The teacher page shows every student's grade, last play time, minutes practised,
 - Students see **☁️ ✓** at the top when their progress is saved to the class.
 - If you give a student a **new passcode**, delete their row in the Sheet's **Saves** tab, or their cloud save stays locked to the old passcode.
 - If you change the Apps Script later, use **Deploy → Manage deployments → ✏ Edit → New version** so the URL stays the same.
+
+## After updating
+
+- **Render (multiplayer server):** the server changed (bigger world, new items, team challenge). Open the Blueprint on Render and press **Manual sync** (or *Manual Deploy* on the service) so it runs the new code.
+- **Google Sheet (teacher view):** the Apps Script changed (island controls). Paste the new `google-sheet-sync.gs`, then **Deploy → Manage deployments → ✏ Edit → New version → Deploy**.
 
 ## Good to know
 

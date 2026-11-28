@@ -2,16 +2,16 @@
 
 A giant 3D learning world: one island per grade, maths that adapts to each student, pets that help you, and other explorers walking around with you.
 
-- **8 grade islands (Grades 1–8)** around a central plaza, each split into **4 topic zones** that match that grade
-  (e.g. Grade 4: time & conversions, rounding big numbers, what fractions mean, equal-groups word problems). 13 challenges per island, ending in a boss.
-- **Pick your grade** at the start: your grade's island and every grade below it open right away; beating a boss opens the next grade up.
-- **A guide at the start of every island** gives a full lesson: an overview of the island, then for each zone the key words, a step-by-step method, live worked examples, common mistakes, and a practice question.
+- **One big round island cut into 8 grade lands (Grades 1–8)** around a central plaza, each split into **4 topic zones** that match that grade
+  (e.g. Grade 4: time & conversions, rounding big numbers, what fractions mean, equal-groups word problems). 13 challenges per land, ending in a boss.
+- **Pick your grade** at the start: your grade's land and every grade below it open right away; beating a boss opens the next grade up.
+- **A guide at the start of every land** gives a full lesson: an overview of the land, then for each zone the key words, a step-by-step method, live worked examples, common mistakes, and a practice question.
 - **Multiplayer:** everyone shares one big world. You see other explorers, their outfits and pets, and can send emotes.
 - **36 pets** to hatch, level up and evolve, plus a **Wardrobe** with items you buy or earn by learning.
 - **Adaptive:** questions get harder as you improve; missed ones come back for review; every mistake shows a worked explanation. **🤷 I don't know** shows how to solve it without guessing.
 - Optional **student logins**, **cloud saves** and a **teacher dashboard** (below).
 
-Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open island (M makes the map bigger). Keys 1–8 or the 😀 button send emotes.
+Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open land (M makes the map bigger). Keys 1–8 or the 😀 button send emotes.
 
 ## Student logins (names + passcodes)
 

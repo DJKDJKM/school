@@ -28,6 +28,7 @@ const LOOK_ITEMS = {
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],
   back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel'],
+  ship: ['dinghy','duck','sail','pirate','viking','speed','yacht'],
   trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap','mapdust','compass','lanterns','goldstar','shells','vipgold'],
   hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy'],
 };

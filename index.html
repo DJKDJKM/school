@@ -216,7 +216,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
 <script src="topics.js?v=kg1"></script>
-<script src="accounts.js?v=kg1"></script>
+<script src="accounts.js?v=g6"></script>
 <script>
 "use strict";
 // ================= helpers =================
@@ -953,7 +953,12 @@ function save(force){if(!USER&&ACCOUNTS)return;
 // ================= class sync (optional: Google Sheet set up by the teacher) =================
 // Sends this student's save + a progress summary so it follows them to any computer and shows up in teacher.html.
 let SYNC=null,lastPush=0;
-const syncOn=()=>!!(ACCOUNTS&&ACCOUNTS.sync&&SYNC);
+// The teacher's class: students with a grade set by make-codes.py (--setgrade). Only they use the class Google Sheet
+// (cloud saves, messages, teacher view). With no grades set, every logged-in student does.
+const classGrades=()=>[...new Set(Object.values((ACCOUNTS&&ACCOUNTS.grades)||{}))];
+const lockedGrade=()=>(ACCOUNTS&&ACCOUNTS.grades&&SYNC&&ACCOUNTS.grades[SYNC.id])||0;
+const inClass=()=>!classGrades().length||!!lockedGrade();
+const syncOn=()=>!!(ACCOUNTS&&ACCOUNTS.sync&&SYNC&&inClass());
 function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=syncOn()?'':'none';
   c.textContent={ok:'☁️ ✓',err:'☁️ ⚠️',off:'☁️ offline',wait:'☁️ …'}[state];
   c.title={ok:'Progress saved to your class',err:'Cloud save problem: '+(msg||'')+'. Ask your teacher.',off:'No connection. Progress is saved on this computer and will upload later.',wait:'Saving…'}[state]}
@@ -2312,7 +2317,7 @@ function renderSkills(){
   $('#panel').innerHTML=h;
   $('#kalog').onclick=()=>{if(dq.ka>=3)return;dq.ka++;S.gems+=25;warm(5);jingle([523,784]);toast('🎓 Nice studying! +25 💎, eggs +5 warmth');render()};
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startQuiz({practice:true,skill:b.dataset.s}));
-  $('#chgGrade').onclick=()=>askGrade(false);
+  {const cg=$('#chgGrade');if(cg){if(lockedGrade())cg.remove();else cg.onclick=()=>askGrade(false)}}
   $('#place').onclick=()=>startQuiz({placement:true});
 }
 function renderShop(){
@@ -2561,9 +2566,9 @@ function composeHtml(D){const cm=(D&&D.classmates)||[];
     <div class="fb bad" id="merr" style="display:none"></div>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="msend">Send 📨</button></div>`}
 function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
-  if(!syncOn()){openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages</h2><button class="x" id="mx" title="Close">✕</button></div>
-      <p>📭 <b>Messages aren't switched on yet.</b> Your teacher is still connecting the class Google Sheet. Check back soon!</p>
-      <p>Then you can post on your grade's class board, write privately to a classmate or your teacher, and read your teacher's announcements.</p>`);$('#mx').onclick=()=>closeModal();return}
+  if(!syncOn()){const other=SYNC&&!inClass();openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages</h2><button class="x" id="mx" title="Close">✕</button></div>
+      ${other?`<p>📭 <b>Messages are only for the ${classGrades().map(gName).join(' and ')} class.</b></p>`:'<p>📭 <b>Messages aren\'t switched on yet.</b> Your teacher is still connecting the class Google Sheet. Check back soon!</p>'}
+      ${other?'':"<p>Then you can post on your grade's class board, write privately to a classmate or your teacher, and read your teacher's announcements.</p>"}`);$('#mx').onclick=()=>closeModal();return}
   const D=MAIL.data,write=tab==='write';
   const list=D?D.msgs.filter(m=>tab==='class'?(m.kind==='class'||m.kind==='ann'):(m.kind==='private'||m.kind==='teacher'||m.kind==='reply')):[];
   const item=m=>`<div class="msg ${m.kind}${m.mine?' mine':''}"><div class="mh"><b>${m.kind==='ann'?'📢 ':m.kind==='reply'?'👩‍🏫 ':''}${mesc(m.mine?'You':m.from)}</b>${m.kind==='private'?` <span class="dim">→ ${mesc(m.mine?m.toName:'you')}</span>`:m.kind==='teacher'?' <span class="dim">→ your teacher</span>':''}<span class="dim mt">${mago(m.t)}</span></div>
@@ -2673,7 +2678,7 @@ async function enterAs(id,name,k){USER=name;KEY='questlings.v4.'+id.slice(0,20);
   SYNC=id!=='guest'&&k?{id,k}:null;
   try{localStorage.setItem('questlings.user',JSON.stringify({id,name,k}))}catch(e){}
   const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;
-  await cloudLoad();closeModal();start()}
+  await cloudLoad();const lg=lockedGrade();if(lg&&S.grade!==lg){S.grade=lg;S.seen=1;save(true)}closeModal();start()}
 function showLogin(){
   const np=!!ACCOUNTS.nopass;
   openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Questlings</h2><p class="dim">${np?'Type the username your teacher gave you.':'Type your username and the passcode your teacher gave you.'}</p></div>

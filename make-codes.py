@@ -18,6 +18,8 @@ Examples:
   python make-codes.py --list                      # show everyone + passcodes
   python make-codes.py --passcodes off             # log in with the username only (no passcodes)
   python make-codes.py --teacher "ms.mueller"       # this username opens the teacher view instead of the game
+  python make-codes.py --setgrade 6 "erk.bengusu, jan.sterba"   # these students are in Grade 6 (K = Kindergarten, none = clear);
+                                                   # once any grades are set, only those students use the class Google Sheet
   python make-codes.py --passcodes on              # give everyone a passcode again
 After adding or removing students, upload the new accounts.js to GitHub.
 """
@@ -120,6 +122,7 @@ def main():
     ap.add_argument("--sync", help="Google Apps Script web app address (teacher view + cloud saves); \"\" turns it off")
     ap.add_argument("--list", action="store_true", help="print everyone and their passcodes")
     ap.add_argument("--passcodes", choices=["on", "off"], help="off = log in with the username only")
+    ap.add_argument("--setgrade", nargs=2, metavar=("GRADE", "NAMES"), help="put students in a grade: 1-8, K, or none")
     ap.add_argument("--teacher", help="comma-separated teacher usernames: they open the teacher view (\"\" = none)")
     a = ap.parse_args()
 
@@ -160,6 +163,7 @@ def main():
         nid = name_id(salt, name)
         if nid in data["users"]:
             del data["users"][nid]
+            data.get("grades", {}).pop(nid, None)
             people.pop(norm_name(name), None)
             print(f"  removed {nice(name)}")
         else:
@@ -176,6 +180,20 @@ def main():
             changed.append(key)
         else:
             print(f"  nobody called '{name}'")
+    if a.setgrade:
+        g = a.setgrade[0].strip().upper()
+        grades = data.setdefault("grades", {})
+        for name in split(a.setgrade[1]):
+            nid = name_id(salt, name)
+            if nid not in data["users"]:
+                print(f"  nobody called '{name}'")
+            elif g == "NONE":
+                grades.pop(nid, None)
+            elif g == "K" or g.isdigit() and 1 <= int(g) <= 8:
+                grades[nid] = 9 if g == "K" else int(g)
+            else:
+                print("  --setgrade: use 1-8, K or none"); break
+        print(f"  {len(grades)} students have a set grade")
     if a.teacher is not None:
         data["teachers"] = [name_id(salt, n) for n in split(a.teacher)]
         print(f"  teacher usernames: {', '.join(split(a.teacher)) or 'none'}")

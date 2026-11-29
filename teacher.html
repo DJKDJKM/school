@@ -90,14 +90,14 @@ label{display:block;font-weight:600;margin:12px 0 4px}
     </div>
   </div>
 </main>
-<script src="accounts.js?v=kg1"></script>
+<script src="accounts.js?v=g6"></script>
 <script src="topics.js?v=kg1"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const GRADE_NAMES=['Sunny Shore','Mossy Meadow','Crystal Caves','Clockwork Canyon','Cloudtop Isles','Prism Peaks','Ember Peaks','Starlit Deep','Toybox Bay'];
 // Kindergarten is grade 9 inside the game; it is listed first here
-const GRADE_LIST=[9,1,2,3,4,5,6,7,8],gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
+const CLASS_G=[...new Set(Object.values((window.QUEST_ACCOUNTS||{}).grades||{}))],GRADE_LIST=[9,1,2,3,4,5,6,7,8].filter(g=>!CLASS_G.length||CLASS_G.includes(g)),gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
 const LIB=window.QUEST_TOPICS||{},MAXS=10;
 let SPAWNED={};
 const defaults=g=>(LIB[g]||[]).slice(0,6).map(t=>t[5]);
@@ -110,7 +110,7 @@ function drawIslands(){const g=+$('#islG').value||1,on=spawnedOf(g);
     if(!ids.length){c.checked=true;$('#islMsg').textContent='⚠️ Keep at least one island.';return}
     SPAWNED[g]=ids;$('#islMsg').textContent='Not saved yet.';$('#islCount').textContent=` ${ids.length}/${MAXS} islands spawned`})}
 async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok)SPAWNED=o.spawned||{}}catch(e){}
-  if(!$('#islG').options.length){$('#islG').innerHTML=GRADE_LIST.map(g=>`<option value="${g}">${gName(g)} · ${GRADE_NAMES[g-1]}</option>`).join('');$('#islG').value='1';$('#islG').onchange=drawIslands}drawIslands()}
+  if(!$('#islG').options.length){$('#islG').innerHTML=GRADE_LIST.map(g=>`<option value="${g}">${gName(g)} · ${GRADE_NAMES[g-1]}</option>`).join('');$('#islG').value=String(GRADE_LIST.includes(1)?1:GRADE_LIST[0]);$('#islG').onchange=drawIslands}drawIslands()}
 async function saveIslands(){const m=$('#islMsg');m.textContent='Saving…';
   try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'settings',key:$('#key').value,spawned:SPAWNED})})).json();
     m.textContent=o.ok?'✅ Saved. Students see the new islands when they reload the game.':'⚠️ '+o.error}catch(e){m.textContent='⚠️ Could not save: check the sync address.'}}
@@ -187,7 +187,7 @@ function csv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
-$('#anG').innerHTML='<option value="0">📢 All grades</option>'+GRADE_LIST.map(g=>`<option value="${g}">📢 ${gName(g)}</option>`).join('');
+$('#anG').innerHTML=(GRADE_LIST.length>1?'<option value="0">📢 All grades</option>':'')+GRADE_LIST.map(g=>`<option value="${g}">📢 ${gName(g)}</option>`).join('');
 $('#anSend').onclick=()=>{const t=$('#anT').value.trim();if(!t)return;tPost({type:'announce',grade:+$('#anG').value,text:t});$('#anT').value=''};
 $('#tmF').onchange=drawMsgs;$('#tmRef').onclick=loadMsgs;
 $('#go').onclick=load;$('#islSave').onclick=saveIslands;$('#islDef').onclick=()=>{const g=+$('#islG').value||1;delete SPAWNED[g];drawIslands();$('#islMsg').textContent='Not saved yet.'};$('#key').onkeydown=e=>{if(e.key==='Enter')load()};

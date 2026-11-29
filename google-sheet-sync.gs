@@ -5,6 +5,7 @@
  * ("Messages" tab). Setup steps are in README.md.
  */
 const TEACHER_KEY = 'CHANGE-ME'; // ← pick a secret word. You type it into teacher.html to see the class.
+const CLASS_GRADES = [6];       // only students in these grades are saved here and can use messages (9 = Kindergarten). [] = everyone
 
 const PROGRESS_COLS = ['Name', 'Grade', 'Last played', 'Minutes played', 'Questions answered', '% right',
   'Place Value', 'Add & Subtract', 'Multiply & Divide', 'Time & Measurement', 'Fractions',
@@ -53,7 +54,7 @@ function doPost(e) {
       if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
       const spawned = {};
       Object.keys(d.spawned || {}).forEach(g => {
-        if (!/^[1-8]$/.test(g) || !Array.isArray(d.spawned[g])) return;
+        if (!/^[1-9]$/.test(g) || !Array.isArray(d.spawned[g])) return;
         spawned[g] = d.spawned[g].filter(id => typeof id === 'string' && /^[\w-]{1,24}$/.test(id)).slice(0, 10);
       });
       PropertiesService.getScriptProperties().setProperty('spawned', JSON.stringify(spawned));
@@ -63,6 +64,7 @@ function doPost(e) {
     const save = JSON.stringify(d.save || {});
     if (save.length > 45000) return out_({ ok: false, error: 'save too big' });
     const s = d.summary || {};
+    if (CLASS_GRADES.length && !CLASS_GRADES.includes(+s.grade)) return out_({ ok: false, error: 'not in this class' });
     const name = str_(s.name, 60);
     const sv = sheet_('Saves', SAVE_COLS);
     let r = findRow_(sv, 1, d.id);
@@ -178,6 +180,7 @@ function postMsg_(d) {
   const st = student_(d.id, d.k);
   if (!st) return { ok: false, error: 'Log in with your class name and passcode to send messages.' };
   if (!st.grade) return { ok: false, error: 'Pick your grade first.' };
+  if (CLASS_GRADES.length && !CLASS_GRADES.includes(st.grade)) return { ok: false, error: 'Messages are only for this class.' };
   const text = cleanMsg_(d.text);
   if (!text) return { ok: false, error: 'Write something first.' };
   const cache = CacheService.getScriptCache(), day = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd');

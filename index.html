@@ -36,7 +36,10 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .cn{font-size:12px;font-weight:700}.cb .rep{font-size:11px;padding:0 4px}
 #boo{position:fixed;inset:0;z-index:60;background:#14001ee6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
 #boo .booface{font-size:min(60vw,320px);line-height:1;animation:boozoom .35s cubic-bezier(.2,2,.4,1)}#boo .bootxt{color:#ffd166;font-size:64px;font-weight:900;text-shadow:0 4px 0 #000}
-@keyframes boozoom{from{transform:scale(.1) rotate(-30deg)}}#boo.booshake .booface{animation:boozoom .35s cubic-bezier(.2,2,.4,1),booshake .25s .35s 4}@keyframes booshake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
+@keyframes boozoom{from{transform:scale(.1) rotate(-30deg)}}
+#boo.dark{background:#000}#boo.red{animation:redflash .12s 6 alternate;background:#2a0000}@keyframes redflash{to{background:#b30000}}
+#boo .monster{width:min(95vw,95vh);height:min(95vw,95vh);animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1);filter:drop-shadow(0 0 40px #ff0000)}@keyframes lunge2{from{transform:scale(.05)}70%{transform:scale(1.25)}}
+#boo.booshake .monster{animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1),booshake .08s .45s 14}#boo.booshake .booface{animation:boozoom .35s cubic-bezier(.2,2,.4,1),booshake .25s .35s 4}@keyframes booshake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #talkBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #raceBar .rsvg svg{max-height:110px;width:auto;height:auto}#raceBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:#fffffff2;border-radius:16px;padding:8px 16px;box-shadow:0 6px 20px #2b235033;text-align:center;max-width:min(560px,92vw)}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
@@ -1516,12 +1519,15 @@ function makeHuman(o={}){
       if(o.cheeks==='freckles')[-1,1].forEach(k=>[[0,0],[.04,.03],[.05,-.03]].forEach(([dx,dy])=>M(H,ICO(.012,0),'#8a5a33',k*(.16+dx),-.05+dy,.315)))}
     if(o.ears==='pointy')[-1,1].forEach(k=>{const e=M(H,CONE(.08,.3,4),sk,k*.38,.08,0);e.rotation.z=-k*1.2});
     const hc=o.hair||'#3b2a20';
-    if(o.hairStyle==='short'||o.hairStyle==='long'||o.hairStyle==='bun'){M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);if(o.hairStyle==='long')M(H,BOX(.66,.6,.2),hc,0,-.25,-.22);if(o.hairStyle==='bun')M(H,ICO(.16,1),hc,0,.38,-.22)}
-    if(o.hairStyle==='spiky')for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=M(H,CONE(.1,.3,4),hc,Math.sin(a)*.22,.3,Math.cos(a)*.22-.05);c.rotation.set(Math.cos(a)*.6,0,-Math.sin(a)*.6)}
-    if(o.hairStyle==='curly')for(let k=0;k<9;k++){const a=k/9*Math.PI*2;M(H,ICO(.13,0),hc,Math.sin(a)*.3,.18+(k%2)*.08,Math.cos(a)*.25-.08)}
-    if(['afro','pigtails','ponytail'].includes(o.hairStyle)){if(o.hairStyle==='afro')M(H,ICO(.52,1),hc,0,.16,-.06);else{M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);
-      if(o.hairStyle==='pigtails')[-1,1].forEach(k=>M(H,ICO(.16,1),hc,k*.42,-.02,-.05));else{const t=M(H,CONE(.13,.6,6),hc,0,-.05,-.45);t.rotation.x=-2.5}}}
-    if(o.hairStyle==='mohawk')for(let k=0;k<5;k++){const c=M(H,CONE(.09,.34,4),hc,0,.34-Math.abs(k-2)*.02,.22-k*.13);c.rotation.x=-.3+k*.15}
+    // hats that cover the top of the head: spiky hair and mohawks tuck in, buns hide, an afro squashes down
+    const covered=['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(o.hat);
+    const hs=covered&&['spiky','mohawk'].includes(o.hairStyle)?'short':o.hairStyle;
+    if(hs==='short'||hs==='long'||hs==='bun'){M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);if(hs==='long')M(H,BOX(.66,.6,.2),hc,0,-.25,-.22);if(hs==='bun'&&!covered)M(H,ICO(.16,1),hc,0,.38,-.22)}
+    if(hs==='spiky')for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=M(H,CONE(.1,.3,4),hc,Math.sin(a)*.22,.3,Math.cos(a)*.22-.05);c.rotation.set(Math.cos(a)*.6,0,-Math.sin(a)*.6)}
+    if(hs==='curly')for(let k=0;k<9;k++){const a=k/9*Math.PI*2;M(H,ICO(.13,0),hc,Math.sin(a)*.3,.18+(k%2)*.08,Math.cos(a)*.25-.08)}
+    if(['afro','pigtails','ponytail'].includes(hs)){if(hs==='afro'){const af=M(H,ICO(.52,1),hc,0,covered?.04:.2,-.17);af.scale.set(...(covered?[.95,.62,.8]:[1.05,.95,.82]))}else{M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);
+      if(hs==='pigtails')[-1,1].forEach(k=>M(H,ICO(.16,1),hc,k*.42,-.02,-.05));else{const t=M(H,CONE(.13,.6,6),hc,0,-.05,-.45);t.rotation.x=-2.5}}}
+    if(hs==='mohawk')for(let k=0;k<5;k++){const c=M(H,CONE(.09,.34,4),hc,0,.34-Math.abs(k-2)*.02,.22-k*.13);c.rotation.x=-.3+k*.15}
     if(o.beard){const c=M(H,CONE(.25,.6,6),o.beard,0,-.4,.15);c.rotation.x=Math.PI+.25}
     const gl=o.glasses===1||o.glasses===true?'round':o.glasses;
     if(gl==='round'){[-1,1].forEach(k=>M(H,new THREE.TorusGeometry(.09,.015,4,10),'#2b2350',k*.14,.04,.33));M(H,BOX(.08,.015,.015),'#2b2350',0,.05,.34)}
@@ -1535,38 +1541,39 @@ function makeHuman(o={}){
     if(gl==='star')[-1,1].forEach(k=>{const st=makeStar();st.scale.setScalar(.15);st.position.set(k*.14,.05,.36);H.add(st)});
     if(o.horns)[-1,1].forEach(k=>{const h=M(H,CONE(.08,.4,5),'#f3e9d2',k*.25,.35,0);h.rotation.z=-k*.4});
   }
-  const hat=o.hat;
-  if(hat==='cone'){const c=M(H,CONE(.32,.7,6),o.hatC||'#3fae5a',0,.5,-.05);c.rotation.x=-.25}
-  if(hat==='wizard'){M(H,CYL(.55,.55,.05,8),o.hatC||'#5a47c9',0,.3,0);M(H,CONE(.32,1,7),o.hatC||'#5a47c9',0,.8,-.05).rotation.x=-.2;M(H,ICO(.06,0),'#ffd166',.12,.6,.24,{emissive:'#ffd166',emissiveIntensity:.8})}
-  if(hat==='cowboy'){M(H,CYL(.6,.6,.05,9),o.hatC||'#8a5a33',0,.3,0);M(H,CYL(.3,.35,.35,8),o.hatC||'#8a5a33',0,.48,0)}
-  if(hat==='hard'){M(H,new THREE.SphereGeometry(.4,8,4,0,Math.PI*2,0,Math.PI/2),'#ffcd3c',0,.12,0);M(H,CYL(.48,.48,.04,8),'#ffcd3c',0,.12,.05)}
-  if(hat==='turban'){M(H,ICO(.36,1),o.hatC||'#ff9f43',0,.28,-.02).scale.set(1,.7,1);M(H,ICO(.08,0),'#5ee7ff',0,.35,.33,{emissive:'#5ee7ff',emissiveIntensity:.5})}
-  if(hat==='crown')crown(H,.28,0,.42,0);
-  if(hat==='beanie'){M(H,new THREE.SphereGeometry(.4,9,5,0,Math.PI*2,0,Math.PI/2),o.hatC||'#5a47c9',0,.06,-.02);M(H,CYL(.41,.41,.1,9),'#ffffff',0,.08,-.02);M(H,ICO(.1,0),'#ffffff',0,.48,-.02)}
-  if(hat==='headphones'){const band=M(H,new THREE.TorusGeometry(.4,.04,4,14,Math.PI),'#2b2350',0,.02,0);band.rotation.y=Math.PI/2;[-1,1].forEach(k=>M(H,CYL(.13,.13,.1,8),'#ff5d8f',k*.4,.02,0).rotation.z=Math.PI/2)}
-  if(hat==='flower')for(let k=0;k<8;k++){const a=k/8*Math.PI*2;M(H,ICO(.08,0),['#ff7ac3','#ffd166','#ffffff','#b05cff'][k%4],Math.sin(a)*.35,.25,Math.cos(a)*.35)}
-  if(hat==='pirate')pirateHat(H,.42,0,.35,0);
-  if(hat==='grad'){M(H,CYL(.3,.32,.18,8),'#2b2350',0,.32,0);M(H,BOX(.75,.04,.75),'#2b2350',0,.42,0).rotation.y=Math.PI/4;M(H,CYL(.01,.01,.3,3),'#ffd166',.3,.3,.1);M(H,ICO(.04,0),'#ffd166',.3,.15,.1)}
-  if(hat==='apple'){M(H,ICO(.24,1),'#e84a5f',0,.52,0);M(H,CYL(.025,.025,.15,4),'#6b4a2f',0,.78,0);const lf=M(H,ICO(.08,0),'#3fae5a',.08,.8,0);lf.scale.set(1.6,.4,.8)}
-  if(hat==='witch'){M(H,CYL(.6,.6,.05,9),'#2b2b38',0,.3,0);M(H,CONE(.32,1.1,7),'#2b2b38',0,.85,-.05).rotation.x=-.25;M(H,CYL(.33,.33,.1,9),'#7b5cff',0,.38,0)}
-  if(hat==='leafcrown')for(let k=0;k<10;k++){const a=k/10*Math.PI*2,c=M(H,CONE(.09,.3,3),['#ff8a3d','#c0583c','#ffd166'][k%3],Math.sin(a)*.34,.3,Math.cos(a)*.34);c.rotation.set(Math.cos(a)*.5,0,-Math.sin(a)*.5)}
-  if(hat==='santa'){const c=M(H,CONE(.34,.8,8),'#e84a5f',0,.62,-.08);c.rotation.x=-.5;M(H,new THREE.TorusGeometry(.36,.08,5,14),'#ffffff',0,.3,0).rotation.x=Math.PI/2;M(H,ICO(.1,0),'#ffffff',0,.86,-.42)}
-  if(hat==='party'){M(H,CONE(.22,.6,8),'#5ec8ff',0,.62,0);M(H,new THREE.TorusGeometry(.17,.03,4,10),'#ffd166',0,.55,0).rotation.x=Math.PI/2;M(H,ICO(.08,0),'#ff7ac3',0,.94,0)}
-  if(hat==='bunnyears')[-1,1].forEach(k=>{const e=M(H,ICO(.12,1),'#ffffff',k*.16,.62,-.05);e.scale.set(.7,2.6,.5);const n=M(H,ICO(.07,1),'#ffb3c7',k*.16,.62,0);n.scale.set(.6,2.3,.3)});
-  if(hat==='sunhat'){M(H,CYL(.75,.75,.04,12),'#f2deb0',0,.28,0);M(H,CYL(.32,.36,.3,10),'#f2deb0',0,.42,0);M(H,CYL(.37,.37,.08,10),'#ff7ac3',0,.32,0)}
-  if(hat==='tophat'){M(H,CYL(.55,.55,.05,12),'#2b2350',0,.3,0);M(H,CYL(.32,.32,.6,12),'#2b2350',0,.62,0);M(H,CYL(.33,.33,.1,12),'#e84a5f',0,.38,0)}
-  if(hat==='chef'){M(H,CYL(.34,.32,.35,10),'#ffffff',0,.42,0);M(H,ICO(.38,1),'#ffffff',0,.7,0).scale.y=.7}
-  if(hat==='propeller'){M(H,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2),'#5ec8ff',0,.06,0);M(H,CYL(.03,.03,.2,5),'#2b2350',0,.52,0);const pr=pivot(H,0,.62,0);M(pr,BOX(.7,.03,.1),'#ff5d6c');M(pr,BOX(.1,.03,.7),'#ffd166');G.anim&&G.anim.push(t=>pr.rotation.y=t*14)}
-  if(hat==='catears')[-1,1].forEach(k=>{const e=M(H,CONE(.12,.25,4),o.hair||'#3b2a20',k*.22,.38,0);e.rotation.z=-k*.3;M(H,CONE(.06,.14,4),'#ffb3c7',k*.22,.37,.04).rotation.z=-k*.3});
-  if(hat==='halo'){const h2=M(H,new THREE.TorusGeometry(.28,.04,6,20),'#ffd166',0,.62,0,{emissive:'#ffd166',emissiveIntensity:.9});h2.rotation.x=Math.PI/2}
-  if(hat==='beret'){const br=M(H,CYL(.4,.38,.12,12),'#e84a5f',.05,.36,0);br.rotation.z=-.2;M(H,ICO(.04,0),'#e84a5f',.05,.44,0)}
-  if(hat==='bandana'){M(H,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2.4),'#e84a5f',0,.05,0);const kn=M(H,CONE(.08,.25,4),'#e84a5f',0,.05,-.42);kn.rotation.x=-1.2}
-  if(hat==='tiara'){M(H,new THREE.TorusGeometry(.3,.03,4,16,Math.PI),'#e6e9f0',0,.3,.05).rotation.x=-1.2;[-1,0,1].forEach(k=>M(H,CONE(.05,k?.12:.18,4),'#e6e9f0',k*.12,.4,.22));M(H,ICO(.05,0),'#ff7ac3',0,.48,.23,{emissive:'#ff7ac3',emissiveIntensity:.5})}
-  if(hat==='viking'){M(H,new THREE.SphereGeometry(.4,9,5,0,Math.PI*2,0,Math.PI/2),'#9aa3b5',0,.08,0);[-1,1].forEach(k=>{const h3=M(H,CONE(.07,.35,6),'#f3e9d2',k*.38,.32,0);h3.rotation.z=-k*.9})}
-  if(hat==='astronaut'){M(H,ICO(.52,2),'#bfe9ff',0,0,0,{transparent:true,opacity:.35});M(H,new THREE.TorusGeometry(.42,.06,5,16),'#ffffff',0,-.32,0).rotation.x=Math.PI/2}
-  if(hat==='mushroom'){M(H,new THREE.SphereGeometry(.5,10,5,0,Math.PI*2,0,Math.PI/2),'#e84a5f',0,.22,0);[[.2,.5,.1],[-.25,.45,-.05],[0,.62,-.15],[.1,.4,.33]].forEach(([x,y,z])=>M(H,ICO(.07,0),'#ffffff',x,y,z))}
-  if(hat==='antlerband'){M(H,new THREE.TorusGeometry(.38,.03,4,14,Math.PI),'#5a4636',0,.1,0).rotation.y=Math.PI/2;[-1,1].forEach(k=>{const p2=pivot(H,k*.3,.35,0);p2.rotation.z=-k*.4;M(p2,CYL(.03,.04,.4,5),'#8a5a33',0,.2,0);M(p2,CYL(.02,.03,.18,5),'#8a5a33',k*.08,.3,0).rotation.z=-k*1})}
-  if(hat==='cap'){M(H,new THREE.SphereGeometry(.39,8,4,0,Math.PI*2,0,Math.PI/2),o.hatC||'#e84a5f',0,.08,-.02);M(H,BOX(.4,.04,.3),o.hatC||'#e84a5f',0,.1,.35)}
+  const hat=o.hat,afroUp=o.hairStyle==='afro'&&hat&&hat!=='none'&&!['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(hat)&&!robot&&!rock;
+  const HH=pivot(H,0,afroUp?.24:0,0);if(afroUp)HH.scale.setScalar(1.25);
+  if(hat==='cone'){const c=M(HH,CONE(.32,.7,6),o.hatC||'#3fae5a',0,.5,-.05);c.rotation.x=-.25}
+  if(hat==='wizard'){M(HH,CYL(.55,.55,.05,8),o.hatC||'#5a47c9',0,.3,0);M(HH,CONE(.32,1,7),o.hatC||'#5a47c9',0,.8,-.05).rotation.x=-.2;M(HH,ICO(.06,0),'#ffd166',.12,.6,.24,{emissive:'#ffd166',emissiveIntensity:.8})}
+  if(hat==='cowboy'){M(HH,CYL(.6,.6,.05,9),o.hatC||'#8a5a33',0,.3,0);M(HH,CYL(.3,.35,.35,8),o.hatC||'#8a5a33',0,.48,0)}
+  if(hat==='hard'){M(HH,new THREE.SphereGeometry(.4,8,4,0,Math.PI*2,0,Math.PI/2),'#ffcd3c',0,.12,0);M(HH,CYL(.48,.48,.04,8),'#ffcd3c',0,.12,.05)}
+  if(hat==='turban'){M(HH,ICO(.36,1),o.hatC||'#ff9f43',0,.28,-.02).scale.set(1,.7,1);M(HH,ICO(.08,0),'#5ee7ff',0,.35,.33,{emissive:'#5ee7ff',emissiveIntensity:.5})}
+  if(hat==='crown')crown(HH,.28,0,.42,0);
+  if(hat==='beanie'){M(HH,new THREE.SphereGeometry(.4,9,5,0,Math.PI*2,0,Math.PI/2),o.hatC||'#5a47c9',0,.06,-.02);M(HH,CYL(.41,.41,.1,9),'#ffffff',0,.08,-.02);M(HH,ICO(.1,0),'#ffffff',0,.48,-.02)}
+  if(hat==='headphones'){const band=M(HH,new THREE.TorusGeometry(.4,.04,4,14,Math.PI),'#2b2350',0,.02,0);band.rotation.y=Math.PI/2;[-1,1].forEach(k=>M(HH,CYL(.13,.13,.1,8),'#ff5d8f',k*.4,.02,0).rotation.z=Math.PI/2)}
+  if(hat==='flower')for(let k=0;k<8;k++){const a=k/8*Math.PI*2;M(HH,ICO(.08,0),['#ff7ac3','#ffd166','#ffffff','#b05cff'][k%4],Math.sin(a)*.35,.25,Math.cos(a)*.35)}
+  if(hat==='pirate')pirateHat(HH,.42,0,.35,0);
+  if(hat==='grad'){M(HH,CYL(.3,.32,.18,8),'#2b2350',0,.32,0);M(HH,BOX(.75,.04,.75),'#2b2350',0,.42,0).rotation.y=Math.PI/4;M(HH,CYL(.01,.01,.3,3),'#ffd166',.3,.3,.1);M(HH,ICO(.04,0),'#ffd166',.3,.15,.1)}
+  if(hat==='apple'){M(HH,ICO(.24,1),'#e84a5f',0,.52,0);M(HH,CYL(.025,.025,.15,4),'#6b4a2f',0,.78,0);const lf=M(HH,ICO(.08,0),'#3fae5a',.08,.8,0);lf.scale.set(1.6,.4,.8)}
+  if(hat==='witch'){M(HH,CYL(.6,.6,.05,9),'#2b2b38',0,.3,0);M(HH,CONE(.32,1.1,7),'#2b2b38',0,.85,-.05).rotation.x=-.25;M(HH,CYL(.33,.33,.1,9),'#7b5cff',0,.38,0)}
+  if(hat==='leafcrown')for(let k=0;k<10;k++){const a=k/10*Math.PI*2,c=M(HH,CONE(.09,.3,3),['#ff8a3d','#c0583c','#ffd166'][k%3],Math.sin(a)*.34,.3,Math.cos(a)*.34);c.rotation.set(Math.cos(a)*.5,0,-Math.sin(a)*.5)}
+  if(hat==='santa'){const c=M(HH,CONE(.34,.8,8),'#e84a5f',0,.62,-.08);c.rotation.x=-.5;M(HH,new THREE.TorusGeometry(.36,.08,5,14),'#ffffff',0,.3,0).rotation.x=Math.PI/2;M(HH,ICO(.1,0),'#ffffff',0,.86,-.42)}
+  if(hat==='party'){M(HH,CONE(.22,.6,8),'#5ec8ff',0,.62,0);M(HH,new THREE.TorusGeometry(.17,.03,4,10),'#ffd166',0,.55,0).rotation.x=Math.PI/2;M(HH,ICO(.08,0),'#ff7ac3',0,.94,0)}
+  if(hat==='bunnyears')[-1,1].forEach(k=>{const e=M(HH,ICO(.12,1),'#ffffff',k*.16,.62,-.05);e.scale.set(.7,2.6,.5);const n=M(HH,ICO(.07,1),'#ffb3c7',k*.16,.62,0);n.scale.set(.6,2.3,.3)});
+  if(hat==='sunhat'){M(HH,CYL(.75,.75,.04,12),'#f2deb0',0,.28,0);M(HH,CYL(.32,.36,.3,10),'#f2deb0',0,.42,0);M(HH,CYL(.37,.37,.08,10),'#ff7ac3',0,.32,0)}
+  if(hat==='tophat'){M(HH,CYL(.55,.55,.05,12),'#2b2350',0,.3,0);M(HH,CYL(.32,.32,.6,12),'#2b2350',0,.62,0);M(HH,CYL(.33,.33,.1,12),'#e84a5f',0,.38,0)}
+  if(hat==='chef'){M(HH,CYL(.34,.32,.35,10),'#ffffff',0,.42,0);M(HH,ICO(.38,1),'#ffffff',0,.7,0).scale.y=.7}
+  if(hat==='propeller'){M(HH,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2),'#5ec8ff',0,.06,0);M(HH,CYL(.03,.03,.2,5),'#2b2350',0,.52,0);const pr=pivot(HH,0,.62,0);M(pr,BOX(.7,.03,.1),'#ff5d6c');M(pr,BOX(.1,.03,.7),'#ffd166');G.anim&&G.anim.push(t=>pr.rotation.y=t*14)}
+  if(hat==='catears')[-1,1].forEach(k=>{const e=M(HH,CONE(.12,.25,4),o.hair||'#3b2a20',k*.22,.38,0);e.rotation.z=-k*.3;M(HH,CONE(.06,.14,4),'#ffb3c7',k*.22,.37,.04).rotation.z=-k*.3});
+  if(hat==='halo'){const h2=M(HH,new THREE.TorusGeometry(.28,.04,6,20),'#ffd166',0,.62,0,{emissive:'#ffd166',emissiveIntensity:.9});h2.rotation.x=Math.PI/2}
+  if(hat==='beret'){const br=M(HH,CYL(.4,.38,.12,12),'#e84a5f',.05,.36,0);br.rotation.z=-.2;M(HH,ICO(.04,0),'#e84a5f',.05,.44,0)}
+  if(hat==='bandana'){M(HH,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2.4),'#e84a5f',0,.05,0);const kn=M(HH,CONE(.08,.25,4),'#e84a5f',0,.05,-.42);kn.rotation.x=-1.2}
+  if(hat==='tiara'){M(HH,new THREE.TorusGeometry(.3,.03,4,16,Math.PI),'#e6e9f0',0,.3,.05).rotation.x=-1.2;[-1,0,1].forEach(k=>M(HH,CONE(.05,k?.12:.18,4),'#e6e9f0',k*.12,.4,.22));M(HH,ICO(.05,0),'#ff7ac3',0,.48,.23,{emissive:'#ff7ac3',emissiveIntensity:.5})}
+  if(hat==='viking'){M(HH,new THREE.SphereGeometry(.4,9,5,0,Math.PI*2,0,Math.PI/2),'#9aa3b5',0,.08,0);[-1,1].forEach(k=>{const h3=M(HH,CONE(.07,.35,6),'#f3e9d2',k*.38,.32,0);h3.rotation.z=-k*.9})}
+  if(hat==='astronaut'){M(HH,ICO(.52,2),'#bfe9ff',0,0,0,{transparent:true,opacity:.35});M(HH,new THREE.TorusGeometry(.42,.06,5,16),'#ffffff',0,-.32,0).rotation.x=Math.PI/2}
+  if(hat==='mushroom'){M(HH,new THREE.SphereGeometry(.5,10,5,0,Math.PI*2,0,Math.PI/2),'#e84a5f',0,.22,0);[[.2,.5,.1],[-.25,.45,-.05],[0,.62,-.15],[.1,.4,.33]].forEach(([x,y,z])=>M(HH,ICO(.07,0),'#ffffff',x,y,z))}
+  if(hat==='antlerband'){M(HH,new THREE.TorusGeometry(.38,.03,4,14,Math.PI),'#5a4636',0,.1,0).rotation.y=Math.PI/2;[-1,1].forEach(k=>{const p2=pivot(HH,k*.3,.35,0);p2.rotation.z=-k*.4;M(p2,CYL(.03,.04,.4,5),'#8a5a33',0,.2,0);M(p2,CYL(.02,.03,.18,5),'#8a5a33',k*.08,.3,0).rotation.z=-k*1})}
+  if(hat==='cap'){M(HH,new THREE.SphereGeometry(.39,8,4,0,Math.PI*2,0,Math.PI/2),o.hatC||'#e84a5f',0,.08,-.02);M(HH,BOX(.4,.04,.3),o.hatC||'#e84a5f',0,.1,.35)}
   const back=o.back||(o.wings?'wings':'');let cape=null,flames=[],wingP=[];
   if(back==='wings')[-1,1].forEach(k=>{const p=pivot(b,k*.12,1.35,-.3);const w=M(p,ICO(.4,1),'#e8f6ff',k*.3,.1,0,{transparent:true,opacity:.75});w.scale.set(.15,1,.6);w.rotation.z=k*.5;wingP.push(p)});
   if(back==='backpack'){M(b,BOX(.5,.6,.25),o.packC||'#ff9f43',0,1.15,-.35);M(b,BOX(.4,.2,.08),shade(o.packC||'#ff9f43'),0,1,-.5);[-1,1].forEach(k=>M(b,BOX(.06,.6,.06),'#5a4636',k*.18,1.2,.08))}
@@ -3007,7 +3014,7 @@ function drawChat(toBottom){const L=$('#chatList'),D=MAIL.data;if(!L||!D)return;
   try{localStorage.setItem(mailSeenKey(),String(Math.max(mailSeen(),...ms.map(m=>m.t))))}catch(e){}mailBadge()}
 
 // ================= settings (saved on this device) =================
-const SET_DEF={movement:'normal',simple:true,gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
+const SET_DEF={scary:true,movement:'normal',simple:true,gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
 const isMobile=()=>SET.mobile==='on'||(SET.mobile==='auto'&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));
 function saveSet(){try{localStorage.setItem('questlings.settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -3024,7 +3031,7 @@ function openSettings(){panel=null;G.target=null;
     <h4 style="margin:6px 0">🔊 Sound</h4>${chk('sound','Sound effects',S.sound)}
     <h4 style="margin:12px 0 6px">🎨 Graphics</h4>${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
     <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:160px"></label>
-    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${sel('movement','Movement on the plaza',[['calm','Calm'],['normal','Normal'],['lively','Lively']])}${chk('simple','Simple screen (fewer buttons; tap 🎯 Goals for quests)')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
+    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${sel('movement','Movement on the plaza',[['calm','Calm'],['normal','Normal'],['lively','Lively']])}${chk('simple','Simple screen (fewer buttons; tap 🎯 Goals for quests)')}${chk('scary','😱 Scary prank monsters (off = silly ones; Kindergarten always gets silly)')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
     <h4 style="margin:12px 0 6px">📱 Device & reading</h4>${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn alt" id="setReset">Reset to defaults</button><button class="btn" id="setDone">Done</button></div>`);
   $('#sx').onclick=$('#setDone').onclick=()=>closeModal();
@@ -3567,7 +3574,19 @@ function openPrank(t){const i=t.w,z=t.z,zone=WORLDS[i].zones[z],q=qFor(zone,leve
     <div class="choices">${q.choices.map((c,k)=>`<button class="ch" data-pk="${k}">${c}</button>`).join('')}</div><div class="center"><button class="btn alt" id="pkNo" style="margin-top:8px">Not today</button></div></div>`);
   $('#pkNo').onclick=()=>closeModal();
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{closeModal();if(q.choices[+b.dataset.pk]===String(q.ans)){jingle([523,659,784]);warp(caveC(i,z).add(v3(0,CAVE_Y,-(CAVE_R-4))),'✅ The prank monsters let you in! 👹🎉')}else jumpScare(q)})}
-function jumpScare(q){const d=document.createElement('div');d.id='boo';
+const MONSTER_SVG=`<svg viewBox="0 0 200 200" width="100%" height="100%"><defs><radialGradient id="meye"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffde3a"/><stop offset=".55" stop-color="#ff1a1a"/><stop offset="1" stop-color="#5a0000"/></radialGradient></defs>
+  <path d="M48 46 L18 -4 L74 34Z M152 46 L182 -4 L126 34Z" fill="#3a0a0a"/><path d="M28 72 Q36 12 100 14 Q164 12 172 72 L188 128 Q172 194 100 196 Q28 194 12 128 Z" fill="#160812"/>
+  <path d="M40 70 Q70 52 92 72 M160 70 Q130 52 108 72" stroke="#000" stroke-width="7" fill="none"/>
+  <ellipse cx="68" cy="88" rx="24" ry="15" fill="url(#meye)"/><ellipse cx="132" cy="88" rx="24" ry="15" fill="url(#meye)"/><rect x="65" y="75" width="6" height="26" rx="3" fill="#000"/><rect x="129" y="75" width="6" height="26" rx="3" fill="#000"/>
+  <path d="M34 124 Q100 196 166 124 Q100 148 34 124Z" fill="#3a0000"/>
+  <path d="M40 126 L50 146 L58 130 L68 154 L76 134 L86 160 L94 137 L100 164 L106 137 L114 160 L124 134 L132 154 L142 130 L150 146 L160 126 Q100 144 40 126Z" fill="#f2eee0"/></svg>`;
+function scaryScare(q){const d=document.createElement('div');d.id='boo';d.className='dark';document.body.appendChild(d);
+  beep(55,.2,'sine',.25);beep(55,.2,'sine',.25,.45);   // heartbeat in the dark…
+  setTimeout(()=>{d.className='red';d.innerHTML=`<div class="monster">${MONSTER_SVG}</div>`;d.classList.add('booshake');
+    for(let k=0;k<14;k++)beep(1600-k*90,.07,'sawtooth',.16,k*.035);beep(70,.9,'square',.14,.05);beep(140,.7,'sawtooth',.12,.1)},900);
+  setTimeout(()=>{d.className='';d.innerHTML=`<div class="booface" style="animation:none;font-size:110px">😜</div><div class="bootxt" style="font-size:34px">GOTCHA! It was a prank monster!</div><div style="color:#fff;font-size:18px;margin-top:6px">The answer was <b>${mesc(String(q.ans))}</b>. Walk into the cave again to try another question… if you dare 👀</div><button class="btn gold" id="booOk" style="margin-top:14px">I wasn't scared!</button>`;
+    jingle([392,330,262]);$('#booOk').onclick=()=>d.remove()},2600)}
+function jumpScare(q){if(SET.scary!==false&&S.grade!==9)return scaryScare(q);const d=document.createElement('div');d.id='boo';
   d.innerHTML=`<div class="booface">${pick(['👹','👺','👾','🤡','👻'])}</div><div class="bootxt">BOO! 😜</div>`;document.body.appendChild(d);
   beep(110,.35,'sawtooth',.12);beep(90,.4,'square',.1,.05);beep(70,.5,'sawtooth',.12,.15);const sh=d;sh.classList.add('booshake');
   setTimeout(()=>{sh.classList.remove('booshake');d.innerHTML=`<div class="booface" style="animation:none;font-size:120px">😜</div><div class="bootxt" style="font-size:30px">Gotcha! It was just a prank monster.</div><div style="color:#fff;font-size:18px;margin-top:6px">The answer was <b>${mesc(String(q.ans))}</b>. Walk into the cave again to try another question!</div><button class="btn gold" id="booOk" style="margin-top:14px">Hehe, OK</button>`;

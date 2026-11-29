@@ -46,6 +46,11 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 .isl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .islg{background:var(--bg);border-radius:12px;padding:10px 12px}
 .islg label{display:block;font-weight:400;margin:4px 0}
+.tm{background:var(--bg);border-radius:12px;padding:8px 12px;margin-top:6px}
+.tm.rep{background:#ffe4e4;border:2px solid #ff8a8a}.tm.hid{opacity:.6}.tm.ann{background:#fff4d6}
+.tm .h{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:14px}.tm .h .t{margin-left:auto;color:var(--dim)}
+.tm .b{margin-top:3px;overflow-wrap:anywhere}.tm button{font-size:12px;padding:3px 10px;margin:4px 6px 0 0}
+#tmlist{max-height:460px;overflow:auto}
 </style>
 </head>
 <body>
@@ -65,6 +70,11 @@ label{display:block;font-weight:600;margin:12px 0 4px}
   <div id="dash" style="display:none">
     <div class="stats" id="stats"></div>
     <div class="card"><h3 style="margin-top:0">Topics across the class</h3><div class="topics" id="topics"></div></div>
+    <div class="card"><h3 style="margin-top:0">📬 Messages</h3>
+      <p class="dim" style="margin-top:0">Students can post on their grade's class board, write privately to a classmate in their grade, or write to you. You can read every message. Links, emails and phone numbers are removed automatically and rude words are masked. A message a student reports is hidden until you check it.</p>
+      <div class="tools"><select class="inp" id="anG" style="width:auto"></select><input class="inp" id="anT" maxlength="400" placeholder="Write an announcement…" style="flex:1;min-width:220px"><button class="btn" id="anSend">Announce</button></div>
+      <div class="tools" style="margin-top:8px"><label style="margin:0">Show <select class="inp" id="tmF" style="width:auto;display:inline-block"><option value="all">Everything</option><option value="reported">Reported / hidden</option><option value="teacher">Messages to me</option><option value="class">Class boards</option><option value="private">Private messages</option></select></label><button class="btn alt" id="tmRef">🔄 Refresh</button><span class="dim" id="tmMsg"></span></div>
+      <div id="tmlist"></div></div>
     <div class="card"><h3 style="margin-top:0">🏝️ Spawn topic islands</h3>
       <p class="dim" style="margin-top:0">Every grade has a library of 35 topics. Tick the ones you want as islands in the sea around that grade's home island (up to 10 per grade). New islands rise out of the sea; students see them after reloading the game. Progress is kept per topic, so you can swap topics in and out any time.</p>
       <div class="tools" style="margin-bottom:8px"><label style="margin:0">Grade <select class="inp" id="islG" style="width:auto;display:inline-block;margin-left:6px"></select></label><span class="dim" id="islCount"></span></div>
@@ -113,6 +123,16 @@ function ago(ms){if(!ms)return'never';const m=Math.round((Date.now()-ms)/60000);
   const h=Math.round(m/60);if(h<24)return h+' h ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
 const pct=(a,b)=>b?Math.round(100*a/b):null;
 
+let MSGS=[];
+const nameOf=id=>{const s=DATA.find(x=>x.id===id);return s?s.name:''};
+async function loadMsgs(){const url=$('#url').value.trim();try{const o=await (await fetch(`${url}?type=msgs&key=${encodeURIComponent($('#key').value)}`)).json();if(o.ok){MSGS=o.msgs;drawMsgs()}else $('#tmMsg').textContent='⚠️ '+o.error}catch(e){$('#tmMsg').textContent='⚠️ Could not load messages.'}}
+function drawMsgs(){const f=$('#tmF').value,toLbl=m=>m.to.startsWith('grade:')?`📢 Grade ${m.to.slice(6)} board`:m.to.startsWith('ann:')?(m.to==='ann:0'?'📢 Announcement · all grades':`📢 Announcement · Grade ${m.to.slice(4)}`):m.to==='teacher'?'👩‍🏫 to you':m.to.startsWith('reply:')?`↩️ your reply to ${esc(m.toName||'a student')}`:`✉️ private to ${esc(m.toName||'a classmate')}`;
+  const L=MSGS.filter(m=>f==='all'||(f==='reported'&&(m.reports||m.hidden))||(f==='teacher'&&m.to==='teacher')||(f==='class'&&m.to.startsWith('grade:'))||(f==='private'&&/^[0-9a-f]{64}$/.test(m.to)));
+  $('#tmlist').innerHTML=L.length?L.map(m=>`<div class="tm ${m.reports?'rep':''} ${m.hidden?'hid':''} ${m.to.startsWith('ann:')?'ann':''}"><div class="h"><b>${esc(m.from)}</b><span class="dim">${m.grade?'Grade '+esc(m.grade)+' · ':''}${toLbl(m)}</span>${m.reports?`<b style="color:#c62828">🚩 reported ×${m.reports}</b>`:''}${m.hidden?`<span class="dim">(hidden${m.hidden==='teacher'?' by you':''})</span>`:''}<span class="t">${ago(m.t)}</span></div>
+    <div class="b">${esc(m.text)}</div>${m.fromId!=='teacher'?`${m.hidden?`<button class="btn alt" data-unhide="${esc(m.mid)}">Show again</button>`:`<button class="btn alt" data-hide="${esc(m.mid)}">Hide</button>`}${m.to==='teacher'?`<button class="btn alt" data-reply="${esc(m.fromId)}" data-who="${esc(m.from)}">Reply privately</button>`:''}`:`<button class="btn alt" data-hide="${esc(m.mid)}">Delete</button>`}</div>`).join(''):'<p class="dim">No messages here yet.</p>';
+  document.querySelectorAll('[data-hide],[data-unhide]').forEach(b=>b.onclick=()=>tPost({type:b.dataset.hide?'hide':'unhide',mid:b.dataset.hide||b.dataset.unhide}));
+  document.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>{const t=prompt(`Private reply to ${b.dataset.who}:`);if(t&&t.trim())tPost({type:'reply',to:b.dataset.reply,text:t.trim()})})}
+async function tPost(d){const m=$('#tmMsg');m.textContent='…';try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({...d,key:$('#key').value})})).json();m.textContent=o.ok?'✅ Done.':'⚠️ '+o.error;await loadMsgs()}catch(e){m.textContent='⚠️ Could not reach the sync address.'}}
 async function load(){
   const url=$('#url').value.trim(),key=$('#key').value;const err=$('#lerr');err.style.display='none';
   if(!/^https:\/\//.test(url)&&!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)){err.style.display='';err.textContent='Paste the Apps Script web app address (it starts with https://script.google.com/…).';return}
@@ -122,7 +142,7 @@ async function load(){
     DATA=o.students.map(s=>({...s.summary,name:s.name||s.summary.name||'?',updated:s.updated}));
     $('#login').style.display='none';$('#dash').style.display='';['#refresh','#csv','#out'].forEach(b=>$(b).style.display='');
     $('#when').textContent='Updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    draw();clearInterval(timer);timer=setInterval(load,60000);if(!$('#isl').children.length)loadIslands(url);
+    draw();clearInterval(timer);timer=setInterval(load,60000);if(!$('#isl').children.length)loadIslands(url);loadMsgs();
   }catch(e){if($('#dash').style.display===''){$('#when').textContent='⚠️ Could not refresh: '+e.message;return}
     err.style.display='';err.textContent=e.message==='Failed to fetch'?'Could not reach the sync address. Check it and that the script is deployed for "Anyone".':e.message}
 }
@@ -161,6 +181,9 @@ function csv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
+$('#anG').innerHTML='<option value="0">📢 All grades</option>'+GRADE_NAMES.map((n,i)=>`<option value="${i+1}">📢 Grade ${i+1}</option>`).join('');
+$('#anSend').onclick=()=>{const t=$('#anT').value.trim();if(!t)return;tPost({type:'announce',grade:+$('#anG').value,text:t});$('#anT').value=''};
+$('#tmF').onchange=drawMsgs;$('#tmRef').onclick=loadMsgs;
 $('#go').onclick=load;$('#islSave').onclick=saveIslands;$('#islDef').onclick=()=>{const g=+$('#islG').value||1;delete SPAWNED[g];drawIslands();$('#islMsg').textContent='Not saved yet.'};$('#key').onkeydown=e=>{if(e.key==='Enter')load()};
 $('#refresh').onclick=load;$('#csv').onclick=csv;$('#q').oninput=draw;$('#onlyHelp').onchange=draw;
 $('#out').onclick=()=>{store.set('qt.key',null);location.reload()};

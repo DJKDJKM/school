@@ -1,17 +1,20 @@
 # Questlings 🥚
 
-A giant 3D learning world for a whole school year: one star of islands per grade, maths that adapts to each student, pets, outfits, guardians, monthly events, and other explorers walking around with you.
+A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
-- **8 grades, 56 islands.** Each grade is a hub island with **6 unique topic islands** around it (48 topics in all, covering 27 skills from counting coins to slope). The grade hubs link in a chain from the main plaza: plaza → Grade 1 → … → Grade 8.
-- **Every topic island** has a 📖 lesson stand (key words, step-by-step method, worked examples, common mistakes, practice question), 2 star challenges, an egg nest or treasure chest, and a **unique guardian boss** (48 of them, like "Professor Fraction Fox"). Beat all 6 guardians and the **grade boss** opens on the hub.
+- **An open sea.** Hatchery Plaza is in the middle; each grade's **home island** (guide + grade boss) lies far out at sea, with its **topic islands** scattered around it. Walk off any beach and you hop into a boat ⛵.
+- **35 topics per grade (280 in all).** The teacher picks up to 10 per grade to **spawn as islands** (`teacher.html`); the first 6 of each grade are the defaults. Topics are in `topics.js`.
+- **Every topic island** is big and has: a 📖 lesson stand (explanation, worked examples, practice question), 2 star challenges, an egg nest or treasure chest, a **unique guardian boss**, plus things to explore: a 🕳️ hidden cave with treasure, a 🔭 lookout hill, a 🧩 puzzle bridge (solve 2 maths riddles) to a treasure islet, and 5 collectibles. Beat every guardian and the **grade boss** opens on the home island.
 - **Fair rewards:** a spot needs 2 of 3 right; "I don't know" never earns gems. **Hot streaks** (5 in a row) double gems for a minute. Perfect rounds show a maths fun fact.
 - **Grade team challenge:** everyone in the same grade adds their right answers together each month for 🥉 / 🥈 / 🥇 rewards (gold gives the Team Trophy).
 - **Monthly events (Sep–Jun):** themed decorations and a monthly quest for a limited pet and outfit item.
-- **Teacher controls:** close or open topic islands for the class from `teacher.html` (needs the Google Sheet below).
+- **Teacher controls:** spawn topic islands, read and moderate messages, post announcements per grade (`teacher.html`, needs the Google Sheet below).
+- **📬 Message center** (needs class logins + the Google Sheet): students post on their grade's class board (public to that grade) or write privately to a classmate in their grade or to the teacher. The teacher sees everything; links, emails and phone numbers are removed, rude words masked, max 200 characters, 40 a day; a reported message is hidden until the teacher checks it.
+- **⚙️ Settings:** sound, graphics quality, shadows, effects, camera distance, map, other explorers and their nicknames, message pop-ups, text size, and **mobile controls** (joystick, run and zoom buttons; on automatically on touch screens).
 - **Wardrobe:** 77 items: hats, glasses, back items, things to hold, and walking trails. Many are earned by learning (beat guardians, find treasures, streaks).
 - **Multiplayer:** everyone shares one world; no chat, emotes only (9 = dance), random nicknames.
 
-Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run), scroll to zoom. Walk into a glowing spot to start a challenge. Click the round map to travel to any open island (M makes the map bigger). Keys 1–9 and 0 or the 😀 button send emotes (9 = dance).
+Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run/sail faster), scroll to zoom. On phones and tablets use the joystick. Walk into a glowing spot to start a challenge. Tap the round map (or press M) for the whole sea, then tap a grade to sail straight there. Keys 1–9 and 0 or the 😀 button send emotes (9 = dance).
 
 ## Student logins (names + passcodes)
 
@@ -55,7 +58,7 @@ The game works on its own; the server only lets players see each other.
 4. Open the game: the top bar shows 🌍 and how many explorers are online.
 
 **Safety (it's a public world with kids in it):**
-- **No chat.** Players can only send 8 emotes (👋🎉❤️😂👍🤔⭐🔥), at most one every 1.2 s.
+- **No chat on the server.** (The message center is separate: it only works inside your class, through your own Google Sheet.) Players can only send 8 emotes (👋🎉❤️😂👍🤔⭐🔥), at most one every 1.2 s.
 - **No real names.** The server gives every player a random nickname like "Brave Otter". Logins and real names never leave the player's computer.
 - The server only accepts positions, outfit items from the wardrobe list, real pet names, and emote numbers. Anything else is thrown away. Floods get disconnected.
 - Only the game's own website can connect (`ALLOWED_ORIGINS`), up to `MAX_PLAYERS` (400) at once. Nothing is stored.
@@ -77,7 +80,7 @@ This uses a Google Sheet that the **teacher owns**. Each student's game sends it
    ```
 5. The teacher opens `https://djkdjkm.github.io/school/teacher.html`, pastes the same URL, and types the teacher key.
 
-The teacher page shows every student's grade, last play time, minutes practised, questions answered, % right, **level in each topic** (colour-coded), lands and bosses, and **who needs help with what**. It refreshes every minute and can download a CSV. The Sheet's **Progress** tab has the same data.
+The teacher page has: **📬 Messages** (read everything, hide/show, reply to notes sent to you, announcements to one grade or all), **🏝️ Spawn topic islands** (pick up to 10 of the 35 topics per grade), and every student's grade, last play time, minutes practised, questions answered, % right, **level in each topic** (colour-coded), lands and bosses, and **who needs help with what**. It refreshes every minute and can download a CSV. The Sheet's **Progress** tab has the same data.
 
 - Students see **☁️ ✓** at the top when their progress is saved to the class.
 - If you give a student a **new passcode**, delete their row in the Sheet's **Saves** tab, or their cloud save stays locked to the old passcode.
@@ -85,8 +88,8 @@ The teacher page shows every student's grade, last play time, minutes practised,
 
 ## After updating
 
-- **Render (multiplayer server):** the server changed (bigger world, new items, team challenge). Open the Blueprint on Render and press **Manual sync** (or *Manual Deploy* on the service) so it runs the new code.
-- **Google Sheet (teacher view):** the Apps Script changed (island controls). Paste the new `google-sheet-sync.gs`, then **Deploy → Manage deployments → ✏ Edit → New version → Deploy**.
+- **Render (multiplayer server):** the server changed (much bigger sea, caves). Open the Blueprint on Render and press **Manual sync** (or *Manual Deploy* on the service) so it runs the new code. If you set `WORLD_LIMIT` yourself on Render, change it to `1600` or remove it.
+- **Google Sheet (teacher view):** the Apps Script changed (spawned islands + message center). Paste the new `google-sheet-sync.gs`, keep your `TEACHER_KEY`, then **Deploy → Manage deployments → ✏ Edit → New version → Deploy**. The old "closed islands" setting is replaced: pick islands again in `teacher.html` (until then every grade shows its default 6).
 
 ## Good to know
 

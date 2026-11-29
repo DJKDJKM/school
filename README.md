@@ -3,7 +3,6 @@
 A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
 - **An open sea.** Hatchery Plaza is in the middle; each grade's **home island** (guide + grade boss) lies far out at sea, with its **topic islands** scattered around it. Walk off any beach and you hop into a boat ⛵.
-- **🏠 Your own island home** (🏠 Home button): a cottage and 12 spots to decorate with 20 things from the home shop (trees, fountain, campfire, swing, pond, telescope… plus a trophy stand and a secret golden statue). Put a 🛏️ bed there to sleep through the night and wake up well rested.
 - **🤝 Co-op battles:** start a guardian or boss fight and players nearby get a "Help!" invite; everyone in the fight hits the same boss.
 - **⭐ Topic of the week:** the teacher picks one topic per grade in `teacher.html` (under the islands); students get double gems on that island and a Go button.
 - **🏆 Weekly class tournament:** the leaderboard has a This week tab that resets every Monday; last week's top 3 get 300/200/100 💎 and a champion badge.

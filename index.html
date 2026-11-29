@@ -34,6 +34,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .chatl{height:min(52vh,420px);overflow-y:auto;background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .cb{max-width:78%;background:#fff;border-radius:14px;padding:6px 10px;align-self:flex-start;box-shadow:0 1px 3px #0001;position:relative;word-wrap:break-word}.cb.me{align-self:flex-end;background:#e6e0ff}.cb.ann{align-self:center;background:#fff3c4;max-width:94%}
 .cn{font-size:12px;font-weight:700}.cb .rep{font-size:11px;padding:0 4px}
+#talkBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #raceBar .rsvg svg{max-height:110px;width:auto;height:auto}#raceBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:#fffffff2;border-radius:16px;padding:8px 16px;box-shadow:0 6px 20px #2b235033;text-align:center;max-width:min(560px,92vw)}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
 #dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:8px;background:#ffffffe6;padding:8px;border-radius:18px;box-shadow:0 6px 20px #2b235033}
 #dock button{border:0;background:var(--bg);border-radius:12px;padding:8px 12px;font-weight:700;display:flex;flex-direction:column;align-items:center;font-size:13px;gap:2px;min-width:64px}
@@ -1695,7 +1696,7 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 // ================= 3D world: an open sea. Hatchery Plaza in the middle, every grade's home island far out, its topic islands scattered around it =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
 const VIP_R=5000,VIP_W=70; // the secret ring of land far, far out at sea
-const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1330;
+const PLAZA_HUB=8,N=WORLDS.length,HUB_R=72,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1330;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
 const angTo=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
@@ -1794,7 +1795,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();
+  buildLife();buildVillage();G.anim.push(villageTick);
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -2040,7 +2041,7 @@ function heightAt(isl,p){if(!isl||!isl.hills)return 0;const dx=p.x-isl.c.x,dz=p.
   let m=1e9;for(const q of isl.flat){const d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<m)m=d}
   return h*smooth(3,7,Math.sqrt(m))*smooth(0,7,isl.r-r)}
 function onRope(p){return G.ropes.some(b=>S.puz[b.key]&&segDist(p,b.a,b.b)<1.5)}
-function groundY(p){const a=areaAt(p);if(!a)return p.y;if(a.cave)return CAVE_Y;if(a.sea)return onRope(p)?0:-.95;return a.isl?heightAt(a.isl,p):0}
+function groundY(p){const a=areaAt(p);if(!a)return p.y;if(a.room)return ROOM_Y;if(a.cave)return CAVE_Y;if(a.sea)return onRope(p)?0:-.95;return a.isl?heightAt(a.isl,p):0}
 function terrainMesh(isl,color){const K=22,Sg=84,pos=[],col=[],idx=[],base=new THREE.Color(color),hi=base.clone().lerp(new THREE.Color('#ffffff'),.25),c=new THREE.Color();
   for(let k=0;k<=K;k++){const r=isl.r*k/K;for(let s=0;s<(k?Sg:1);s++){const q=isl.c.clone().add(polar(r,s/Sg*Math.PI*2)),h=heightAt(isl,q);pos.push(q.x,h,q.z);c.copy(base).lerp(hi,Math.min(1,h/9));col.push(c.r,c.g,c.b)}}
   for(let s=0;s<Sg;s++)idx.push(0,1+s,1+(s+1)%Sg);
@@ -2281,13 +2282,14 @@ const modalOpen=()=>!$('#modal').classList.contains('hidden');
 function segDist(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)}
 // where is a point? plaza, a grade's home island, a topic island, a treasure islet, a cave, or the open sea
 function areaAt(p){
-  if(p.y<CAVE_Y/2){for(const c of G.caves)if(Math.hypot(p.x-c.c.x,p.z-c.c.z)<CAVE_R-.6)return{cave:1,i:c.i,z:c.z,key:`c${c.i}-${c.z}`};return null}
+  if(p.y<CAVE_Y/2){if(p.y<ROOM_Y/2+20)for(const r of (G.rooms||[]))if(Math.abs(p.x-r.x)<r.w/2-.6&&Math.abs(p.z-r.z)<r.d/2-.6)return{room:1,r,key:'room'+r.k};
+    for(const c of G.caves)if(Math.hypot(p.x-c.c.x,p.z-c.c.z)<CAVE_R-.6)return{cave:1,i:c.i,z:c.z,key:`c${c.i}-${c.z}`};return null}
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
   for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
   const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor((rr-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8))}}
   return{sea:1,key:'sea'+gradeAt(p)}}
-const areaOpen=a=>!a||a.plaza||a.sea||a.vip||a.cave||isOpen(a.i);
+const areaOpen=a=>!a||a.plaza||a.room||a.sea||a.vip||a.cave||isOpen(a.i);
 const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
@@ -2316,6 +2318,7 @@ function renderZone(force){
   if(!G.P)return;const a=areaAt(G.P.position);if(!a)return;
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
+  if(a.room){const V=a.r.v;Z.innerHTML=`🏠 <b>${V.name}'s ${V.place}</b><br><span class="dim">${V.name} ${V.title} lives here · walk to the 🚪 door to go back outside</span>`;return}
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
   if(a.vip){Z.innerHTML='🎟️ <b>The VIP Ring</b> <span class="dim">· a secret island that goes all the way around the world · shh 🤫</span>';return}
   if(a.ocean){const k=Math.floor((a.far-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8)),L=['🌫️ <b>The open ocean</b> · nothing out here…','🌊 <b>Still the open ocean</b> · just water. Lots of water.','🌊 <b>The open ocean</b> · are you sure you want to keep going?','🐋 <b>The deep ocean</b> · a whale waved at you. Nothing else.','🌫️ <b>The very deep ocean</b> · most explorers turn back here.','🌫️ <b>The far, far ocean</b> · seriously, there\'s nothing out— wait…','✨ <b>The edge of the world?</b> · is that… something shining on the horizon?','✨ <b>Something golden ahead…</b> · keep going!'];
@@ -2352,6 +2355,8 @@ function fire(t){
   else if(t.kind==='map'){$('#mini').classList.add('big');drawMinimap();toast('🗺️ The whole sea! Tap a grade to sail there. Press M or tap the map to close it.')}
   else if(t.kind==='fame')openFame();
   else if(t.kind==='bounty')openBounty();
+  else if(t.kind==='house'){const R=G.rooms[t.k];G.roomsG.visible=true;warp(v3(R.x,ROOM_Y,R.z+R.d/2-2.6),`🏠 Welcome to ${R.v.name}'s ${R.v.place}!`)}
+  else if(t.kind==='houseExit'){const R=G.rooms[t.k];warp(R.door.clone().add(polar(1.8,borderAng(t.k)+Math.PI)),'☀️ Back outside')}
   else if(t.kind==='shipyard')openShipyard();
   else if(t.kind==='race'){if(!RACE)openRace()}
   else if(t.kind==='vipchest'){if(S.vipDay===today()){toast('🎁 The VIP chest is empty. It refills tomorrow!');return}S.vipDay=today();S.gems+=300;addEgg(topIsland(),true);confetti(60,['💎','👑']);jingle([523,659,784,1047]);toast('🎁 VIP chest: +300 💎 and a ✨ golden egg!');save(true);renderHeader()}
@@ -2576,7 +2581,7 @@ function tick(){
     if(inside&&G.inside!==inside.id){G.inside=inside.id;fire(inside)}else if(!inside)G.inside=null;
     for(const c of G.collects){if(!c.sp.visible)continue;const dx=P.position.x-c.pos.x,dz=P.position.z-c.pos.z;if(dx*dx+dz*dz<3.2&&Math.abs(P.position.y-c.pos.y)<3.5){collect(c);break}}}
   renderZone();
-  const cave=P.position.y<-20;if(cave!==G.inCave){G.inCave=cave;const c=cave?'#120d1c':'#bfe3ff';G.scene.background.set(c);G.scene.fog.color.set(c);G.scene.fog.near=cave?25:(G.fogFar||430)*.35;G.scene.fog.far=cave?75:(G.fogFar||430)}
+  const cave=P.position.y<-20,room=P.position.y<ROOM_Y/2;if(G.roomsG)G.roomsG.visible=room;if(cave!==G.inCave||room!==G.inRoom){G.inCave=cave;G.inRoom=room;const c=room?'#3a2f55':cave?'#120d1c':'#bfe3ff';G.scene.background.set(c);G.scene.fog.color.set(c);G.scene.fog.near=room?80:cave?25:(G.fogFar||430)*.35;G.scene.fog.far=room?220:cave?75:(G.fogFar||430)}
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
@@ -3235,18 +3240,18 @@ function buildLife(){const L=G.life={v:[],gulls:[],clouds:[]},S0=G.scene;
   // 🧑‍🍳 villagers with jobs
   const mk=(seed,extra)=>{const o=makeHuman({...playerLook('job'+seed),...extra});o.position.copy(PLZ);S0.add(o);return o};
   // the baker carries bread from the fountain to the shop and back
-  {const o=mk(1,{hat:'chef',shirt:'#ffffff',pants:'#5a4636'});const loaf=mesh(CYL(.22,.22,.6,8),mat('#d8a05a'),.42,1.05,.35,false);loaf.rotation.z=Math.PI/2;o.add(loaf);
-    o.position.copy(polar(7.5,Math.PI/8+.3));L.v.push({o,kind:'walk',pts:[polar(7.5,Math.PI/8+.3),polar(12.6,Math.PI/8+.08)],i:0,wait:0,sp:1.7})}
+  {const o=mk(1,{hat:'chef',shirt:'#ffffff',pants:'#5a4636'});o.userData.talk='baker';const loaf=mesh(CYL(.22,.22,.6,8),mat('#d8a05a'),.42,1.05,.35,false);loaf.rotation.z=Math.PI/2;o.add(loaf);
+    o.position.copy(polar(40.2,.03));L.v.push({o,kind:'walk',pts:[polar(40.2,.03),polar(12.6,Math.PI/8+.08)],i:0,wait:0,sp:1.9})}
   // the gardener walks from flower bed to flower bed and waters them
   {const beds=[];for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;if(Math.abs(a-(Math.PI+.35))<.3)continue;beds.push(polar(24.4,a-.24))}
-    const o=mk(2,{hat:'sunhat',shirt:'#7be0a8',pants:'#3a6f5a'});const can=new THREE.Group();can.position.set(.45,.9,.3);can.add(mesh(CYL(.2,.22,.35,8),mat('#5ec8ff'),0,0,0),mesh(CYL(.04,.05,.4,5),mat('#5ec8ff'),.25,.1,0));can.children[1].rotation.z=-1;o.add(can);
+    const o=mk(2,{hat:'sunhat',shirt:'#7be0a8',pants:'#3a6f5a'});o.userData.talk='gardener';const can=new THREE.Group();can.position.set(.45,.9,.3);can.add(mesh(CYL(.2,.22,.35,8),mat('#5ec8ff'),0,0,0),mesh(CYL(.04,.05,.4,5),mat('#5ec8ff'),.25,.1,0));can.children[1].rotation.z=-1;o.add(can);
     const drop=sprite('💧',.5);drop.position.set(.9,.6,.3);drop.visible=false;o.add(drop);o.position.copy(beds[0]);L.v.push({o,kind:'walk',pts:beds,i:0,wait:0,sp:1.4,can,drop,loop:true})}
   // the fisher on the end of a dock
-  {const a=homeAng(2),q=polar(HUB_R+9.5,a),o=mk(3,{hat:'bandana',shirt:'#2f6fdc'});o.position.copy(q).setY(.1);o.rotation.y=a;
+  {const a=homeAng(2),q=polar(HUB_R+9.5,a),o=mk(3,{hat:'bandana',shirt:'#2f6fdc'});o.userData.talk='fisher';o.position.copy(q).setY(.1);o.rotation.y=a;
     const rod=new THREE.Group();rod.position.set(.35,1.2,.3);const st=mesh(CYL(.03,.05,3,5),mat('#5a4636'),0,1.2,.6,false);st.rotation.x=.9;rod.add(st);o.add(rod);
     const fish=sprite('🐟',1);fish.visible=false;S0.add(fish);L.v.push({o,kind:'fish',rod,fish,next:8,q})}
   // a kid feeding the ducks in the fountain
-  {const q=polar(6.6,2.2),o=mk(4,{scale:.8,hat:'cap'});o.position.copy(q);o.rotation.y=2.2+Math.PI;
+  {const q=polar(6.6,2.2),o=mk(4,{scale:.8,hat:'cap'});o.userData.talk='kid';o.position.copy(q);o.rotation.y=2.2+Math.PI;
     const ducks=[0,1,2].map(k=>{const d=new THREE.Group();d.add(mesh(ICO(.32,1),mat('#ffffff'),0,0,0,false),mesh(ICO(.2,1),mat('#ffffff'),0,.25,.25,false),mesh(new THREE.ConeGeometry(.08,.2,5),mat('#ff9a3d'),0,.22,.48,false));d.children[2].rotation.x=Math.PI/2;
       d.position.set(PLZ.x,1.12,PLZ.z);S0.add(d);return{d,a:k*2.1,r:3.2}});L.v.push({o,kind:'ducks',ducks,next:5,feed:-9,q})}
   G.anim.push(lifeTick)}
@@ -3274,6 +3279,125 @@ function lifeTick(t){const L=G.life;if(!L||!G.P)return;const m=MOVK(),P=G.P.posi
       const feeding=t-v.feed<4,kid=Math.atan2(v.q.x-PLZ.x,v.q.z-PLZ.z);
       v.ducks.forEach((D,k)=>{D.a+=dt*(feeding?0:.25*m);const ang=feeding?kid+(k-1)*.35:D.a,r=feeding?3.6:D.r,want=v3(PLZ.x+Math.sin(ang)*r,1.12,PLZ.z+Math.cos(ang)*r),d=want.sub(D.d.position);
         if(d.length()>.02){D.d.position.addScaledVector(d,Math.min(1,dt*1.5));D.d.rotation.y=Math.atan2(d.x,d.z)}D.d.position.y=1.12+Math.sin(t*2+k)*.03})}})}
+
+// ================= 🏘️ the village around Hatchery Plaza: 9 villagers, each with a unique house, backyard and home inside =================
+const ROOM_Y=-200,HOUSE_R=46;
+const VILLAGERS=[
+  {id:'baker',name:'Bella',title:'the Baker',place:'Bakery',icon:'🍞',body:'#ffe0b3',roof:'#c0583c',wall:'#fff1dc',stripe:'#ffe2b8',motif:'🥐',floor:'#c98f5a',look:{hat:'chef',shirt:'#ffffff',pants:'#5a4636'},
+    lines:['Good morning! I baked 48 rolls today. That\'s 4 trays of 12!','Baking is all about measuring. Half a cup too much flour and the bread turns into a brick!','My secret? I always double-check my sums. And a pinch of cinnamon.','If you share a pizza fairly between 4 friends, everyone gets a quarter. I call that delicious maths.','Have you tried the topic islands? I hear the guardians love a good question.']},
+  {id:'gardener',name:'Gus',title:'the Gardener',place:'Flower Shop',icon:'🌷',body:'#d9f5c9',roof:'#3fae5a',wall:'#eefbe8',stripe:'#dff5d4',motif:'🌸',floor:'#a8d08d',look:{hat:'sunhat',shirt:'#7be0a8',pants:'#3a6f5a'},
+    lines:['I plant my tulips in rows of 6. It makes counting them so much easier!','Sunflower seeds grow in spirals. Nature loves patterns!','Every flower bed on the plaza gets watered twice a day. That\'s 14 waterings a week!','Patience is the best fertiliser. Same goes for hard maths questions.','Psst… look for a bottle on the beach of a topic island. Someone keeps sending messages!']},
+  {id:'fisher',name:'Fiona',title:'the Fisher',place:'Fish Hut',icon:'🐟',body:'#cfe6ff',roof:'#2f6fdc',wall:'#e3f2ff',stripe:'#d2e8ff',motif:'🐠',floor:'#b07a4a',look:{hat:'bandana',shirt:'#2f6fdc',pants:'#3b4a7a'},
+    lines:['Caught 3 fish before breakfast and 5 after. That\'s 8! Not bad.','Every topic island has a fishing spot. The rare fish bite when you\'re on a streak!','The sea goes on and on past the buoys… or does it? Some say there\'s gold out there.','A good fisher is patient. Wait for the right moment, then: right answer!','Try the gate race off the north side of the plaza. Steer through the right answer!']},
+  {id:'smith',name:'Boris',title:'the Blacksmith',place:'Forge',icon:'⚒️',body:'#b8bfcc',roof:'#3a3a44',wall:'#efe8de',stripe:'#e2d9cc',motif:'🔩',floor:'#7a7a86',look:{hat:'bandana',shirt:'#5a5a66',pants:'#2b2350'},
+    lines:['Clang! Clang! Every horseshoe needs exactly 8 nails.','I measure every sword twice and hammer once. Measuring matters!','Hot metal and hard problems: you have to work them a little at a time.','The guardians on the islands wear armour I made. Don\'t tell them I told you.','Strong arms are good. A strong brain is even better!']},
+  {id:'library',name:'Libby',title:'the Librarian',place:'Library',icon:'📚',body:'#e6d8ff',roof:'#7b2d26',wall:'#fbf3e4',stripe:'#efe2c8',motif:'📖',floor:'#8a5a3b',look:{hat:'beret',glasses:'round',shirt:'#8a63d2',pants:'#3b4a7a'},
+    lines:['Shhh… welcome! We have 1,000 books. I numbered every one of them.','Did you know the story in the Story Library changes every week? Don\'t miss a chapter!','Reading word problems slowly is a superpower. Find the question first!','Captain Marlow\'s logbook pages? Oh, I\'d LOVE to read those. Keep finding bottles!','A book a week is 52 books a year. Imagine that!']},
+  {id:'bees',name:'Hana',title:'the Beekeeper',place:'Honey House',icon:'🍯',body:'#fff1a8',roof:'#e8a93a',wall:'#fffbe0',stripe:'#fff0b0',motif:'🐝',floor:'#d9a066',look:{hat:'beanie',shirt:'#ffcd3c',pants:'#5a4636'},
+    lines:['Bees build their honeycomb out of hexagons. Six sides, no gaps!','My 4 hives have about 40,000 bees each. That\'s a LOT of buzzing.','A bee visits up to 100 flowers on one trip. Busy, busy!','Honey never goes bad. They found 3,000-year-old honey you could still eat!','Bzz… have you hatched any eggs lately? Right answers keep them warm.']},
+  {id:'music',name:'Marco',title:'the Musician',place:'Music Room',icon:'🎵',body:'#ffc4e1',roof:'#7b5cff',wall:'#fff0f8',stripe:'#ffe0f0',motif:'🎶',floor:'#5a4636',look:{hat:'headphones',shirt:'#ff7ac3',pants:'#2b2350'},
+    lines:['One-two-three-four! Music is just maths you can dance to.','A song in 4/4 time has 4 beats in every bar. Clap along!','Half notes, quarter notes, eighth notes… they\'re fractions, you know!','I play a song for every explorer who beats a guardian. Want to hear it?','Press 9 to dance. Everyone looks great dancing!']},
+  {id:'inventor',name:'Ivy',title:'the Inventor',place:'Workshop',icon:'⚙️',body:'#c4f1ff',roof:'#2b5fd6',wall:'#eef6ff',stripe:'#dceaff',motif:'⚙️',floor:'#6b7488',look:{hat:'propeller',glasses:'goggles',shirt:'#5ec8ff',pants:'#3b4a7a'},
+    lines:['My new robot can add numbers! It just can\'t stop saying "beep" afterwards.','Every invention starts with a plan, a drawing and lots of measuring.','If at first it doesn\'t work, try again. I failed 99 times before my rocket flew!','The fastest ship in the Shipyard? I helped design the engine. Vroom!','Gears with 10 teeth and 20 teeth: the small one spins twice as fast. Cool, right?']},
+  {id:'doctor',name:'Dr. Sam',title:'the Doctor',place:'Clinic',icon:'🩺',body:'#ffffff',roof:'#e84a5f',wall:'#f2fbff',stripe:'#e4f4fb',motif:'💚',floor:'#cfd8e3',look:{hat:'cap',glasses:'round',shirt:'#ffffff',pants:'#5ec8ff'},
+    lines:['Your heart beats about 100,000 times a day. Mine too!','Drink water, sleep well, and take breaks. Brains need rest to learn.','I count pulses by the minute: 15 beats in 15 seconds means 60 a minute.','A healthy explorer is a happy explorer. Remember to stretch!','If a question is tricky, take a deep breath and try again. You\'ve got this.']},
+];
+const KID={id:'kid',name:'Milo',title:'the duck feeder',icon:'🦆',lines:['Quack! I mean… hi! The ducks are my best friends.','There are 3 ducks. I named them One, Two and Three. Get it?','If I give each duck 4 crumbs, that\'s 12 crumbs. I counted!','Have you been to the VIP Ring? My big sister says it\'s just a story.']};
+const VIL=Object.fromEntries([...VILLAGERS,KID].map(v=>[v.id,v]));
+function wallTex(bg,stripe,motif){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,256,256);
+  x.fillStyle=stripe;for(let k=0;k<256;k+=64)x.fillRect(k,0,28,256);x.font='34px serif';x.textAlign='center';x.textBaseline='middle';x.globalAlpha=.55;
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)x.fillText(motif,i*64+46,j*64+(i%2?16:48));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,1.2);return t}
+// backyard props for each job (local coords: the yard is behind the house, x across, z going away)
+function yardProps(id,g,M){
+  const row=(n,f)=>{for(let k=0;k<n;k++)f(k)};
+  if(id==='baker'){row(3,k=>row(4,j=>M(CONE(.25,1.4,5),'#e8c46a',-3+j*2,.7,-3-k*2)));M(new THREE.SphereGeometry(1.6,12,8,0,Math.PI*2,0,Math.PI/2),'#c9b38f',3.5,0,-6);M(BOX(.9,.7,.2),'#2b2350',3.5,.4,-4.5)}
+  if(id==='gardener'){row(3,k=>row(5,j=>M(ICO(.3,0),['#ff7ac3','#ffd166','#b05cff','#ff5d6c'][(j+k)%4],-4+j*1.6,.45,-2.5-k*1.6)));const gh=mesh(BOX(4,2.6,3),new THREE.MeshLambertMaterial({color:'#bfe9ff',transparent:true,opacity:.5}),3,1.3,-7.5);g.add(gh)}
+  if(id==='fisher'){row(4,k=>M(CYL(.08,.08,2.4,5),'#8a5a33',-4+k*2.2,1.2,-4));M(BOX(6.6,1.6,.05),'#d9d2c5',-.7,1.6,-4);const b=makeShip('dinghy','#2f6fdc');b.scale.setScalar(.7);b.position.set(2.5,.3,-8);b.rotation.y=.4;g.add(b)}
+  if(id==='smith'){M(BOX(1.4,.8,.8),'#3a3a44',-2,.9,-4);M(CYL(.3,.5,.5,6),'#3a3a44',-2,.25,-4);row(3,k=>M(CYL(.5,.5,1.1,10),'#8a5a33',2+k*1.2,.55,-7));M(CYL(1,1.2,.5,8),'#9a9aa6',-2,.25,-8);M(CONE(.5,.9,6),'#ff9a3d',-2,.9,-8)}
+  if(id==='library'){M(BOX(2,.15,.6),'#b07a4a',-2,.55,-4);row(3,k=>M(BOX(.9,.25,.6),['#e84a5f','#2f6fdc','#2fbf71'][k],2.5,.15+k*.25,-4.5));M(CYL(.3,.4,2.4,6),'#8a5a3b',1,1.2,-8);M(ICO(1.6,0),'#3fae5a',1,3.2,-8)}
+  if(id==='bees'){row(4,k=>{M(BOX(1,1.1,1),'#fff1a8',-4+k*2.6,.55,-5);M(BOX(1.15,.2,1.15),'#e8a93a',-4+k*2.6,1.2,-5)});row(8,k=>M(ICO(.25,0),['#ff7ac3','#ffd166','#ffffff'][k%3],-4.5+k*1.3,.35,-8))}
+  if(id==='music'){M(BOX(5,.5,3.5),'#8a5a3b',0,.25,-6);M(CYL(.7,.7,.8,14),'#e84a5f',-1.2,.9,-6.5);M(CYL(.08,.08,1.6,5),'#3a3a44',1.5,1.3,-6);M(ICO(.25,0),'#3a3a44',1.5,2.2,-6)}
+  if(id==='inventor'){M(CYL(1.2,1.2,.3,10),'#6b7488',2.5,.15,-6.5);M(CYL(.5,.5,2.6,10),'#ffffff',2.5,1.6,-6.5);M(CONE(.5,1,10),'#e84a5f',2.5,3.4,-6.5);row(3,k=>{const ge=mesh(new THREE.TorusGeometry(.5,.15,5,8),mat('#9a9aa6'),-3+k*1.2,.15,-4);ge.rotation.x=Math.PI/2;g.add(ge)})}
+  if(id==='doctor'){row(3,k=>row(5,j=>M(CONE(.2,.6,5),'#3fae5a',-4+j*1.6,.3,-3-k*1.5)));M(BOX(2,.15,.6),'#b07a4a',3,.55,-7.5)}}
+// furniture inside each home (room coords: x across, z towards the camera; the room is 14 × 10)
+function roomProps(id,g,M){
+  M(CYL(2,2,.05,20),'#ffffff',0,.03,0);g.children[g.children.length-1].material=mat(VIL[id].roof);  // a rug in the job colour
+  if(id==='baker'){M(BOX(2.4,2,1.4),'#9a9aa6',-4.5,1,-3.6);M(BOX(1.6,1,.1),'#ff9a3d',-4.5,1,-2.85);M(BOX(4,1,1.2),'#b07a4a',2,.5,-3.5);row3(k=>M(CYL(.25,.25,.7,8),'#d8a05a',.7+k*1.2,1.15,-3.5));row3(k=>M(CYL(.45,.5,.9,8),'#f2f0ea',4.8,.45,-1+k*1.1))}
+  if(id==='gardener'){row3(k=>row3(j=>{M(CYL(.35,.28,.6,8),'#e07a4a',-5+j*1.2,.3,-3.6+k*1.1);M(ICO(.35,0),['#ff7ac3','#ffd166','#b05cff'][(j+k)%3],-5+j*1.2,.85,-3.6+k*1.1)}));M(BOX(3,1,1.2),'#b07a4a',3,.5,-3.5);M(CYL(.3,.25,.7,8),'#5ec8ff',3,1.35,-3.5)}
+  if(id==='fisher'){const aq=mesh(BOX(3,1.6,1),new THREE.MeshLambertMaterial({color:'#6ec6ff',transparent:true,opacity:.55}),-3.5,1.4,-4);g.add(aq);M(BOX(3.1,.6,1.1),'#5a4636',-3.5,.3,-4);
+    const f=sprite('🐠',.8);f.position.set(-3.5,1.5,-3.4);g.add(f);row3(k=>M(CYL(.05,.05,2.6,4),'#8a5a33',3+k*.6,1.3,-4.6));M(BOX(2,.5,1.2),'#2f6fdc',3,.25,-1)}
+  if(id==='smith'){M(BOX(1.4,.8,.8),'#3a3a44',-3,.9,-3);M(CYL(.3,.5,.5,6),'#3a3a44',-3,.25,-3);M(BOX(2.6,1.6,1.4),'#6b6b78',3.5,.8,-3.8);M(BOX(1.4,.5,.1),'#ff6a00',3.5,1,-3.05);row3(k=>M(BOX(.15,1.6,.05),'#c9ccd6',-5.5+k*.6,2.2,-4.9))}
+  if(id==='library'){for(let s=0;s<3;s++){M(BOX(3,3.4,.8),'#8a5a3b',-4.5+s*4.5,1.7,-4.4);for(let r=0;r<3;r++)M(BOX(2.6,.6,.6),['#e84a5f','#2f6fdc','#2fbf71','#ffcd3c'][(s+r)%4],-4.5+s*4.5,.7+r*1,-4.2)}M(BOX(1.4,.9,1.4),'#7b5cff',0,.45,1);M(BOX(1.4,1,.3),'#7b5cff',0,1.1,.4)}
+  if(id==='bees'){row3(k=>M(CYL(.35,.35,.7,10),'#ffcd3c',-5+k*1,1.25,-4.3));M(BOX(3.6,.15,.8),'#8a5a33',-4,.9,-4.3);M(BOX(1,1.1,1),'#fff1a8',3.5,.55,-3.5);M(BOX(1.15,.2,1.15),'#e8a93a',3.5,1.2,-3.5);const b=sprite('🐝',.6);b.position.set(3.5,2,-3);g.add(b)}
+  if(id==='music'){M(BOX(3.2,1.2,1.4),'#2b2b38',-3.5,.6,-3.8);M(BOX(3,.08,.5),'#ffffff',-3.5,1.24,-3.2);M(CYL(.7,.7,.8,14),'#e84a5f',3,.4,-3.5);M(CYL(.5,.5,.6,14),'#ffcd3c',4.6,.3,-2.5);const n=sprite('🎵',.7);n.position.set(-3,2.4,-3.6);g.add(n)}
+  if(id==='inventor'){M(BOX(4,1,1.4),'#9a9aa6',-3,.5,-3.8);row3(k=>{const ge=mesh(new THREE.TorusGeometry(.35,.1,5,8),mat('#ffcd3c'),-4.2+k*1.1,1.15,-3.8);ge.rotation.x=Math.PI/2;g.add(ge)});
+    const r=makeHuman({robot:1,shirt:'#9aa3b5',pants:'#6b7488'});r.position.set(3.5,0,-3);r.scale.setScalar(.8);g.add(r)}
+  if(id==='doctor'){M(BOX(1.6,.6,3),'#ffffff',-4,.5,-2.8);M(BOX(1.5,.15,1),'#5ec8ff',-4,.85,-3.6);M(BOX(1.8,2.6,.8),'#f2f0ea',3.5,1.3,-4.4);const c=sprite('➕',1);c.position.set(3.5,3.1,-4);g.add(c);M(CYL(.4,.3,.6,8),'#e07a4a',1,.3,-4.2);M(ICO(.5,0),'#3fae5a',1,.9,-4.2)}
+  function row3(f){for(let k=0;k<3;k++)f(k)}}
+function buildVillage(){const S0=G.scene;G.rooms=[];G.village=[];
+  // grass for the village, the plaza paving in the middle, a ring road and paths out to every dock
+  const grass=mesh(new THREE.CylinderGeometry(HUB_R-3,HUB_R-3,.1,72),mat('#9ad27f'),PLZ.x,-.03,PLZ.z,false);S0.add(grass);
+  const pave=mesh(new THREE.CylinderGeometry(31,31,.1,64),mat('#f6e7c8'),PLZ.x,-.01,PLZ.z,false);S0.add(pave);
+  const road=new THREE.Mesh(new THREE.RingGeometry(36.5,39.5,72),mat('#e2c79a'));road.rotation.x=-Math.PI/2;road.position.set(PLZ.x,.05,PLZ.z);S0.add(road);
+  WORLDS.forEach((w,i)=>{const a=homeAng(i),q=polar(51,a),p=mesh(BOX(3.4,.1,40),mat('#e2c79a'),q.x+PLZ.x,.03,q.z+PLZ.z,false);p.rotation.y=a;S0.add(p)});
+  G.roomsG=new THREE.Group();G.roomsG.visible=false;S0.add(G.roomsG);
+  VILLAGERS.forEach((v,i)=>{const a=borderAng(i),c=polar(HOUSE_R,a).add(PLZ),g=new THREE.Group();g.position.copy(c);g.rotation.y=a+Math.PI;S0.add(g);
+    const M=(geo,col,x,y,z)=>{const m=mesh(geo,mat(col),x,y,z);g.add(m);return m};
+    // the house: body, roof, door, windows, chimney, sign
+    const W=9,D=7,H=4.2;M(BOX(W,H,D),v.body,0,H/2,0);
+    const r1=M(BOX(W+.6,.3,D*.62),v.roof,0,H+1.15,D*.25),r2=M(BOX(W+.6,.3,D*.62),v.roof,0,H+1.15,-D*.25);r1.rotation.x=-.55;r2.rotation.x=.55;M(BOX(W,1.9,.1),v.body,0,H+.6,D/2-.05);M(BOX(W,1.9,.1),v.body,0,H+.6,-D/2+.05);
+    M(BOX(1.6,2.6,.12),'#6b4a2f',0,1.3,D/2+.02);M(ICO(.1,0),'#ffd166',.5,1.3,D/2+.12);[-2.8,2.8].forEach(x=>{M(BOX(1.4,1.3,.1),'#bfe9ff',x,2.4,D/2+.03);M(BOX(1.6,.12,.2),'#ffffff',x,1.7,D/2+.1)});
+    if(['baker','smith','inventor'].includes(v.id))M(BOX(.8,2,.8),'#9a9aa6',2.6,H+1.8,-1.2);
+    M(BOX(.9,.5,.9),v.roof,-3.6,.25,D/2+1.6);M(ICO(.45,0),'#3fae5a',-3.6,.8,D/2+1.6);M(BOX(.9,.5,.9),v.roof,3.6,.25,D/2+1.6);M(ICO(.45,0),'#ff9ec7',3.6,.8,D/2+1.6);
+    const sign=labelSprite(`${v.icon} ${v.name}'s ${v.place}`);sign.position.copy(c).add(polar(D/2+.4,a+Math.PI)).setY(H+3.6);sign.scale.multiplyScalar(.7);S0.add(sign);
+    // the backyard: a fence with a gate, and things for the job
+    const yg=new THREE.Group();yg.position.set(0,0,-D/2);g.add(yg);const YM=(geo,col,x,y,z)=>{const m=mesh(geo,mat(col),x,y,z);yg.add(m);return m};
+    const fence=[];for(let x=-6;x<=6;x+=1.5){fence.push([x,-10.5]);if(Math.abs(x)>1)fence.push([x,-.2])}for(let z=-9;z<=-1.5;z+=1.5)fence.push([-6,z],[6,z]);
+    fence.forEach(([x,z])=>{YM(BOX(.18,1.1,.18),'#ffffff',x,.55,z);const w=v3(x,0,z-D/2).applyAxisAngle(v3(0,1,0),a+Math.PI).add(c);addSolid(w.x,w.z,.3)});
+    YM(BOX(12,.12,.1),'#ffffff',0,.85,-10.5);[-6,6].forEach(x=>{const r=YM(BOX(.1,.12,9),'#ffffff',x,.85,-6)});
+    yardProps(v.id,yg,YM);
+    addSolid(c.x,c.z,4.4);addSolid(...[polar(2.2,a+Math.PI/2).add(c)].flatMap(q=>[q.x,q.z]),3.4);addSolid(...[polar(2.2,a-Math.PI/2).add(c)].flatMap(q=>[q.x,q.z]),3.4);
+    // the door leads inside
+    const door=c.clone().add(polar(D/2+1.1,a+Math.PI));G.staticTriggers.push({id:'house'+i,kind:'house',k:i,pos:door,r:1.3});
+    // the home inside, far below (only shown while you're in it)
+    const rc=v3(c.x,ROOM_Y,c.z),R=new THREE.Group();R.position.copy(rc);G.roomsG.add(R);const RM=(geo,col,x,y,z)=>{const m=mesh(geo,mat(col),x,y,z);R.add(m);return m};
+    const wm=new THREE.MeshLambertMaterial({map:wallTex(v.wall,v.stripe,v.motif)}),RW=14,RD=10;
+    R.add(new THREE.Mesh(new THREE.BoxGeometry(RW,.2,RD),mat(v.floor)));R.children[0].position.y=-.1;
+    const back=new THREE.Mesh(new THREE.BoxGeometry(RW,5,.3),wm);back.position.set(0,2.5,-RD/2);R.add(back);
+    [-1,1].forEach(sd=>{const w=new THREE.Mesh(new THREE.BoxGeometry(.3,5,RD),wm);w.position.set(sd*RW/2,2.5,0);R.add(w)});
+    RM(BOX(RW,.8,.3),v.body,0,.4,RD/2);RM(BOX(1.8,.06,1),'#6b4a2f',0,.05,RD/2-.8);
+    const pic=sprite(v.icon,1.4);pic.position.set(0,3.4,-RD/2+.3);R.add(pic);
+    roomProps(v.id,R,RM);
+    const rl=labelSprite(`🚪 Back outside`);rl.position.set(0,1.6,RD/2-.6);rl.scale.multiplyScalar(.5);R.add(rl);
+    G.rooms.push({k:i,x:rc.x,z:rc.z,w:RW,d:RD,v,door,exit:v3(rc.x,ROOM_Y,rc.z+RD/2-1)});
+    G.staticTriggers.push({id:'hexit'+i,kind:'houseExit',k:i,pos:v3(rc.x,ROOM_Y,rc.z+RD/2-.7),r:1.1});
+    // the villager: some have a walking job already (baker, gardener, fisher); the others potter about in front of their house
+    if(!['baker','gardener','fisher'].includes(v.id)){const o=makeHuman({...playerLook('vil'+v.id),...v.look});o.position.copy(c).add(polar(D/2+2.6,a+Math.PI));o.rotation.y=a+Math.PI;S0.add(o);
+      o.userData.talk=v.id;G.village.push({o,pts:[c.clone().add(polar(D/2+2.4,a+Math.PI+.25)),c.clone().add(polar(D/2+2.4,a+Math.PI-.25)),c.clone().add(polar(D/2+5,a+Math.PI))],i:0,wait:2+i,sp:1.1})}});
+}
+function villageTick(t){if(!G.village)return;const dt=Math.min(.1,t-(G.vlast||t));G.vlast=t;
+  G.village.forEach(v=>{const o=v.o;let mv=0;waveAt(v,t,o);if(v.wait>0)v.wait-=dt;else{const d=v.pts[v.i].clone().sub(o.position);d.y=0;
+    if(d.length()<.3){v.i=(v.i+1)%v.pts.length;v.wait=3+Math.random()*5}else if(npcStep(o,d,Math.min(d.length(),v.sp*dt)))mv=1;else v.i=(v.i+1)%v.pts.length}animOf(o)(t+o.id,mv)});
+  // 💬 a Talk button when you're next to someone
+  let best=null,bd=3.4;if(G.P&&!modalOpen()){const P=G.P.position;const all=[...G.village.map(v=>v.o),...((G.life&&G.life.v)||[]).map(v=>v.o)];
+    all.forEach(o=>{if(!o.userData.talk||!o.visible)return;const d=Math.hypot(P.x-o.position.x,P.z-o.position.z);if(d<bd&&Math.abs(P.y-o.position.y)<5){bd=d;best=o}})}
+  let b=$('#talkBtn');if(best){if(!b){b=document.createElement('button');b.id='talkBtn';b.className='btn gold';document.body.appendChild(b)}const V=VIL[best.userData.talk];
+    if(b.dataset.who!==V.id){b.dataset.who=V.id;b.textContent=`💬 Talk to ${V.name}`;b.onclick=()=>openTalk(V.id)}}else if(b)b.remove()}
+function openTalk(id,lineK){const V=VIL[id],st=(S.vil=S.vil||{})[id]||(S.vil[id]={f:0,d:'',n:0}),k=lineK??(st.n++%V.lines.length);
+  const img=portrait('vil_'+id,()=>makeHuman({...playerLook('vil'+id),...(V.look||{hat:'cap',scale:.8})}));const done=st.d===today();
+  openModal(`<div class="row" style="gap:12px;align-items:flex-start"><img src="${img||''}" width="110" height="110" alt="" style="flex:none;background:var(--bg);border-radius:16px">
+    <div style="flex:1"><h2 style="margin:0">${V.icon} ${V.name} <span class="dim" style="font-size:15px">${V.title}</span></h2><div style="font-size:14px">${'❤️'.repeat(Math.min(5,st.f))}${'🤍'.repeat(Math.max(0,5-st.f))} <span class="dim">friendship</span></div>
+    <p style="font-size:18px;margin:8px 0">"${V.lines[k]}"</p></div></div>
+    <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn alt" id="tMore">💬 Tell me more</button>${done?'<span class="chip">✅ You helped today</span>':`<button class="btn gold" id="tHelp">🙋 Can I help? (+30 💎)</button>`}<button class="btn alt" id="tBye">👋 Bye</button></div>`);
+  $('#tMore').onclick=()=>openTalk(id);$('#tBye').onclick=()=>closeModal();const h=$('#tHelp');if(h)h.onclick=()=>talkHelp(id)}
+function talkHelp(id){const V=VIL[id],i=topIsland(),zs=WORLDS[i].zones,z=zs[Math.floor(Math.random()*zs.length)],q=qFor(z,level(z[0]));
+  openModal(`<div class="center"><div class="big">${V.icon}</div><p style="font-size:17px">${V.name}: "Oh, thank you! I'm stuck on this one…"</p>
+    ${q.story?`<div class="story">${q.story}</div>`:''}<div class="prompt">${q.prompt}</div>${q.text?`<div class="qtext">${q.text}</div>`:''}${q.svg?`<div class="center">${q.svg}</div>`:''}
+    <div class="choices">${q.choices.map((c,k)=>`<button class="ch" data-tc="${k}">${c}</button>`).join('')}</div><div id="tfb"></div></div>`);
+  document.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.tc]===String(q.ans),st=S.vil[id];document.querySelectorAll('[data-tc]').forEach(x=>x.disabled=true);
+    st.d=today();if(ok){st.f=Math.min(5,st.f+1);S.gems+=30;jingle([523,659,784]);confetti(15,[V.icon,'❤️'])}
+    $('#tfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?`✅ ${V.name}: "You're a star! Thank you!" +30 💎 and a ❤️`:`${V.name}: "Hmm, I think it's <b>${q.ans}</b>. Thanks for trying! Come back tomorrow."`}</div><div class="center" style="margin-top:8px"><button class="btn" id="tOk">OK</button></div>`;
+    $('#tOk').onclick=()=>{closeModal();render()};save(true);renderHeader()})}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

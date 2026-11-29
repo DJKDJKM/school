@@ -3,6 +3,7 @@
 A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
 - **An open sea.** Hatchery Plaza is in the middle; each grade's **home island** (guide + grade boss) lies far out at sea, with its **topic islands** scattered around it. Walk off any beach and you hop into a boat ⛵.
+- **🏘️ The village:** Hatchery Plaza is now a big island with a village around it: 9 villagers (baker, gardener, fisher, blacksmith, librarian, beekeeper, musician, inventor, doctor), each with a unique house, a backyard for their job, and a home inside with its own wallpaper and furniture. Walk up to anyone and press 💬 Talk; each villager has a daily question (+30 💎 and a friendship heart).
 - **⚓ Ships:** bigger boats and docks (with ships moored at them), and a Shipyard on the plaza: rubber duck, sailing yacht, pirate ship, Viking longship, speedboat (up to 80% faster) and a secret golden yacht. Other players see your ship.
 - **💬 Grade chat** (bottom bar): the class board as a live chat with bubbles (refreshes every few seconds, 🚩 report, the teacher reads everything).
 - **🎮 Gimkit:** in `teacher.html`, type a Gimkit game code and pick the grade; students get a pop-up and a banner with the code and a Join button, plus an announcement.

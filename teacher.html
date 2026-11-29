@@ -54,14 +54,16 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 </style>
 </head>
 <body>
-<header><h1>🥚 Questlings · Teacher View</h1><span class="dim" id="when"></span>
+<header><h1>🥚 Questlings · Teacher View</h1><span class="dim" id="hi"></span><span class="dim" id="when"></span>
+  <a class="btn alt" href="./" style="text-decoration:none">🎮 Back to the game</a>
   <button class="btn alt" id="refresh" style="display:none">↻ Refresh</button>
   <button class="btn alt" id="csv" style="display:none">⬇ Download CSV</button>
   <button class="btn alt" id="out" style="display:none">Log out</button></header>
 <main>
   <div class="card" id="login">
     <h2 style="margin-top:0">See your class</h2>
-    <p class="dim">Type the teacher key you set in the Google Sheet's Apps Script (<code>TEACHER_KEY</code>).</p>
+    <p class="dim">Type the teacher key you set in the Google Sheet's Apps Script (<code>TEACHER_KEY</code>). This page remembers it on this computer.</p>
+    <p class="dim" id="nosync" style="display:none">⚠️ The class Google Sheet isn't connected yet, so there's no sync address. Set it up first (README → "Class logins + teacher view"), then paste its <code>/exec</code> address below.</p>
     <label for="url">Class sync address</label><input class="inp" id="url" placeholder="https://script.google.com/macros/s/…/exec">
     <label for="key">Teacher key</label><input class="inp" id="key" type="password">
     <div style="margin-top:14px"><button class="btn" id="go">Show my class</button></div>
@@ -88,25 +90,27 @@ label{display:block;font-weight:600;margin:12px 0 4px}
     </div>
   </div>
 </main>
-<script src="accounts.js"></script>
-<script src="topics.js"></script>
+<script src="accounts.js?v=kg1"></script>
+<script src="topics.js?v=kg1"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-const GRADE_NAMES=['Sunny Shore','Mossy Meadow','Crystal Caves','Clockwork Canyon','Cloudtop Isles','Prism Peaks','Ember Peaks','Starlit Deep'];
+const GRADE_NAMES=['Sunny Shore','Mossy Meadow','Crystal Caves','Clockwork Canyon','Cloudtop Isles','Prism Peaks','Ember Peaks','Starlit Deep','Toybox Bay'];
+// Kindergarten is grade 9 inside the game; it is listed first here
+const GRADE_LIST=[9,1,2,3,4,5,6,7,8],gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
 const LIB=window.QUEST_TOPICS||{},MAXS=10;
 let SPAWNED={};
 const defaults=g=>(LIB[g]||[]).slice(0,6).map(t=>t[5]);
 const spawnedOf=g=>SPAWNED[g]||defaults(g);
 function drawIslands(){const g=+$('#islG').value||1,on=spawnedOf(g);
-  $('#isl').innerHTML=`<div class="islg" style="grid-column:1/-1;columns:3 230px;column-gap:24px"><b>Grade ${g} · ${GRADE_NAMES[g-1]}</b>${(LIB[g]||[]).map((t,k)=>`<label style="break-inside:avoid"><input type="checkbox" data-id="${t[5]}" ${on.includes(t[5])?'checked':''}> ${esc(t[3])}${k<6?' <span class="dim">(default)</span>':''}</label>`).join('')}</div>`;
+  $('#isl').innerHTML=`<div class="islg" style="grid-column:1/-1;columns:3 230px;column-gap:24px"><b>${gName(g)} · ${GRADE_NAMES[g-1]}</b>${(LIB[g]||[]).map((t,k)=>`<label style="break-inside:avoid"><input type="checkbox" data-id="${t[5]}" ${on.includes(t[5])?'checked':''}> ${esc(t[3])}${k<6?' <span class="dim">(default)</span>':''}</label>`).join('')}</div>`;
   $('#islCount').textContent=` ${on.length}/${MAXS} islands spawned`;
   document.querySelectorAll('#isl input').forEach(c=>c.onchange=()=>{let ids=spawnedOf(g).slice();
     if(c.checked){if(ids.length>=MAXS){c.checked=false;$('#islMsg').textContent=`⚠️ Up to ${MAXS} islands per grade. Untick one first.`;return}ids.push(c.dataset.id)}else ids=ids.filter(x=>x!==c.dataset.id);
     if(!ids.length){c.checked=true;$('#islMsg').textContent='⚠️ Keep at least one island.';return}
     SPAWNED[g]=ids;$('#islMsg').textContent='Not saved yet.';$('#islCount').textContent=` ${ids.length}/${MAXS} islands spawned`})}
 async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok)SPAWNED=o.spawned||{}}catch(e){}
-  if(!$('#islG').options.length){$('#islG').innerHTML=GRADE_NAMES.map((n,i)=>`<option value="${i+1}">Grade ${i+1} · ${n}</option>`).join('');$('#islG').onchange=drawIslands}drawIslands()}
+  if(!$('#islG').options.length){$('#islG').innerHTML=GRADE_LIST.map(g=>`<option value="${g}">${gName(g)} · ${GRADE_NAMES[g-1]}</option>`).join('');$('#islG').value='1';$('#islG').onchange=drawIslands}drawIslands()}
 async function saveIslands(){const m=$('#islMsg');m.textContent='Saving…';
   try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'settings',key:$('#key').value,spawned:SPAWNED})})).json();
     m.textContent=o.ok?'✅ Saved. Students see the new islands when they reload the game.':'⚠️ '+o.error}catch(e){m.textContent='⚠️ Could not save: check the sync address.'}}
@@ -117,6 +121,8 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const ACC=window.QUEST_ACCOUNTS||{};
 $('#url').value=store.get('qt.url')||ACC.sync||'';
 $('#key').value=store.get('qt.key')||'';
+if(store.get('qt.teacher'))$('#hi').textContent='👋 Hi, '+store.get('qt.teacher');
+if(!$('#url').value)$('#nosync').style.display='';
 let DATA=[],sortKey='name',sortDir=1,timer=null;
 
 function ago(ms){if(!ms)return'never';const m=Math.round((Date.now()-ms)/60000);if(m<1)return'just now';if(m<60)return m+' min ago';
@@ -126,7 +132,7 @@ const pct=(a,b)=>b?Math.round(100*a/b):null;
 let MSGS=[];
 const nameOf=id=>{const s=DATA.find(x=>x.id===id);return s?s.name:''};
 async function loadMsgs(){const url=$('#url').value.trim();try{const o=await (await fetch(`${url}?type=msgs&key=${encodeURIComponent($('#key').value)}`)).json();if(o.ok){MSGS=o.msgs;drawMsgs()}else $('#tmMsg').textContent='⚠️ '+o.error}catch(e){$('#tmMsg').textContent='⚠️ Could not load messages.'}}
-function drawMsgs(){const f=$('#tmF').value,toLbl=m=>m.to.startsWith('grade:')?`📢 Grade ${m.to.slice(6)} board`:m.to.startsWith('ann:')?(m.to==='ann:0'?'📢 Announcement · all grades':`📢 Announcement · Grade ${m.to.slice(4)}`):m.to==='teacher'?'👩‍🏫 to you':m.to.startsWith('reply:')?`↩️ your reply to ${esc(m.toName||'a student')}`:`✉️ private to ${esc(m.toName||'a classmate')}`;
+function drawMsgs(){const f=$('#tmF').value,toLbl=m=>m.to.startsWith('grade:')?`📢 ${gName(m.to.slice(6))} board`:m.to.startsWith('ann:')?(m.to==='ann:0'?'📢 Announcement · all grades':`📢 Announcement · ${gName(m.to.slice(4))}`):m.to==='teacher'?'👩‍🏫 to you':m.to.startsWith('reply:')?`↩️ your reply to ${esc(m.toName||'a student')}`:`✉️ private to ${esc(m.toName||'a classmate')}`;
   const L=MSGS.filter(m=>f==='all'||(f==='reported'&&(m.reports||m.hidden))||(f==='teacher'&&m.to==='teacher')||(f==='class'&&m.to.startsWith('grade:'))||(f==='private'&&/^[0-9a-f]{64}$/.test(m.to)));
   $('#tmlist').innerHTML=L.length?L.map(m=>`<div class="tm ${m.reports?'rep':''} ${m.hidden?'hid':''} ${m.to.startsWith('ann:')?'ann':''}"><div class="h"><b>${esc(m.from)}</b><span class="dim">${m.grade?'Grade '+esc(m.grade)+' · ':''}${toLbl(m)}</span>${m.reports?`<b style="color:#c62828">🚩 reported ×${m.reports}</b>`:''}${m.hidden?`<span class="dim">(hidden${m.hidden==='teacher'?' by you':''})</span>`:''}<span class="t">${ago(m.t)}</span></div>
     <div class="b">${esc(m.text)}</div>${m.fromId!=='teacher'?`${m.hidden?`<button class="btn alt" data-unhide="${esc(m.mid)}">Show again</button>`:`<button class="btn alt" data-hide="${esc(m.mid)}">Hide</button>`}${m.to==='teacher'?`<button class="btn alt" data-reply="${esc(m.fromId)}" data-who="${esc(m.from)}">Reply privately</button>`:''}`:`<button class="btn alt" data-hide="${esc(m.mid)}">Delete</button>`}</div>`).join(''):'<p class="dim">No messages here yet.</p>';
@@ -168,7 +174,7 @@ function draw(){
   const rows=DATA.filter(s=>(!q||String(s.name).toLowerCase().includes(q))&&(!only||(s.help||[]).length))
     .sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return(typeof x==='string'?x.localeCompare(y):x-y)*sortDir});
   $('#rows').innerHTML=rows.map(s=>`<tr><td><b>${esc(s.name)}</b>${s.placed?'':' <span class="tag off" title="Has not taken the level check">no level check</span>'}</td>
-    <td>${s.grade||'–'}</td><td>${ago(s.updated)}</td><td>${Math.round((s.playSec||0)/60)}</td><td>${s.answered||0}</td><td>${s.answered?pct(s.right,s.answered)+'%':'–'}</td>
+    <td>${s.grade?gShort(s.grade):'–'}</td><td>${ago(s.updated)}</td><td>${Math.round((s.playSec||0)/60)}</td><td>${s.answered||0}</td><td>${s.answered?pct(s.right,s.answered)+'%':'–'}</td>
     ${TOPICS.map(([k])=>{const L=s.levels?.[k]||1,a=s.acc?.[k];return`<td class="lv l${L}" title="${a==null?'Not tried yet':a+'% right'}">${L}</td>`}).join('')}
     <td>${s.unlocked||1}/8</td><td>${s.bosses||0}</td><td>${s.pets||0}</td><td class="help">${esc((s.help||[]).join(', '))}</td></tr>`).join('')
     ||'<tr><td colspan="20" class="dim">No students yet. Progress shows up here after students log in and answer a few questions.</td></tr>';
@@ -176,12 +182,12 @@ function draw(){
 function csv(){
   const head=['Student','Grade','Last played','Minutes','Answered','% right',...TOPICS.map(t=>t[1]+' level'),...TOPICS.map(t=>t[1]+' % right'),'Lands open','Bosses','Pets','Needs help with'];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  const lines=[head.map(q).join(',')].concat(DATA.map(s=>[s.name,s.grade||'',s.updated?new Date(s.updated).toLocaleString():'',Math.round((s.playSec||0)/60),s.answered||0,
+  const lines=[head.map(q).join(',')].concat(DATA.map(s=>[s.name,(s.grade?gShort(s.grade):''),s.updated?new Date(s.updated).toLocaleString():'',Math.round((s.playSec||0)/60),s.answered||0,
     s.answered?pct(s.right,s.answered):'',...TOPICS.map(t=>s.levels?.[t[0]]??''),...TOPICS.map(t=>s.acc?.[t[0]]??''),s.unlocked||1,s.bosses||0,s.pets||0,(s.help||[]).join('; ')].map(q).join(',')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
-$('#anG').innerHTML='<option value="0">📢 All grades</option>'+GRADE_NAMES.map((n,i)=>`<option value="${i+1}">📢 Grade ${i+1}</option>`).join('');
+$('#anG').innerHTML='<option value="0">📢 All grades</option>'+GRADE_LIST.map(g=>`<option value="${g}">📢 ${gName(g)}</option>`).join('');
 $('#anSend').onclick=()=>{const t=$('#anT').value.trim();if(!t)return;tPost({type:'announce',grade:+$('#anG').value,text:t});$('#anT').value=''};
 $('#tmF').onchange=drawMsgs;$('#tmRef').onclick=loadMsgs;
 $('#go').onclick=load;$('#islSave').onclick=saveIslands;$('#islDef').onclick=()=>{const g=+$('#islG').value||1;delete SPAWNED[g];drawIslands();$('#islMsg').textContent='Not saved yet.'};$('#key').onkeydown=e=>{if(e.key==='Enter')load()};

@@ -229,7 +229,7 @@ function allMsgs_() {
 }
 function teacherMsg_(d) {
   if (d.type === 'announce') {
-    const g = +d.grade; if (!(g >= 0 && g <= 8)) return { ok: false, error: 'bad grade' };
+    const g = +d.grade; if (!(g >= 0 && g <= 9)) return { ok: false, error: 'bad grade' }; // 0 = everyone, 9 = Kindergarten
     const text = String(d.text || '').replace(/[<>]/g, ' ').trim().slice(0, 400);
     if (!text) return { ok: false, error: 'Write something first.' };
     return { ok: true, mid: addMsg_('teacher', 'Your teacher', g, 'ann:' + g, text) };

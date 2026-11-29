@@ -150,7 +150,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .conf{position:fixed;top:-20px;z-index:40;pointer-events:none;font-size:22px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (max-width:640px){#emotes{bottom:96px}#emoteRow{flex-wrap:wrap;width:184px}.grades{grid-template-columns:repeat(2,1fr)}.wprev{width:100%}#mini{width:110px;height:110px;top:118px}#help{display:none}#dock button{min-width:54px;padding:6px 8px;font-size:12px}.logo{font-size:18px}#hud{top:118px}}
-.hbtn{border:0;cursor:pointer;font:inherit}
+.hbtn{border:0;cursor:pointer;font:inherit}#mailBtn{background:#ffe9a8}#mailBtn:hover,#setBtn:hover{filter:brightness(.95)}body.mobile .hl{display:none}
 .badge{background:#ff3d6e;color:#fff;border-radius:999px;font-size:11px;padding:1px 6px}
 .msgs{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding-right:2px}
 .msg{background:var(--bg);border-radius:14px;padding:10px 12px}
@@ -191,8 +191,8 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
   <div class="chip" id="online" style="display:none">🌍</div>
   <div class="chip" id="hot" style="display:none;background:#ffe2c6;color:#c0450f" title="Hot streak: double gems!">🔥</div>
   <div id="eggs" title="Your incubators: right answers warm your eggs"></div>
-  <button class="chip hbtn" id="mailBtn" title="Messages">📬 <span class="badge" id="mailN" style="display:none">0</span></button>
-  <button class="chip hbtn" id="setBtn" title="Settings">⚙️</button>
+  <button class="chip hbtn" id="mailBtn" title="Messages">📬 <span class="hl">Messages</span> <span class="badge" id="mailN" style="display:none">0</span></button>
+  <button class="chip hbtn" id="setBtn" title="Settings">⚙️ <span class="hl">Settings</span></button>
 </header>
 <div id="loading">Building the island…</div>
 <div id="world"></div>
@@ -205,6 +205,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
   <button data-p="wardrobe"><span>👕</span>Wardrobe</button>
   <button data-p="shop"><span>🛒</span>Shop</button>
   <button id="placeBtn"><span>🧭</span>Level check</button>
+  <button id="mailDock" style="position:relative"><span>📬</span>Messages<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
 <div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
@@ -214,8 +215,8 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
-<script src="topics.js"></script>
-<script src="accounts.js"></script>
+<script src="topics.js?v=kg1"></script>
+<script src="accounts.js?v=kg1"></script>
 <script>
 "use strict";
 // ================= helpers =================
@@ -253,9 +254,13 @@ const WORLDS=[
     zones:[['ratio',4,5,'Speed & sharing in a ratio','7-0'],['geo',4,5,'Angles & triangle area','7-1'],['integers',1,3,'Negative numbers','integers'],['stats',1,3,'Mean, median & range','stats'],['circle',1,3,'Circles','circle'],['pct',1,3,'Discounts, tips & percent change','pct']]},
   {grade:8,name:'Starlit Deep',icon:'🌊',c1:'#a9c6ff',c2:'#233a8a',ground:'#6f8ee0',deco:'coral',landmark:'castle',boss:['🦑','Kraken Queen'],
     zones:[['alg',1,2,'One-step equations','8-0'],['alg',3,3,'Two-step equations','8-1'],['alg',4,5,'Brackets & dividing in equations','8-2'],['expr',1,3,'Expressions & like terms','expr'],['pythag',1,3,'The Pythagorean theorem','pythag'],['slope',1,3,'Slope & straight lines','slope']]},
+  {grade:9,k:1,name:'Toybox Bay',icon:'🧸',c1:'#ffc4e1',c2:'#e9579a',ground:'#f5a3c7',deco:'shapes',landmark:'book',boss:['🐘','Professor Peanut'],zones:[]},
 ];
-WORLDS.forEach(w=>{w.title=`Grade ${w.grade} · ${w.name}`});
-const OLD_IDX=[0,1,2,3,4,5,6,9]; // which boss / guide model each grade island uses
+// Kindergarten is grade 9 inside the game (so older saves keep their island numbers) and shows as "Kindergarten" / "K"
+const gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
+const GRADE_ORDER=[...WORLDS].sort((a,b)=>(a.k?0:a.grade)-(b.k?0:b.grade));
+WORLDS.forEach(w=>{w.title=`${gName(w.grade)} · ${w.name}`});
+const OLD_IDX=[0,1,2,3,4,5,6,9,7]; // which boss / guide model each grade island uses
 const SKILLS={place:'Place Value & Rounding',addsub:'Add & Subtract',muldiv:'Multiply & Divide',measure:'Time & Measurement',frac:'Fractions',
   geo:'Geometry',dec:'Decimals & Percents',word:'Word Problems',ratio:'Ratios & Rates',alg:'Equations',
   compare:'Comparing Numbers',pattern:'Patterns & Skip Counting',money:'Money',simp:'Simplifying Fractions',factors:'Factors & Multiples',mixed:'Mixed Numbers',volume:'Volume',
@@ -269,7 +274,7 @@ const topicIsland=k=>{const i=WORLDS.findIndex(w=>w.zones.some(z=>z[0]===k));ret
 // per topic island: star, star, egg/chest, then its guardian. The grade boss waits on the home island at the end.
 const PER=4,BOSS_DONE=25,MAX_SPAWN=10;
 const hashStr=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h};
-WORLDS.forEach(w=>{const L=(window.QUEST_TOPICS||{})[w.grade];w.lib=w.zones.map(z=>[z[0],z[1],z[2],z[3],z[4],z[4]]);w.def=w.lib.map(z=>z[5]);
+WORLDS.forEach(w=>{const L=(window.QUEST_TOPICS||{})[w.grade];w.lib=w.zones.map(z=>[z[0],z[1],z[2],z[3],z[4],z[4]]);if(!w.lib.length&&L)w.lib=L.slice(0,6);w.def=w.lib.map(z=>z[5]);
   if(L)L.forEach(t=>{if(!w.lib.some(x=>x[5]===t[5]))w.lib.push(t)})});
 function applySpawn(sp){WORLDS.forEach(w=>{let ids=(sp&&Array.isArray(sp[w.grade]))?sp[w.grade]:w.def;
   ids=ids.filter((id,k,a)=>a.indexOf(id)===k&&w.lib.some(z=>z[5]===id)).slice(0,MAX_SPAWN);if(!ids.length)ids=w.def;w.zones=ids.map(id=>w.lib.find(z=>z[5]===id))})}
@@ -294,6 +299,7 @@ const PETS=[
   ['cliff','🐐','Cliff',5,'common','gems',2],['tallie','🦒','Tallie',5,'rare','hint',2],['prismo','🦚','Prismo',5,'epic','luck',40],
   ['waddles','🐧','Waddles',5,'common','gems',3],['otto','🦦','Otto',5,'rare','warm',3],['frosty','🐻','Frosty',5,'epic','shield',3],
   ['scorchy','🦎','Scorchy',6,'common','time',5],['ladyspark','🐞','Ladyspark',6,'common','warm',2],['magmashell','🐢','Magmashell',6,'rare','shield',2],['blaze','🐉','Blaze',6,'epic','luck',50],['antler','🦌','Antler',6,'epic','shield',2],
+  ['chickpea','🐥','Chickpea',8,'common','gems',1],['piglet','🐷','Piglet',8,'common','warm',1],['whiskers','🐱','Whiskers',8,'rare','hint',1],['bamboo','🐼','Bamboo',8,'epic','luck',25],
   ['finn','🐠','Finn',7,'common','xp',100],['inky','🐙','Inky',7,'rare','hint',3],['splash','🐬','Splash',7,'rare','warm',3],['leviathan','🐳','Leviathan',7,'legendary','gems',10],
 ].map(([id,e,n,w,r,t,v])=>({id,e,n,w,r,t,v}));
 
@@ -933,7 +939,7 @@ let KEY='questlings.v4',USER=null;
 function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
-function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};
+function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};if(!Array.isArray(s.progress))s.progress=[];while(s.progress.length<WORLDS.length)s.progress.push(0);
   // older saves counted islands by position ("2-3"); now they're counted by topic id ("2:3-1")
   const nz={};for(const k in s.zp){const m=/^(\d+)-(\d+)$/.exec(k),w=m&&WORLDS[+m[1]],z=w&&w.lib[+m[2]];if(m){if(z)nz[`${m[1]}:${z[5]}`]=Math.max(nz[`${m[1]}:${z[5]}`]||0,s.zp[k])}else nz[k]=Math.max(nz[k]||0,s.zp[k])}s.zp=nz;
   return s}
@@ -954,7 +960,7 @@ function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=sy
 function summary(){const levels={},acc={},help=[];let answered=0,right=0;
   TOPIC_KEYS.forEach(k=>{const s=sk(k);levels[k]=level(k);acc[k]=s.total?Math.round(100*s.right/s.total):null;
     answered+=s.total;right+=s.right;if(s.total>=6&&s.right/s.total<.6)help.push(SKILLS[k])});
-  return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,S.grade||1),bosses:S.progress.filter(p=>p>=BOSS_DONE).length,pets:Object.keys(S.pets).length,
+  return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,myG()),bosses:S.progress.filter(p=>p>=BOSS_DONE).length,pets:Object.keys(S.pets).length,
     playSec:Math.round(S.playSec||0),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
 function cloudPush(force){
   if(!syncOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
@@ -990,7 +996,8 @@ setInterval(()=>{if(USER&&document.visibilityState==='visible'&&Date.now()-lastI
 addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
 function daily(){if(S.daily.d!==today())S.daily={d:today(),c:0,claimed:false,ka:0};return S.daily}
 const sk=k=>S.skills[k]||(S.skills[k]={m:0,right:0,total:0});
-const isOpen=i=>i<Math.max(S.unlocked,S.grade||1);
+const myG=()=>S.grade===9?1:(S.grade||1);
+const isOpen=i=>!!WORLDS[i].k||i<Math.max(S.unlocked,myG());
 let TEACHER={};
 const topicOpen=i=>isOpen(i);
 // progress: each topic island has its own 0–4 spots done (kept by topic id); the grade boss opens when all spawned islands are done
@@ -1000,7 +1007,7 @@ const zonesDone=i=>WORLDS[i].zones.every((_,z)=>zp(i,z)>=PER);
 const spotsDone=i=>WORLDS[i].zones.reduce((a,_,z)=>a+zp(i,z),0)+(bossDone(i)?1:0);
 function nodeState(i,j){if(nodeType(i,j)==='boss'){const d=bossDone(i);return{done:d,cur:!d&&zonesDone(i),ahead:!d&&!zonesDone(i)}}
   const z=zoneOfNode(j),k=j%PER,p=zp(i,z);return{done:p>k,cur:p===k,ahead:p<k}}
-const topIsland=()=>Math.min(WORLDS.length,Math.max(S.unlocked,S.grade||1))-1;
+const topIsland=()=>S.grade===9&&S.unlocked<2?WORLDS.findIndex(w=>w.k):Math.min(8,Math.max(S.unlocked,myG()))-1;
 const level=k=>Math.min(5,1+Math.floor(sk(k).m/20));
 const petLvl=id=>S.pets[id]?.lvl||1;
 const power=id=>PET[id].v*(petLvl(id)>=5?2:1);
@@ -1049,7 +1056,7 @@ let TEAM_TOTAL=null;
 function teamState(){if(!S.tm||S.tm.id!==EV.id+'-'+S.grade)S.tm={id:EV.id+'-'+S.grade,got:[]};return S.tm}
 function claimTeam(k){const t=TEAM_TIERS[k],st=teamState();if(st.got[k]||TEAM_TOTAL==null||TEAM_TOTAL<t.n)return;st.got[k]=1;S.gems+=t.gems;
   let extra='';if(k===2&&!S.owned['hand:trophy']){S.owned['hand:trophy']=true;extra=' and the 🏆 Team Trophy for your wardrobe'}
-  confetti(60,[t.icon,'👥','💎']);jingle([523,659,784,1047]);toast(`${t.icon} Grade ${S.grade} reached ${t.name}! +${t.gems} 💎${extra}`);render()}
+  confetti(60,[t.icon,'👥','💎']);jingle([523,659,784,1047]);toast(`${t.icon} ${gName(S.grade)} reached ${t.name}! +${t.gems} 💎${extra}`);render()}
 function evState(){if(!S.ev||S.ev.id!==EV.id)S.ev={id:EV.id,c:0,claimed:false};return S.ev}
 function claimEvent(){const st=evState();if(st.claimed||st.c<EVENT_GOAL)return;st.claimed=true;const [pid]=EV.pet,[slot,id,name,icon]=EV.item;
   if(!S.pets[pid])S.pets[pid]={lvl:1,xp:0};else petXP(pid,60);if(S.team.length<3&&!S.team.includes(pid))S.team.push(pid);S.owned[slot+':'+id]=true;
@@ -1067,7 +1074,7 @@ function renderHUD(){
     ${es.c>=EVENT_GOAL&&!es.claimed?'<button class="btn gold" id="evclaim" style="margin-top:6px">Claim prizes 🎁</button>':''}`;
   const ec=$('#evclaim');if(ec)ec.onclick=claimEvent;
   const tb=$('#team');if(S.grade&&serverURL()){const st=teamState(),T=TEAM_TOTAL,top=TEAM_TIERS[2].n;tb.style.display='';
-    tb.innerHTML=`👥 <b>Grade ${S.grade} team challenge</b> <span class="dim">(everyone in Grade ${S.grade})</span><br>${T==null?'<span class="dim">Connecting to the world…</span>':`${T.toLocaleString()} right answers together this month`}
+    tb.innerHTML=`👥 <b>${gName(S.grade)} team challenge</b> <span class="dim">(everyone in ${gName(S.grade)})</span><br>${T==null?'<span class="dim">Connecting to the world…</span>':`${T.toLocaleString()} right answers together this month`}
       <div class="meter tiers" style="margin-top:4px"><i style="width:${Math.min(100,(T||0)/top*100)}%;background:linear-gradient(90deg,#cd7f32,#c0c0c0,#ffd166)"></i>${TEAM_TIERS.map(t=>`<span style="left:${t.n/top*100}%">${t.icon}</span>`).join('')}</div>
       <div class="row" style="margin-top:6px;gap:6px">${TEAM_TIERS.map((t,k)=>st.got[k]?`<span class="chip">${t.icon} ✓</span>`:T!=null&&T>=t.n?`<button class="btn gold" data-tm="${k}" style="padding:4px 10px">${t.icon} Claim +${t.gems} 💎</button>`:`<span class="chip dim">${t.icon} ${t.n.toLocaleString()}</span>`).join('')}</div>`;
     tb.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>claimTeam(+b.dataset.tm))}else tb.style.display='none';
@@ -1494,6 +1501,10 @@ function makePadlock(){const g=new THREE.Group();M(g,BOX(1.6,1.3,.6),'#ffcd3c',0
 
 // who looks like what
 const PETSPEC={
+  chickpea:{c:'#ffe066',belly:'#fff6c4',r:.36,shape:[1,1,1],legs:2,legLen:.1,legC:'#ffa62b',snout:'beak',wings:'bird',wingC:'#ffd23c',eyeBig:1.25},
+  piglet:{c:'#ffb3c7',belly:'#ffd6e2',r:.42,shape:[1,.9,1.2],legs:4,legLen:.12,head:.32,ears:'tri',earIn:'#ff8fb0',snout:'short',snoutC:'#ff9ec0',tail:'thin'},
+  whiskers:{c:'#ffa95e',belly:'#fff0dc',r:.36,shape:[.9,.9,1.25],legs:4,legLen:.2,head:.3,ears:'tri',earIn:'#ffc0cb',snout:'short',snoutC:'#fff0dc',whiskers:1,tail:'thin'},
+  bamboo:{c:'#ffffff',belly:'#ffffff',r:.46,shape:[1,1,1.15],legs:4,legLen:.18,legR:.12,legC:'#2b2b38',head:.35,ears:'round',earC:'#2b2b38',snout:'short',snoutC:'#ffffff',mask:1},
   sealy:{c:'#8aa2b8',belly:'#d3dee8',r:.45,shape:[.9,.8,1.45],head:.32,headFwd:-.12,snout:'short',whiskers:1,fins:'flip',tail:'whale'},
   puffy:{c:'#f5c84c',belly:'#fff3c4',r:.48,spikes:'all',spikeC:'#c9962a',tail:'fish',fins:'side',float:1},
   flora:{c:'#ff8fb6',r:.36,shape:[.9,.9,1.25],legs:2,legLen:.8,legR:.045,legC:'#ff6f9e',neck:.55,head:.21,snout:'hook',beakC:'#2b2350',wings:'bird',wingC:'#ff6f9e',tail:'feather'},
@@ -1707,7 +1718,7 @@ function buildBorders(){const pts=[];
   segs.forEach(([a,b],k)=>{const d=b.clone().sub(a),len=d.length();q4.setFromUnitVectors(up,d.normalize());m4.compose(a.clone().lerp(b,.5).setY(.1),q4,v3(1,1,len));rope.setMatrixAt(k,m4)});
   const g=new THREE.Group();g.add(body,cap,rope);G.scene.add(g);G.anim.push(t=>{g.position.y=Math.sin(t*1.6)*.12});
   // a big floating sign where each grade's waters begin
-  WORLDS.forEach((w,i)=>{const q=polar(HUB_R+70,homeAng(i)),l=labelSprite(`${w.icon} Grade ${w.grade} waters`);l.position.set(q.x,4,q.z);l.scale.multiplyScalar(1.1);G.scene.add(l)})}
+  WORLDS.forEach((w,i)=>{const q=polar(HUB_R+70,homeAng(i)),l=labelSprite(`${w.icon} ${gName(w.grade)} waters`);l.position.set(q.x,4,q.z);l.scale.multiplyScalar(1.1);G.scene.add(l)})}
 function makeBoat(c='#e84a5f'){const g=new THREE.Group();
   const hull=mesh(new THREE.CylinderGeometry(1.5,1.05,1,8),mat('#b07a4a'),0,-.05,0);hull.scale.set(1,1,1.9);g.add(hull);
   const deck=mesh(new THREE.CylinderGeometry(1.32,1.32,.1,8),mat('#d9a066'),0,.42,0,false);deck.scale.set(1,1,1.9);g.add(deck);
@@ -1760,7 +1771,7 @@ function buildHub(rng){
   const gates=WORLDS.map((w,i)=>homeAng(i)),nearGate=a=>gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.2);
   // a dock and a signpost for every grade, pointing out to sea
   WORLDS.forEach((w,i)=>{const a=gates[i],q=polar(HUB_R-4.5,a);add(mesh(CYL(.12,.14,2.8,5),mat('#8a5a33'),q.x,1.4,q.z));
-    const s=add(labelSprite(`${w.icon} Grade ${w.grade} ⛵`));s.position.set(q.x,3.3+(i%2)*1.1,q.z);s.scale.multiplyScalar(.55);dock(polar(HUB_R-1,a),a)});
+    const s=add(labelSprite(`${w.icon} ${gName(w.grade)} ⛵`));s.position.set(q.x,3.3+(i%2)*1.1,q.z);s.scale.multiplyScalar(.55);dock(polar(HUB_R-1,a),a)});
   // lamps around the edge
   for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.1;if(nearGate(a))continue;const q=polar(HUB_R-2.2,a);
     add(mesh(CYL(.12,.15,3,6),mat('#5a4636'),q.x,1.5,q.z));add(mesh(ICO(.34,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.15,q.z,false))}
@@ -2059,7 +2070,7 @@ function areaAt(p){
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
   return{sea:1,key:'sea'+gradeAt(p)}}
 const areaOpen=a=>!a||a.plaza||a.sea||a.cave||isOpen(a.i);
-const lockTxt=i=>`Grade ${WORLDS[i].grade}: beat the ${WORLDS[i-1].boss[1]} to open`;
+const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
   if(!G.R)return;
@@ -2087,7 +2098,7 @@ function renderZone(force){
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
-  if(a.sea){const g=WORLDS[gradeAt(G.P.position)];Z.innerHTML=`⛵ <b>${g.icon} Grade ${g.grade} waters</b> · ${g.name}<br><span class="dim">the buoys mark each grade's waters · Shift = sail faster · 🗺️ map: M</span>`;return}
+  if(a.sea){const g=WORLDS[gradeAt(G.P.position)];Z.innerHTML=`⛵ <b>${g.icon} ${gName(g.grade)} waters</b> · ${g.name}<br><span class="dim">the buoys mark each grade's waters · Shift = sail faster · 🗺️ map: M</span>`;return}
   const i=a.i,w=WORLDS[i];
   if(a.cave){const z=w.zones[a.z];Z.innerHTML=`🕳️ <b>Hidden cave</b> under ${TOPIC_ICON[z[0]]} ${z[3]}<br><span class="dim">look for the ${colEmoji(i,a.z)} and a treasure chest · the gold ring takes you back up</span>`;return}
   if(a.islet){const z=w.zones[a.z];Z.innerHTML=`🏝️ <b>Treasure islet</b> · ${z[3]}<br><span class="dim">${S.puz[`${i}:${z[5]}`]?'the puzzle is solved: open the chest!':'solve the 🧩 puzzle on the big island to open the chest here'}</span>`;return}
@@ -2156,7 +2167,7 @@ function openLesson(i,tab=0){
   const w=WORLDS[i],gp=GUIDES_NAME[OLD_IDX[i]],found=G.chests[i].filter(c=>S.found[c.key]).length,ZN=nZ(i);
   const tabs=['🗺️ Overview',...w.zones.map(z=>`${TOPIC_ICON[z[0]]} ${z[3]}`)];
   let body='';
-  if(tab===0){body=`<p>Hi, I'm <b>${gp}</b>, your guide for <b>${w.title}</b>! Out in the sea around my island are <b>${ZN} topic islands</b> your teacher picked for Grade ${w.grade}. Sail to them in any order:</p>
+  if(tab===0){body=`<p>Hi, I'm <b>${gp}</b>, your guide for <b>${w.title}</b>! Out in the sea around my island are <b>${ZN} topic islands</b> your teacher picked for ${gName(w.grade)}. Sail to them in any order:</p>
       <ol class="zl">${w.zones.map((z,k)=>`<li><b>${TOPIC_ICON[z[0]]} ${z[3]}</b> <span class="dim">(${SKILLS[z[0]]}) · ${zp(i,k)}/${PER} done · ${colEmoji(i,k)} ${colCount(i,k)}/5 · 🧩 ${S.puz[`${i}:${z[5]}`]?'✓':'?'}</span></li>`).join('')}</ol>
       <h4>How this grade works</h4><ul>${ISLAND_HOWTO.map(t=>`<li>${t}</li>`).join('')}</ul>
       <p class="center">⭐ Challenges done: <b>${spotsDone(i)}/${ZN*PER+1}</b> · 🗝️ Treasures found: <b>${found}/${G.chests[i].length}</b></p>
@@ -2220,7 +2231,7 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
     G.tis[i].forEach((t,z)=>{const done=zp(i,z)>=PER;dot(t,TI_R,open?tint(w.ground,ZTINT[z%ZTINT.length]):'#b7b1c6',done?'#2ec27e':'#ffffff');
       if(open&&(!big||TI_R*sc>5)){const [a,b]=P(t);x.font=`700 ${big?11:14}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(done?'✓':z+1,a,b)}});
     dot(H,GH_R*1.6,open?'#fff6dc':'#b7b1c6','#2b2350');const [cx,cy]=P(H);
-    x.font=`700 ${big?13:14}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(open?w.grade:'🔒',cx,cy);
+    x.font=`700 ${big?13:14}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(open?gShort(w.grade):'🔒',cx,cy);
     if(big){const [lx,ly]=P(polar(HOME_R*.52,homeAng(i)));x.font='16px sans-serif';x.fillText(w.icon,lx,ly)}});
   const [px,py]=P(G.P.position),h=G.P.rotation.y;x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;
   x.beginPath();x.moveTo(px+Math.sin(h)*9,py+Math.cos(h)*9);x.lineTo(px+Math.sin(h+2.5)*7,py+Math.cos(h+2.5)*7);x.lineTo(px+Math.sin(h-2.5)*7,py+Math.cos(h-2.5)*7);x.closePath();x.fill();x.stroke();
@@ -2476,10 +2487,10 @@ function finishPlacement(){
   TOPIC_KEYS.forEach(k=>{const L=Q.res[k]||1;sk(k).m=(L-1)*20});S.placed=true;
   const rows=TOPIC_KEYS.map(k=>{const L=Q.res[k]||1;return`<div class="row" style="margin:6px 0"><b style="min-width:190px;text-align:left">${TOPIC_ICON[k]} ${SKILLS[k]}</b>
     <div class="meter"><i style="width:${L*20}%"></i></div><span>Level ${L}</span></div>`}).join('');
-  let fit=1;WORLDS.forEach(w=>{if(w.zones.every(z=>(Q.res[z[0]]||1)>=z[1]))fit=Math.max(fit,w.grade)});
+  let fit=1;WORLDS.forEach(w=>{if(!w.k&&w.zones.every(z=>(Q.res[z[0]]||1)>=z[1]))fit=Math.max(fit,w.grade)});
   confetti(30);jingle([523,659,784,1047]);
   openModal(`<div class="center"><h2 style="margin:0">🧭 Level check done!</h2><p>${Q.right}/${Q.i} right · +${Q.gems} 💎</p></div>${rows}
-    <div class="fb info">Based on this, <b>${WORLDS[fit-1].title}</b> looks like a good fit${S.grade&&fit!==S.grade?` (you picked Grade ${S.grade}; you can change your grade in 📚 Skills)`:''}.</div>
+    <div class="fb info">Based on this, <b>${WORLDS[fit-1].title}</b> looks like a good fit${S.grade&&fit!==S.grade?` (you picked ${gName(S.grade)}; you can change your grade in 📚 Skills)`:''}.</div>
     <p class="dim center">Questions now start at your level in every topic and keep adjusting as you play.</p>
     <div class="center"><button class="btn" id="done">Start exploring!</button></div>`);
   $('#done').onclick=()=>{closeModal();Q=null;render()};save(true);renderHeader();
@@ -2498,7 +2509,7 @@ function finish(){
   clearInterval(timerI);if(Q.type==='placement'){finishPlacement();return}if(Q.type==='treasure'){finishTreasure();return}if(Q.type==='adv'){finishAdv();return}const W=WORLDS[Q.w],acc=Q.i?Q.right/Q.i:0,stars=acc>=.99?3:acc>=.6?2:1;let extra='',win=true;
   const first=Q.type!=='practice'&&nodeState(Q.w,Q.node).cur,zkey=Q.type==='practice'||Q.boss?'':`${Q.w}:${tidOf(Q.w,zoneOfNode(Q.node))}`;
   if(Q.boss){win=Q.hp<=0;
-    if(win){if(first){S.progress[Q.w]=BOSS_DONE;if(Q.w+1<WORLDS.length){const was=isOpen(Q.w+1);S.unlocked=Math.max(S.unlocked,Q.w+2);if(!was)extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].title}</b> is now open!</p>`}
+    if(win){if(first){S.progress[Q.w]=BOSS_DONE;if(WORLDS[Q.w].k)extra+='<p>🎉 You finished Kindergarten! Grade 1 is waiting for you.</p>';else if(Q.w+1<WORLDS.length&&!WORLDS[Q.w+1].k){const was=isOpen(Q.w+1);S.unlocked=Math.max(S.unlocked,Q.w+2);if(!was)extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].title}</b> is now open!</p>`}
         else extra+='<p>🏆 You beat every grade island! Keep training to max out your skills and pets.</p>'}
       addEgg(Q.w,true);extra=`<p>🥚✨ You got a <b>Golden egg</b>! (rare or better)</p>`+extra;confetti(80);jingle([523,659,784,1047,1319,1568])}
     else{extra=`<p>The ${W.boss[1]} is still standing… You need 4 right answers to win. Try again! Your pets believe in you.</p>`}}
@@ -2541,23 +2552,23 @@ async function mailFetch(){if(!syncOn())return null;
     const prev=MAIL.data;MAIL.data=o;MAIL.last=Date.now();MAIL.err='';
     if(prev&&SET.notify&&!modalOpen()){const top=prev.msgs.length?prev.msgs[0].t:0;o.msgs.filter(m=>!m.mine&&m.t>top&&m.t>mailSeen()).slice(0,2).forEach(m=>toast(`📬 <b>${mesc(m.kind==='ann'?'📢 Announcement':m.from)}</b>: ${mesc(m.text.slice(0,70))}`))}
     mailBadge();return o}catch(e){MAIL.err='offline';return null}}
-function mailBadge(){const b=$('#mailN');if(!b)return;const seen=mailSeen(),n=MAIL.data?MAIL.data.msgs.filter(m=>!m.mine&&m.t>seen).length:0;b.style.display=n?'':'none';b.textContent=n>9?'9+':n}
+function mailBadge(){const b=$('#mailN');if(!b)return;const seen=mailSeen(),n=MAIL.data?MAIL.data.msgs.filter(m=>!m.mine&&m.t>seen).length:0;b.style.display=n?'':'none';b.textContent=n>9?'9+':n;const b2=$('#mailN2');if(b2){b2.style.display=b.style.display;b2.textContent=b.textContent}}
 setInterval(()=>{if(syncOn()&&document.visibilityState==='visible')mailFetch()},60000);
 function composeHtml(D){const cm=(D&&D.classmates)||[];
-  return `<label class="lbl">To<select class="inp" id="mto"><option value="class">📢 Everyone in Grade ${D?D.grade:''} (public class board)</option><option value="teacher">👩‍🏫 My teacher (private)</option>${cm.map(c=>`<option value="${mesc(c.id)}">✉️ ${mesc(c.name)} (private)</option>`).join('')}</select></label>
+  return `<label class="lbl">To<select class="inp" id="mto"><option value="class">📢 Everyone in ${gName(D?D.grade:'')} (public class board)</option><option value="teacher">👩‍🏫 My teacher (private)</option>${cm.map(c=>`<option value="${mesc(c.id)}">✉️ ${mesc(c.name)} (private)</option>`).join('')}</select></label>
     <label class="lbl">Message<textarea class="inp" id="mtext" maxlength="200" rows="3" placeholder="Write something kind…" style="resize:vertical"></textarea></label>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${['👋','🎉','😂','👍','❤️','🤔','⭐','🔥','🐾','🧩','🏝️','🥚'].map(e=>`<button class="pillb" data-emo="${e}" style="padding:4px 8px">${e}</button>`).join('')}<span class="dim" id="mcount" style="margin-left:auto">0/200</span></div>
     <div class="fb bad" id="merr" style="display:none"></div>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="msend">Send 📨</button></div>`}
 function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
   if(!syncOn()){openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages</h2><button class="x" id="mx" title="Close">✕</button></div>
-      <p>Messages work when your class plays with <b>logins</b> and the <b>class Google Sheet</b> (your teacher sets this up).</p>
+      <p>📭 <b>Messages aren't switched on yet.</b> Your teacher is still connecting the class Google Sheet. Check back soon!</p>
       <p>Then you can post on your grade's class board, write privately to a classmate or your teacher, and read your teacher's announcements.</p>`);$('#mx').onclick=()=>closeModal();return}
   const D=MAIL.data,write=tab==='write';
   const list=D?D.msgs.filter(m=>tab==='class'?(m.kind==='class'||m.kind==='ann'):(m.kind==='private'||m.kind==='teacher'||m.kind==='reply')):[];
   const item=m=>`<div class="msg ${m.kind}${m.mine?' mine':''}"><div class="mh"><b>${m.kind==='ann'?'📢 ':m.kind==='reply'?'👩‍🏫 ':''}${mesc(m.mine?'You':m.from)}</b>${m.kind==='private'?` <span class="dim">→ ${mesc(m.mine?m.toName:'you')}</span>`:m.kind==='teacher'?' <span class="dim">→ your teacher</span>':''}<span class="dim mt">${mago(m.t)}</span></div>
     <div class="mb">${m.hidden?'<i class="dim">Hidden until your teacher checks it.</i>':mesc(m.text)}</div>${!m.mine&&(m.kind==='class'||m.kind==='private')&&!m.hidden?`<button class="rep" data-rep="${mesc(m.mid)}" title="Report this message to your teacher">🚩 Report</button>`:''}</div>`;
-  openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages${D?` <span class="dim" style="font-size:14px">Grade ${D.grade}</span>`:''}</h2><button class="x" id="mx" title="Close">✕</button></div>
+  openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages${D?` <span class="dim" style="font-size:14px">${gName(D.grade)}</span>`:''}</h2><button class="x" id="mx" title="Close">✕</button></div>
     <div class="wtabs" style="margin-bottom:10px">${[['class','📢 Class board'],['private','✉️ Private'],['write','✏️ Write']].map(([k,n])=>`<button class="pillb ${k===tab?'on':''}" data-mt="${k}">${n}</button>`).join('')}<button class="pillb" id="mref" title="Refresh">🔄</button></div>
     ${write?composeHtml(D):`<div class="msgs">${!D?`<p class="dim center">${MAIL.err?'⚠️ '+mesc(MAIL.err):'Loading…'}</p>`:list.length?list.map(item).join(''):`<p class="dim center">${tab==='class'?'No posts yet. Be the first to say hi to your grade! 👋':'No private messages yet.'}</p>`}</div>`}
     <p class="dim" style="font-size:12px;margin:10px 0 0">🛡️ Be kind. Your teacher can read every message. Never share passwords, addresses or phone numbers. See something mean? Press 🚩 Report.</p>`);
@@ -2615,7 +2626,7 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   const end=e=>{if(e.pointerId!==id)return;id=null;G.joy=null;K.style.transform=''};J.addEventListener('pointerup',end);J.addEventListener('pointercancel',end);
   $('#runBtn').onclick=()=>{G.joyFast=!G.joyFast;$('#runBtn').classList.toggle('on',G.joyFast)};
   $('#zin').onclick=()=>{G.zoom=Math.max(.6,G.zoom*.85)};$('#zout').onclick=()=>{G.zoom=Math.min(2.2,G.zoom*1.18)};
-  $('#mailBtn').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
+  $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
   $('#zone').addEventListener('click',e=>{if(isMobile()&&!e.target.closest('button'))document.body.classList.toggle('hudopen')});
   applySet()}
 
@@ -2677,6 +2688,8 @@ function showLogin(){
   $('#login').onsubmit=async e=>{e.preventDefault();const err=$('#lerr'),raw=$('#lu').value,n=normName(raw);
     if(!window.crypto||!crypto.subtle){err.style.display='';err.textContent='Open the game from its https:// link (GitHub Pages) to log in.';return}
     const id=await sha256(`${ACCOUNTS.salt}:name:${n}`),h=await sha256(`${ACCOUNTS.salt}:${n}:${normCode($('#lc').value)}`);
+    if(n&&(ACCOUNTS.teachers||[]).includes(id)){beep(784);try{if(ACCOUNTS.sync&&!localStorage.getItem('qt.url'))localStorage.setItem('qt.url',ACCOUNTS.sync);localStorage.setItem('qt.teacher',niceName(raw))}catch(e){}
+      err.className='fb info';err.style.display='';err.textContent='👩‍🏫 Hi, teacher! Opening the teacher view…';setTimeout(()=>location.href='teacher.html',600);return}
     if(n&&ACCOUNTS.users[id]===h){beep(784);enterAs(id,niceName(raw),await sha256(`${ACCOUNTS.salt}:sync:${n}:${normCode($('#lc').value)}`))}
     else{beep(160,.25,'sawtooth',.06);err.style.display='';
       err.textContent=ACCOUNTS.users[id]?'That passcode isn\'t right. Check for typos!':np?'Hmm, there\'s no one with that username. Check the spelling on your card.':'Hmm, that username and passcode don\'t match. Type it the way your teacher wrote it.';
@@ -2697,7 +2710,7 @@ function askGrade(first){
   openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>
     ${first?'<p>Explore a giant world of islands, answer questions, hatch pets that help you, and meet explorers from everywhere.</p>':''}
     <p><b>What grade are you in?</b> Your grade's island (and every grade below it) opens right away. Beat an island's boss to open the next grade up.</p></div>
-    <div class="grades">${WORLDS.map(w=>`<button class="gbtn ${S.grade===w.grade?'on':''}" data-g="${w.grade}" style="background:linear-gradient(${w.c1},${w.c2})"><b>Grade ${w.grade}</b><small>${w.icon} ${w.name}</small></button>`).join('')}</div>
+    <div class="grades">${GRADE_ORDER.map(w=>`<button class="gbtn ${S.grade===w.grade?'on':''}" data-g="${w.grade}" style="background:linear-gradient(${w.c1},${w.c2})"><b>${w.k?'Kinder&shy;garten':gName(w.grade)}</b><small>${w.icon} ${w.name}</small></button>`).join('')}</div>
     ${first?'':'<div class="center" style="margin-top:10px"><button class="btn alt" id="gcancel">Cancel</button></div>'}`);
   const c=$('#gcancel');if(c)c.onclick=()=>closeModal();
   document.querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.g;S.seen=1;save(true);closeModal();render();

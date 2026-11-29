@@ -17,6 +17,7 @@ Examples:
   python make-codes.py --sync https://script.google.com/macros/s/.../exec   # teacher view + cloud saves
   python make-codes.py --list                      # show everyone + passcodes
   python make-codes.py --passcodes off             # log in with the username only (no passcodes)
+  python make-codes.py --teacher "ms.mueller"       # this username opens the teacher view instead of the game
   python make-codes.py --passcodes on              # give everyone a passcode again
 After adding or removing students, upload the new accounts.js to GitHub.
 """
@@ -119,6 +120,7 @@ def main():
     ap.add_argument("--sync", help="Google Apps Script web app address (teacher view + cloud saves); \"\" turns it off")
     ap.add_argument("--list", action="store_true", help="print everyone and their passcodes")
     ap.add_argument("--passcodes", choices=["on", "off"], help="off = log in with the username only")
+    ap.add_argument("--teacher", help="comma-separated teacher usernames: they open the teacher view (\"\" = none)")
     a = ap.parse_args()
 
     data, people = load()
@@ -174,6 +176,9 @@ def main():
             changed.append(key)
         else:
             print(f"  nobody called '{name}'")
+    if a.teacher is not None:
+        data["teachers"] = [name_id(salt, n) for n in split(a.teacher)]
+        print(f"  teacher usernames: {', '.join(split(a.teacher)) or 'none'}")
     if a.url is not None:
         data["url"] = a.url
     if a.sync is not None:
@@ -189,7 +194,7 @@ def main():
             n, c = people[k]
             print(f"  {n:<28}{c}")
     print(f"\n  {len(data['users'])} students, passcodes {'OFF (username only)' if data.get('nopass') else 'ON'}, guest play {'ON' if data['guest'] else 'OFF'}, "
-          f"teacher view {'ON' if data.get('sync') else 'OFF'}.")
+          f"teacher view {'ON' if data.get('sync') else 'OFF'}, {len(data.get('teachers', []))} teacher login(s).")
     print("  Printable cards: codes-PRIVATE.html   List: codes-PRIVATE.csv   (keep both private)")
     print("  Upload the new accounts.js to GitHub so the website knows about the changes.")
 

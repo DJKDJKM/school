@@ -53,14 +53,14 @@ const CONTRIB = new Map();
 function setContrib(seedHash, gc) {
   if (!gc || typeof gc !== 'object') return;
   const g = gc.g, id = gc.id; let c = Math.floor(+gc.c || 0);
-  if (!Number.isInteger(g) || g < 1 || g > 8 || typeof id !== 'string' || !/^\d{4}-\d{1,2}$/.test(id)) return;
+  if (!Number.isInteger(g) || g < 1 || g > 9 || typeof id !== 'string' || !/^\d{4}-\d{1,2}$/.test(id)) return;
   c = Math.max(0, Math.min(1500, c));
   const now = Date.now(), old = CONTRIB.get(seedHash);
   if (old && old.id === id && old.g === g) c = Math.max(old.c, Math.min(c, old.c + Math.floor((now - old.t) / 2000) + 5));
   else c = Math.min(c, 400); // a device we haven't seen this month can't start above 400
   CONTRIB.set(seedHash, { g, id, c, t: now });
 }
-function teamTotals() { const tot = {}; for (const v of CONTRIB.values()) { (tot[v.id] = tot[v.id] || [0,0,0,0,0,0,0,0])[v.g - 1] += v.c; } return tot; }
+function teamTotals() { const tot = {}; for (const v of CONTRIB.values()) { (tot[v.id] = tot[v.id] || [0,0,0,0,0,0,0,0,0])[v.g - 1] += v.c; } return tot; }
 let nextId = 1;
 const publicInfo = p => ({ id: p.id, nick: p.nick, look: p.look, pets: p.pets, x: p.x, z: p.z, r: p.r });
 

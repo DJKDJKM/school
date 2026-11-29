@@ -3,7 +3,8 @@
 A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
 - **An open sea.** Hatchery Plaza is in the middle; each grade's **home island** (guide + grade boss) lies far out at sea, with its **topic islands** scattered around it. Walk off any beach and you hop into a boat ⛵.
-- **35 topics per grade (280 in all).** The teacher picks up to 10 per grade to **spawn as islands** (`teacher.html`); the first 6 of each grade are the defaults. Topics are in `topics.js`.
+- **Kindergarten to Grade 8.** Kindergarten (🧸 Toybox Bay) has picture questions: counting, more/fewer, adding and taking away with pictures, shapes, patterns and more. It's open for everyone.
+- **35 topics per grade (315 in all).** The teacher picks up to 10 per grade to **spawn as islands** (`teacher.html`); the first 6 of each grade are the defaults. Topics are in `topics.js`.
 - **Every topic island** is big and has: a 📖 lesson stand (explanation, worked examples, practice question), 2 star challenges, an egg nest or treasure chest, a **unique guardian boss**, plus things to explore: a 🕳️ hidden cave with treasure, a 🔭 lookout hill, a 🧩 puzzle bridge (solve 2 maths riddles) to a treasure islet, and 5 collectibles, plus 3 adventures that are all more maths: an **islander** who needs help (5 questions), a daily **message in a bottle** (3 questions), and a **60-second speed run** with medals and a personal best. Beat every guardian and the **grade boss** opens on the home island.
 - **Fair rewards:** a spot needs 2 of 3 right; "I don't know" never earns gems. **Hot streaks** (5 in a row) double gems for a minute. Perfect rounds show a maths fun fact.
 - **Grade team challenge:** everyone in the same grade adds their right answers together each month for 🥉 / 🥈 / 🥇 rewards (gold gives the Team Trophy).
@@ -36,6 +37,7 @@ Students log in by typing just their username (not case-sensitive). Open **`code
 | `python make-codes.py --guest on` | also allow "Play as guest" |
 | `python make-codes.py --list` | show everyone + passcodes |
 | `python make-codes.py --passcodes off` / `on` | username only / username + passcode |
+| `python make-codes.py --teacher "ms.mueller"` | this username opens the teacher view (it asks for the teacher key once) |
 
 - **`accounts.js`** goes on GitHub. It has **no readable names or passcodes**, only scrambled hashes, so the class list stays private even though the site is public.
 - **`codes-PRIVATE.csv` / `codes-PRIVATE.html` / `class.txt`** stay on your computer. `.gitignore` blocks them from being uploaded.

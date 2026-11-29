@@ -99,21 +99,24 @@ const GRADE_NAMES=['Sunny Shore','Mossy Meadow','Crystal Caves','Clockwork Canyo
 // Kindergarten is grade 9 inside the game; it is listed first here
 const CLASS_G=(window.QUEST_ACCOUNTS||{}).classGrades||[...new Set(Object.values((window.QUEST_ACCOUNTS||{}).grades||{}))],GRADE_LIST=[9,1,2,3,4,5,6,7,8].filter(g=>!CLASS_G.length||CLASS_G.includes(g)),gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
 const LIB=window.QUEST_TOPICS||{},MAXS=10;
-let SPAWNED={};
+let SPAWNED={},FOCUS={};
 const defaults=g=>(LIB[g]||[]).slice(0,6).map(t=>t[5]);
 const spawnedOf=g=>SPAWNED[g]||defaults(g);
 function drawIslands(){const g=+$('#islG').value||1,on=spawnedOf(g);
   $('#isl').innerHTML=`<div class="islg" style="grid-column:1/-1;columns:3 230px;column-gap:24px"><b>${gName(g)} · ${GRADE_NAMES[g-1]}</b>${(LIB[g]||[]).map((t,k)=>`<label style="break-inside:avoid"><input type="checkbox" data-id="${t[5]}" ${on.includes(t[5])?'checked':''}> ${esc(t[3])}${k<6?' <span class="dim">(default)</span>':''}</label>`).join('')}</div>`;
   $('#islCount').textContent=` ${on.length}/${MAXS} islands spawned`;
+  $('#isl').insertAdjacentHTML('beforeend',`<div style="grid-column:1/-1;margin-top:8px"><label style="margin:0">⭐ Topic of the week (double gems on that island): <select class="inp" id="focusSel" style="width:auto;display:inline-block">
+    <option value="">None</option>${on.map(id=>{const t=(LIB[g]||[]).find(x=>x[5]===id);return t?`<option value="${id}" ${FOCUS[g]===id?'selected':''}>${esc(t[3])}</option>`:''}).join('')}</select></label></div>`);
+  $('#focusSel').onchange=e=>{if(e.target.value)FOCUS[g]=e.target.value;else delete FOCUS[g];$('#islMsg').textContent='Not saved yet.'};
   document.querySelectorAll('#isl input').forEach(c=>c.onchange=()=>{let ids=spawnedOf(g).slice();
     if(c.checked){if(ids.length>=MAXS){c.checked=false;$('#islMsg').textContent=`⚠️ Up to ${MAXS} islands per grade. Untick one first.`;return}ids.push(c.dataset.id)}else ids=ids.filter(x=>x!==c.dataset.id);
     if(!ids.length){c.checked=true;$('#islMsg').textContent='⚠️ Keep at least one island.';return}
     SPAWNED[g]=ids;$('#islMsg').textContent='Not saved yet.';$('#islCount').textContent=` ${ids.length}/${MAXS} islands spawned`})}
-async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok)SPAWNED=o.spawned||{}}catch(e){}
+async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok){SPAWNED=o.spawned||{};FOCUS=o.focus||{}}}catch(e){}
   if(!$('#islG').options.length){$('#islG').innerHTML=GRADE_LIST.map(g=>`<option value="${g}">${gName(g)} · ${GRADE_NAMES[g-1]}</option>`).join('');$('#islG').value=String(GRADE_LIST.includes(1)?1:GRADE_LIST[0]);$('#islG').onchange=drawIslands}drawIslands()}
 async function saveIslands(){const m=$('#islMsg');m.textContent='Saving…';
-  try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'settings',key:$('#key').value,spawned:SPAWNED})})).json();
-    m.textContent=o.ok?'✅ Saved. Students see the new islands when they reload the game.':'⚠️ '+o.error}catch(e){m.textContent='⚠️ Could not save: check the sync address.'}}
+  try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'settings',key:$('#key').value,spawned:SPAWNED,focus:FOCUS})})).json();
+    m.textContent=o.ok?'✅ Saved. Students see new islands when they reload the game; the topic of the week shows up within a few minutes.':'⚠️ '+o.error}catch(e){m.textContent='⚠️ Could not save: check the sync address.'}}
 const TOPICS=[['place','Place Value','🏖️'],['addsub','Add & Subtract','🌿'],['muldiv','Multiply & Divide','💎'],['measure','Time & Measurement','⏰'],['frac','Fractions','☁️'],
   ['geo','Geometry','🔺'],['dec','Decimals & %','🌋'],['word','Word Problems','📚'],['ratio','Ratios & Rates','❄️'],['alg','Equations','🌊']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

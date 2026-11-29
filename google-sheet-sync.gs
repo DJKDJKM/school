@@ -58,7 +58,11 @@ function doPost(e) {
         spawned[g] = d.spawned[g].filter(id => typeof id === 'string' && /^[\w-]{1,24}$/.test(id)).slice(0, 10);
       });
       PropertiesService.getScriptProperties().setProperty('spawned', JSON.stringify(spawned));
-      return out_({ ok: true, spawned });
+      // ⭐ topic of the week: one topic id per grade (double gems on that island)
+      const focus = {};
+      Object.keys(d.focus || {}).forEach(g => { if (/^[1-9]$/.test(g) && typeof d.focus[g] === 'string' && /^[\w-]{1,24}$/.test(d.focus[g])) focus[g] = d.focus[g]; });
+      PropertiesService.getScriptProperties().setProperty('focus', JSON.stringify(focus));
+      return out_({ ok: true, spawned, focus });
     }
     if (!HEX64.test(d.id || '') || !HEX64.test(d.k || '')) return out_({ ok: false, error: 'bad request' });
     const save = JSON.stringify(d.save || {});
@@ -112,7 +116,9 @@ function doGet(e) {
   if (p.type === 'settings') {
     let spawned = {};
     try { spawned = JSON.parse(PropertiesService.getScriptProperties().getProperty('spawned') || '{}'); } catch (err) {}
-    return out_({ ok: true, spawned });
+    let focus = {};
+    try { focus = JSON.parse(PropertiesService.getScriptProperties().getProperty('focus') || '{}'); } catch (err) {}
+    return out_({ ok: true, spawned, focus });
   }
   if (p.type === 'inbox') return out_(inbox_(p));
   if (p.type === 'msgs') {
@@ -152,13 +158,17 @@ function leaders_(p) {
     if (n > 1) sv.getRange(2, 1, n - 1, 6).getValues().forEach(v => {
       let s = {}; try { s = JSON.parse(v[5] || '{}'); } catch (err) {}
       if (CLASS_GRADES.length && !CLASS_GRADES.includes(+s.grade)) return;
-      all.push({ id: String(v[0]), name: shortName_(v[2]), score: Math.max(0, Math.round(+s.score || 0)) });
+      all.push({ id: String(v[0]), name: shortName_(v[2]), score: Math.max(0, Math.round(+s.score || 0)), wk: String(s.wk || ''), ws: Math.max(0, Math.round(+s.wscore || 0)) });
     });
     all.sort((a, b) => b.score - a.score);
-    cache.put('leaders', JSON.stringify(all), 60);
+    cache.put('leaders', JSON.stringify(all), 30);
   }
   const rank = all.findIndex(r => r.id === st.id) + 1;
-  return { ok: true, rank, top: all.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, me: r.id === st.id })) };
+  // this week's tournament: the newest week anyone has played in, ranked by points earned that week
+  const week = all.reduce((m, r) => (r.wk > m ? r.wk : m), '');
+  const wall = all.filter(r => r.wk === week).sort((a, b) => b.ws - a.ws), wrank = wall.findIndex(r => r.id === st.id) + 1;
+  return { ok: true, rank, top: all.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, me: r.id === st.id })),
+    week, wrank, wtop: wall.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, score: r.ws, me: r.id === st.id })) };
 }
 function student_(id, k) {
   if (!HEX64.test(id || '') || !HEX64.test(k || '')) return null;

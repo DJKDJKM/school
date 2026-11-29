@@ -93,6 +93,10 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
 
 function send(ws, m) { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }
+// co-op battles: players fighting the same guardian/boss share a room; a right answer hits the boss for everyone in it
+const ROOMS = new Map();
+function roomInfo(k) { const r = ROOMS.get(k); if (!r) return; const n = [...r].map(p => p.nick); for (const p of r) send(p.ws, { t: 'bm', k, n }); }
+function leaveRoom(me) { if (!me.room) return; const k = me.room, r = ROOMS.get(k); me.room = null; if (r) { r.delete(me); if (!r.size) ROOMS.delete(k); else roomInfo(k); } }
 function broadcast(m, except) { const s = JSON.stringify(m); for (const p of players.values()) if (p.ws !== except && p.ws.readyState === 1) p.ws.send(s); }
 
 wss.on('connection', (ws, req) => {
@@ -129,13 +133,21 @@ wss.on('connection', (ws, req) => {
     if (!me) return;
     if (m.t === 'p') { me.x = num(m.x, WORLD_LIMIT); me.z = num(m.z, WORLD_LIMIT); me.r = num(m.r, 7); me.mv = (m.m | 0) & 3; /* bit 1: walking, bit 2: inside a cave */ me.moved = true; }
     else if (m.t === 'gc') { setContrib(me.seedHash, m); }
+    else if (m.t === 'bj' && typeof m.k === 'string' && /^\d{1,2}:\d{1,3}$/.test(m.k)) {
+      leaveRoom(me); me.room = m.k; if (!ROOMS.has(m.k)) ROOMS.set(m.k, new Set()); ROOMS.get(m.k).add(me); roomInfo(m.k);
+      const b = String(m.b || '').replace(/[^\w .'!-]/g, '').slice(0, 40);
+      for (const p of players.values()) if (p !== me && !p.room && Math.hypot(p.x - me.x, p.z - me.z) < 60) send(p.ws, { t: 'binv', k: m.k, from: me.nick, b });
+    }
+    else if (m.t === 'bl') leaveRoom(me);
+    else if (m.t === 'bh' && me.room) { const now = Date.now(); if (now - (me.bhT || 0) < 1200) return; me.bhT = now;
+      const r = ROOMS.get(me.room); if (r) for (const p of r) if (p !== me) send(p.ws, { t: 'bh', k: me.room, from: me.nick, c: !!m.c }); }
     else if (m.t === 'k') { me.look = cleanLook(m.look); me.pets = cleanPets(m.pets); broadcast({ t: 'k', id: me.id, look: me.look, pets: me.pets }, ws); }
     else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOTES) {
       if (now - (me.lastEmote || 0) < 1200) return; me.lastEmote = now;
       broadcast({ t: 'e', id: me.id, e: m.e });
     }
   });
-  ws.on('close', () => { if (me) { players.delete(me.id); broadcast({ t: 'l', id: me.id }); broadcast({ t: 'c', n: players.size }); } });
+  ws.on('close', () => { if (me) { leaveRoom(me); players.delete(me.id); broadcast({ t: 'l', id: me.id }); broadcast({ t: 'c', n: players.size }); } });
   ws.on('error', () => {});
 });
 

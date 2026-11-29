@@ -213,6 +213,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
   <div class="chip" id="hot" style="display:none;background:#ffe2c6;color:#c0450f" title="Hot streak: double gems!">🔥</div>
   <div id="eggs" title="Your incubators: right answers warm your eggs"></div>
   <button class="chip hbtn" id="mailBtn" title="Messages">📬 <span class="hl">Messages</span> <span class="badge" id="mailN" style="display:none">0</span></button>
+  <button class="chip hbtn" id="homeBtn" title="Your island home">🏠 <span class="hl">Home</span></button>
   <button class="chip hbtn" id="setBtn" title="Settings">⚙️ <span class="hl">Settings</span></button>
 </header>
 <div id="loading">Building the island…</div>
@@ -1750,6 +1751,7 @@ function initWorld(){
     const l=labelSprite('🏁 Gate race');l.position.set(q.x,5,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     G.staticTriggers.push({id:'race',kind:'race',pos:q,r:3.2})}
   G.anim.push(skyTick,raceTick);
+  buildHome();
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -2187,9 +2189,10 @@ function areaAt(p){
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
   for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
+  if(Math.hypot(p.x-MYH_C.x,p.z-MYH_C.z)<MYH_R-.8)return{home:1,key:'myhome'};
   const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor(rr/6000)}}
   return{sea:1,key:'sea'+gradeAt(p)}}
-const areaOpen=a=>!a||a.plaza||a.sea||a.vip||a.cave||isOpen(a.i);
+const areaOpen=a=>!a||a.plaza||a.sea||a.vip||a.home||a.cave||isOpen(a.i);
 const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
@@ -2218,6 +2221,7 @@ function renderZone(force){
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
+  if(a.home){Z.innerHTML='🏠 <b>My island home</b><br><span class="dim">walk onto a ＋ spot to decorate · the cottage door is the 🛒 home shop · 🌀 portal back to the plaza</span>';return}
   if(a.vip){Z.innerHTML='🎟️ <b>The VIP Ring</b> <span class="dim">· a secret island that goes all the way around the world · shh 🤫</span>';return}
   if(a.ocean){const k=Math.floor(a.far/6000),L=['🌫️ <b>The open ocean</b> · nothing out here…','🌊 <b>Still the open ocean</b> · just water. Lots of water.','🌊 <b>The open ocean</b> · are you sure you want to keep going?','🐋 <b>The deep ocean</b> · a whale waved at you. Nothing else.','🌫️ <b>The very deep ocean</b> · most explorers turn back here.','🌫️ <b>The far, far ocean</b> · seriously, there\'s nothing out— wait…','✨ <b>The edge of the world?</b> · is that… something shining on the horizon?','✨ <b>Something golden ahead…</b> · keep going!'];
     Z.innerHTML=`${L[Math.min(k,L.length-1)]}<br><span class="dim">🗺️ map: tap a grade to sail home</span>`;return}
@@ -2253,6 +2257,9 @@ function fire(t){
   else if(t.kind==='map'){$('#mini').classList.add('big');drawMinimap();toast('🗺️ The whole sea! Tap a grade to sail there. Press M or tap the map to close it.')}
   else if(t.kind==='fame')openFame();
   else if(t.kind==='bounty')openBounty();
+  else if(t.kind==='hslot')openSlot(t.k);
+  else if(t.kind==='hshop')openHomeShop();
+  else if(t.kind==='hexit')warp(v3(0,0,12),'🏠 Back at Hatchery Plaza');
   else if(t.kind==='race'){if(!RACE)openRace()}
   else if(t.kind==='vipchest'){if(S.vipDay===today()){toast('🎁 The VIP chest is empty. It refills tomorrow!');return}S.vipDay=today();S.gems+=300;addEgg(topIsland(),true);confetti(60,['💎','👑']);jingle([523,659,784,1047]);toast('🎁 VIP chest: +300 💎 and a ✨ golden egg!');save(true);renderHeader()}
   else if(t.kind==='viphome')warp(v3(0,0,12),'🏠 Back at Hatchery Plaza');
@@ -2866,7 +2873,7 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   const end=e=>{if(e.pointerId!==id)return;id=null;G.joy=null;K.style.transform=''};J.addEventListener('pointerup',end);J.addEventListener('pointercancel',end);
   $('#runBtn').onclick=()=>{G.joyFast=!G.joyFast;$('#runBtn').classList.toggle('on',G.joyFast)};
   $('#zin').onclick=()=>{G.zoom=Math.max(.6,G.zoom*.85)};$('#zout').onclick=()=>{G.zoom=Math.min(2.2,G.zoom*1.18)};
-  $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
+  $('#mailBtn').onclick=()=>openMail();$('#homeBtn').onclick=goHome;$('#mailDock').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
   $('#zone').addEventListener('click',e=>{if(isMobile()&&!e.target.closest('button'))document.body.classList.toggle('hudopen')});
   applySet()}
 
@@ -3051,7 +3058,7 @@ function openRace(){openModal(`<div class="center"><div class="big">🏁</div><h
 // ================= 🌗 day & night, 🌧️ rain and ❄️ snow =================
 const SKY={day:new THREE.Color('#bfe3ff'),dusk:new THREE.Color('#ffb38a'),night:new THREE.Color('#1d2450'),dawn:new THREE.Color('#ffd1a8'),grey:new THREE.Color('#9fb3c8')};
 const DAY_LEN=1200; // seconds for one whole day: 12 min day, 2 min sunset, 4 min night, 2 min sunrise
-function dayPhase(){return(Date.now()/1000%DAY_LEN)/DAY_LEN}
+function dayPhase(){return(((Date.now()/1000+((S&&S.dayShift)||0))%DAY_LEN)+DAY_LEN)%DAY_LEN/DAY_LEN}
 function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).lerp(b,Math.max(0,Math.min(1,u)));let dark;
   if(!SET.daynight)return{c:c.copy(SKY.day),dark:0};
   if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
@@ -3071,6 +3078,88 @@ function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weath
       toast(wx==='snow'?'❄️ It\'s snowing!':'🌧️ It\'s starting to rain!')}}
   if(G.wx){G.wx.position.set(P.x,P.y,P.z);const a=G.wx.geometry.attributes.position,sp=wx==='snow'?.08:.9,t=performance.now()/1000;
     for(let k=0;k<a.count;k++){let y=a.array[k*3+1]-sp;if(y<-2)y=40;a.array[k*3+1]=y;if(wx==='snow')a.array[k*3]+=Math.sin(t+k)*.02}a.needsUpdate=true}}
+
+// ================= 🏠 your island home: a cottage, 12 spots to decorate, a home shop, beds for sleeping =================
+const MYH_C=v3(0,0,2600),MYH_R=24,HOME_SLOTS=12;
+// [id, name, icon, price (or {need,txt}), builder]
+const HOME_ITEMS=[
+  ['tree','Blossom tree','🌳',80],['flowers','Flower bed','🌷',60],['plant','Potted plant','🪴',50],['bench','Bench','🪑',100],['lantern','Lantern','🏮',90],
+  ['flag','Flag','🚩',70],['campfire','Campfire','🔥',120],['pond','Pond','💧',150],['tent','Tent','⛺',200],['sofa','Sofa','🛋️',180],
+  ['easel','Painting easel','🎨',140],['telescope','Telescope','🔭',220],['swing','Swing','🎠',250],['snowman','Snowman','⛄',160],
+  ['statue','Crystal statue','🗿',300],['fountain','Fountain','⛲',400],['bed','Bed','🛏️',150],['petbed','Pet bed','🐾',120],
+  ['trophy','Trophy stand','🏆',{need:'fame',n:5,txt:'Win 5 trophies in the Hall of Fame'}],['goldstatue','Golden statue','👑',{need:'vip',txt:'🤫 A secret'}]];
+const HI=Object.fromEntries(HOME_ITEMS.map(x=>[x[0],x]));
+function homeState(){if(!S.home||!Array.isArray(S.home.slots))S.home={slots:Array(HOME_SLOTS).fill(null),owned:{}};return S.home}
+const homeOwned=id=>{const h=homeState(),it=HI[id];if(it&&typeof it[3]==='object'){const p=it[3];return(p.need==='vip'?(S.vip?1:0):Object.values(S.fame||{}).reduce((a,b)=>a+b,0)>=p.n?1:0)+(h.owned[id]||0)}return h.owned[id]||0};
+const homeFree=id=>homeOwned(id)-homeState().slots.filter(x=>x===id).length;
+const slotPos=k=>{const t=Math.PI+.62+k*(Math.PI*2-1.24)/(HOME_SLOTS-1);return polar(k%2?10.5:16,t)};
+function homeModel(id){const g=new THREE.Group(),A=(...m)=>g.add(...m);
+  switch(id){
+    case'tree':A(mesh(CYL(.25,.35,2.2,6),mat('#8a5a3b'),0,1.1,0));[0,1,2].forEach(j=>{const c=mesh(ICO(1.3-j*.25,0),mat(j%2?'#ffb3d1':'#ff9ec7'),(j-1)*.3,2.7+j*.6,0);c.rotation.set(j,j*2,0);A(c)});break;
+    case'flowers':A(mesh(CYL(1.2,1.3,.4,8),mat('#8a5a3b'),0,.2,0));for(let j=0;j<8;j++){const q=polar(.75,j*.8);A(mesh(ICO(.22,0),mat(['#ff7ac3','#ffd166','#ffffff','#b05cff'][j%4]),q.x,.55,q.z))}break;
+    case'plant':A(mesh(CYL(.45,.35,.7,8),mat('#e07a4a'),0,.35,0),mesh(new THREE.ConeGeometry(.6,1.6,6),mat('#3fae5a'),0,1.5,0));break;
+    case'bench':A(mesh(BOX(2,.15,.6),mat('#b07a4a'),0,.55,0),mesh(BOX(2,.6,.12),mat('#b07a4a'),0,.9,-.28),mesh(BOX(.12,.55,.5),mat('#5a4636'),-.85,.27,0),mesh(BOX(.12,.55,.5),mat('#5a4636'),.85,.27,0));break;
+    case'lantern':A(mesh(CYL(.08,.1,2.4,6),mat('#5a4636'),0,1.2,0),mesh(ICO(.35,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),0,2.6,0));break;
+    case'flag':{A(mesh(CYL(.06,.06,3,5),mat('#ffffff'),0,1.5,0));const f=mesh(BOX(1.2,.7,.05),mat('#e84a5f'),.6,2.6,0);A(f);G.anim.push(t=>{f.rotation.y=Math.sin(t*3)*.3});break}
+    case'campfire':{for(let j=0;j<4;j++){const l=mesh(CYL(.1,.1,1.2,5),mat('#6b4a2f'),0,.15,0);l.rotation.set(Math.PI/2,j*.8,0);A(l)}
+      const f=mesh(new THREE.ConeGeometry(.4,1,6),mat('#ff9a3d',{emissive:'#ff6a00',emissiveIntensity:.9}),0,.6,0);A(f);G.anim.push(t=>{f.scale.y=1+Math.sin(t*12)*.15;f.rotation.y=t*2});break}
+    case'pond':{A(mesh(CYL(1.8,1.8,.06,16),mat('#4aa9e8',{emissive:'#2f9be0',emissiveIntensity:.2}),0,.05,0));for(let j=0;j<7;j++){const q=polar(1.9,j*.9);A(mesh(ICO(.3,0),mat('#9a9aa6'),q.x,.15,q.z))}A(mesh(CYL(.35,.35,.05,8),mat('#5fcf8f'),.5,.1,.3));break}
+    case'tent':{const t=mesh(new THREE.ConeGeometry(1.6,2.2,3),mat('#ffcd3c'),0,1.1,0);t.rotation.y=Math.PI/6;A(t,mesh(BOX(.6,1,.05),mat('#7b2d26'),0,.5,.82));break}
+    case'sofa':A(mesh(BOX(2.2,.5,.9),mat('#7b5cff'),0,.45,0),mesh(BOX(2.2,.8,.25),mat('#7b5cff'),0,.9,-.35),mesh(BOX(.25,.7,.9),mat('#6b4ce0'),-1.1,.6,0),mesh(BOX(.25,.7,.9),mat('#6b4ce0'),1.1,.6,0));break;
+    case'easel':{const c=mesh(BOX(1.1,1.3,.06),mat('#fffbe8'),0,1.6,0);c.rotation.x=-.15;A(c,mesh(ICO(.2,0),mat('#ff5d6c'),-.2,1.7,.08),mesh(ICO(.18,0),mat('#5ec8ff'),.25,1.5,.1));[-.4,.4].forEach(x=>{const l=mesh(CYL(.04,.04,2,4),mat('#8a5a33'),x,1,0);l.rotation.z=x*.2;A(l)});break}
+    case'telescope':{[0,1,2].forEach(j=>{const l=mesh(CYL(.04,.04,1.5,4),mat('#5a4636'),0,.7,0);l.rotation.set(.3,j*2.1,0);l.position.add(polar(.3,j*2.1));A(l)});const tb=mesh(CYL(.12,.2,1.4,8),mat('#d4a017'),0,1.6,.2);tb.rotation.x=1.1;A(tb);break}
+    case'swing':{[-1,1].forEach(x=>A(mesh(CYL(.08,.08,2.8,5),mat('#8a5a33'),x*1.1,1.4,0)));A(mesh(CYL(.07,.07,2.4,5),mat('#8a5a33'),0,2.8,0));A.call(null);g.children[g.children.length-1].rotation.z=Math.PI/2;
+      const s=new THREE.Group();s.position.y=2.8;s.add(mesh(BOX(.8,.08,.4),mat('#e84a5f'),0,-1.8,0),mesh(CYL(.02,.02,1.8,3),mat('#3a3a44'),-.35,-.9,0),mesh(CYL(.02,.02,1.8,3),mat('#3a3a44'),.35,-.9,0));A(s);G.anim.push(t=>{s.rotation.x=Math.sin(t*1.6)*.4});break}
+    case'snowman':A(mesh(ICO(.8,1),mat('#ffffff'),0,.7,0),mesh(ICO(.55,1),mat('#ffffff'),0,1.75,0),mesh(ICO(.38,1),mat('#ffffff'),0,2.5,0),mesh(new THREE.ConeGeometry(.08,.4,5),mat('#ff9a3d'),0,2.5,.45));g.children[3].rotation.x=Math.PI/2;break;
+    case'statue':A(mesh(BOX(1.2,1,1.2),mat('#d9d2c5'),0,.5,0),mesh(new THREE.OctahedronGeometry(.8),mat('#9f87ff',{emissive:'#4b2fd6',emissiveIntensity:.4}),0,1.9,0));break;
+    case'fountain':{A(mesh(CYL(1.8,2,.6,16),mat('#d9d2c5'),0,.3,0),mesh(CYL(1.6,1.6,.06,16),mat('#6ec6ff',{emissive:'#2f9be0',emissiveIntensity:.25}),0,.6,0),mesh(CYL(.25,.35,1.4,8),mat('#e8e1d4'),0,1.2,0),mesh(CYL(.8,.4,.25,12),mat('#d9d2c5'),0,1.95,0));
+      const d=mesh(ICO(.15,0),mat('#bfe9ff',{emissive:'#6ec6ff',emissiveIntensity:.4}),0,2.2,0);A(d);G.anim.push(t=>{const q=(t*.8)%1;d.position.set(Math.sin(t)*q,2.2+Math.sin(q*Math.PI)*.6-q*1.4,Math.cos(t)*q)});break}
+    case'bed':A(mesh(BOX(1.6,.45,2.4),mat('#b07a4a'),0,.3,0),mesh(BOX(1.5,.25,2.2),mat('#ffffff'),0,.62,0),mesh(BOX(1.5,.12,1.4),mat('#5ec8ff'),0,.78,.35),mesh(BOX(1,.2,.45),mat('#fff3c4'),0,.82,-.8),mesh(BOX(1.6,1,.15),mat('#8a5a33'),0,.8,-1.2));break;
+    case'petbed':A(mesh(new THREE.TorusGeometry(.6,.25,8,16),mat('#ff9ec7'),0,.25,0),mesh(CYL(.6,.6,.1,16),mat('#fff3c4'),0,.15,0));g.children[0].rotation.x=Math.PI/2;break;
+    case'trophy':A(mesh(BOX(1,1,1),mat('#2b2350'),0,.5,0),mesh(CYL(.25,.35,.25,8),mat('#c98a00'),0,1.12,0),mesh(CYL(.08,.08,.35,6),mat('#ffcd3c'),0,1.4,0),mesh(CYL(.45,.15,.6,12),mat('#ffcd3c',{emissive:'#c98a00',emissiveIntensity:.3}),0,1.85,0));break;
+    case'goldstatue':{A(mesh(BOX(1.2,.8,1.2),mat('#ffffff'),0,.4,0));const h=makeHuman({skin:'#ffcd3c',hair:'#ffcd3c',shirt:'#ffcd3c',pants:'#e0b030',shoes:'#c98a00',hat:'crown'});h.position.y=.8;h.scale.setScalar(1.2);A(h);break}
+  }return g}
+function buildHome(){const H=new THREE.Group();H.position.copy(MYH_C);G.scene.add(H);G.homeG=H;
+  H.add(mesh(new THREE.CylinderGeometry(MYH_R,MYH_R+1.5,1.4,40),mat('#8fd07a'),0,-.7,0),mesh(new THREE.CylinderGeometry(MYH_R+4,MYH_R+6,1,40),mat('#f2deb0'),0,-1.2,0));
+  // the cottage (its door is the home shop)
+  const c=new THREE.Group();c.position.copy(polar(12.5,Math.PI));c.add(mesh(BOX(6,3.2,4.6),mat('#fff1dc'),0,1.6,0));const roof=mesh(new THREE.ConeGeometry(4.9,2.4,4),mat('#e85d5d'),0,4.4,0);roof.rotation.y=Math.PI/4;c.add(roof);
+  c.add(mesh(BOX(1.2,2,.1),mat('#8a5a33'),0,1,2.32),mesh(BOX(.5,3,.5),mat('#9a9aa6'),1.8,4.6,-.8));[-1.9,1.9].forEach(x=>c.add(mesh(BOX(1,1,.1),mat('#bfe9ff',{emissive:'#ffd166',emissiveIntensity:.15}),x,1.9,2.32)));H.add(c);
+  const lb=labelSprite('🏠 My home');lb.position.set(0,8,-12.5);H.add(lb);const sl=labelSprite('🛒 Home shop');sl.position.set(0,3.2,-9.8);sl.scale.multiplyScalar(.6);H.add(sl);
+  G.staticTriggers.push({id:'hshop',kind:'hshop',pos:MYH_C.clone().add(polar(9.9,Math.PI)),r:1.4});
+  // a portal back to the plaza
+  const pg=new THREE.Group();pg.position.set(0,0,19);pg.add(mesh(new THREE.TorusGeometry(1.6,.25,8,24),mat('#5ee7ff',{emissive:'#2fbfe0',emissiveIntensity:.6}),0,1.9,0));H.add(pg);G.anim.push(t=>{pg.rotation.y=t*1.4});
+  const pl=labelSprite('🌀 Back to the plaza');pl.position.set(0,4.4,19);pl.scale.multiplyScalar(.6);H.add(pl);G.staticTriggers.push({id:'hexit',kind:'hexit',pos:MYH_C.clone().add(v3(0,0,19)),r:1.6});
+  G.homeSlots=[];for(let k=0;k<HOME_SLOTS;k++){const q=slotPos(k),s=new THREE.Group();s.position.copy(q);H.add(s);G.homeSlots.push(s);G.staticTriggers.push({id:'hs'+k,kind:'hslot',k,pos:MYH_C.clone().add(q),r:1.5})}
+  renderHome()}
+function renderHome(){if(!G.homeSlots)return;const h=homeState();G.homeSlots.forEach((s,k)=>{while(s.children.length)s.remove(s.children[0]);const id=h.slots[k];
+  if(id&&HI[id]){const m=homeModel(id);m.rotation.y=Math.atan2(-s.position.x,-s.position.z);s.add(m)}
+  else{const r=mesh(new THREE.TorusGeometry(1,.08,6,24),mat('#ffffff'),0,.08,0,false);r.rotation.x=Math.PI/2;s.add(r);const p=labelSprite('＋');p.position.y=1.2;p.scale.multiplyScalar(.45);s.add(p)}})}
+function goHome(){closeModal();if(!G.homeG)buildHome();warp(MYH_C.clone().add(v3(0,0,6)),'🏠 Welcome home!')}
+const itemTxt=it=>`${it[2]} ${it[1]}`;
+function openSlot(k){const h=homeState(),id=h.slots[k];
+  const avail=HOME_ITEMS.filter(it=>homeFree(it[0])>0&&it[0]!==id);
+  const list=avail.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${avail.map(it=>`<button class="btn alt" data-put="${it[0]}">${itemTxt(it)}${homeFree(it[0])>1?` ×${homeFree(it[0])}`:''}</button>`).join('')}</div>`:'<p class="dim">You have nothing to place yet. Buy things in the 🛒 home shop (the cottage door).</p>';
+  const bed=id==='bed'?`<div class="card row">🛏️ <b>Bed</b><span style="flex:1"></span><button class="btn gold" id="sleep">💤 Go to sleep</button></div>`:'';
+  openModal(`<div class="panelhead"><h2>${id?itemTxt(HI[id]):'＋ Empty spot'}</h2><button class="x" id="hx">✕</button></div>${bed}
+    ${id?'<div class="row"><button class="btn alt" id="pick">📦 Pick it up</button></div><h3 style="margin:12px 0 6px">Swap it for…</h3>':'<h3 style="margin:4px 0 6px">Put something here</h3>'}${list}
+    <div class="row" style="margin-top:12px"><button class="btn" id="hshop2">🛒 Home shop</button></div>`);
+  $('#hx').onclick=()=>closeModal();$('#hshop2').onclick=()=>openHomeShop(k);const pk=$('#pick');if(pk)pk.onclick=()=>{h.slots[k]=null;renderHome();save(true);closeModal();beep(440,.1)};
+  const sl=$('#sleep');if(sl)sl.onclick=goSleep;
+  document.querySelectorAll('[data-put]').forEach(b=>b.onclick=()=>{h.slots[k]=b.dataset.put;renderHome();save(true);closeModal();jingle([523,659,784]);confetti(15,[HI[b.dataset.put][2],'✨'])})}
+function openHomeShop(back){const h=homeState();
+  openModal(`<div class="panelhead"><h2>🛒 Home shop</h2><button class="x" id="hx">✕</button></div><p class="dim">Buy things for your island, then walk onto a ＋ spot to place them. You have 💎 ${S.gems}.</p>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${HOME_ITEMS.map(it=>{const p=it[3],own=homeOwned(it[0]);
+      return`<div class="card" style="text-align:center;margin:0"><div style="font-size:30px">${it[2]}</div><b>${it[1]}</b><div class="dim" style="font-size:12px">you have ${own}</div>
+        ${typeof p==='object'?`<div class="dim" style="font-size:12px">${own?'✅ unlocked':p.txt}</div>`:`<button class="btn ${S.gems>=p?'':'alt'}" data-buy="${it[0]}" ${S.gems>=p?'':'disabled'} style="margin-top:4px">💎 ${p}</button>`}</div>`}).join('')}</div>
+    ${back!=null?'<div class="row" style="margin-top:10px"><button class="btn alt" id="hback">← Back to the spot</button></div>':''}`);
+  $('#hx').onclick=()=>closeModal();const hb=$('#hback');if(hb)hb.onclick=()=>openSlot(back);
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=HI[b.dataset.buy];if(S.gems<it[3])return;S.gems-=it[3];h.owned[it[0]]=(h.owned[it[0]]||0)+1;jingle([660,880,1175]);toast(`${it[2]} You bought a ${it[1]}! Walk onto a ＋ spot to place it.`);save(true);renderHeader();openHomeShop(back)})}
+// 💤 sleeping: only when it's dark; you wake up at sunrise, well rested
+function goSleep(){const {dark}=skyNow();if(!SET.daynight||dark<.4){closeModal();toast('😴 You\'re not tired yet. Beds work at night, when the 🌙 moon is out.');return}
+  closeModal();const f=$('#fade');f.classList.add('on');f.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:40px;font-weight:800">💤 Zzz…</div>';
+  beep(330,.3,'sine',.05);beep(262,.4,'sine',.05,.4);
+  setTimeout(()=>{const now=Date.now()/1000+(S.dayShift||0),ph=(now%DAY_LEN)/DAY_LEN,want=.93;S.dayShift=(S.dayShift||0)+((want-ph+1)%1)*DAY_LEN;
+    warm(5);S.rested=Date.now();save(true);f.innerHTML='';f.classList.remove('on');jingle([523,659,784,1047]);toast('☀️ Good morning! You feel well rested: your eggs got +5 warmth.');render()},2200)}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

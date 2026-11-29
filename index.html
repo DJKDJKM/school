@@ -1114,12 +1114,12 @@ function openPanel(name){panel=name;G.target=null;
 document.querySelectorAll('#dock [data-p]').forEach(b=>b.onclick=()=>openPanel(b.dataset.p));
 $('#placeBtn').onclick=()=>startQuiz({placement:true});
 function openMore(){panel=null;const T=[['story','📜','Story'],['skills','📚','Skills'],['place','🧭','Level check'],['fame','🏆','Hall of Fame'],['bounty','📋','Daily bounties'],['ships','⚓','Shipyard'],
-    ['map','🗺️','Big map'],['mail','📬','Messages'],['home','🏝️','Sail to my island'],['set','⚙️','Settings']];
+    ['map','🗺️','Big map'],['bag','🎒','My bag'],['mail','📬','Messages'],['home','🏝️','Sail to my island'],['set','⚙️','Settings']];
   openModal(`<div class="panelhead"><h2>☰ More</h2><button class="x" id="mox" title="Close">✕</button></div><div class="moregrid">${T.map(([k,i,n])=>`<button data-mo="${k}"><span>${i}</span>${n}</button>`).join('')}</div>`);
   $('#mox').onclick=()=>closeModal();
   document.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{const k=b.dataset.mo;closeModal();
     if(k==='story'||k==='skills')openPanel(k);else if(k==='place')startQuiz({placement:true});else if(k==='fame')openFame();else if(k==='bounty')openBounty();else if(k==='ships')openShipyard();
-    else if(k==='map'){$('#mini').classList.add('big');drawMinimap()}else if(k==='mail')openMail();else if(k==='home')travel(topIsland());else if(k==='set')openSettings()})}
+    else if(k==='map'){$('#mini').classList.add('big');drawMinimap()}else if(k==='bag')openBag();else if(k==='mail')openMail();else if(k==='home')travel(topIsland());else if(k==='set')openSettings()})}
 $('#moreBtn').onclick=openMore;
 function render(){renderHeader();renderHUD();if(panel&&$('#panel'))PANELS[panel][1]();refreshWorld();save()}
 // Grade team challenge: everyone in the same grade, all over the world, adds their right answers together each month.
@@ -1952,7 +1952,7 @@ function buildHub(rng){
   G.collect=[];
   const gates=WORLDS.map((w,i)=>homeAng(i)),nearGate=a=>gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.2);
   // a dock and a signpost for every grade, pointing out to sea
-  WORLDS.forEach((w,i)=>{const a=gates[i],q=polar(HUB_R-4.5,a);addSolid(q.x+PLZ.x,q.z+PLZ.z,.35);add(mesh(CYL(.12,.14,2.8,5),mat('#8a5a33'),q.x,1.4,q.z));
+  WORLDS.forEach((w,i)=>{const a=gates[i],q=polar(HUB_R-4.5,a+.06);addSolid(q.x+PLZ.x,q.z+PLZ.z,.35);add(mesh(CYL(.12,.14,2.8,5),mat('#8a5a33'),q.x,1.4,q.z));
     const s=add(labelSprite(`${w.icon} ${gName(w.grade)} ⛵`));s.position.set(q.x,3.3+(i%2)*1.1,q.z);s.scale.multiplyScalar(.55);dock(polar(HUB_R-1,a),a,true)});
   // lamps around the edge
   for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.1;if(nearGate(a))continue;const q=polar(HUB_R-2.2,a);addSolid(q.x+PLZ.x,q.z+PLZ.z,.35);
@@ -2557,7 +2557,7 @@ function tick(){
   if(mv.lengthSq())G.target=null,G.marker.visible=false;
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
   const moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position);
-  if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42)*shipSpeed():(fast?30:17);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
+  if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42)*shipSpeed():(fast?30:17)*(((S.buff||{}).speedUntil||0)>Date.now()?1.3:1);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
     const ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1&&(!solidAt(q)||solidAt(prev))};
     let nx=prev.clone().add(mv);
     if(!ok(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=ok(a)?a:ok(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
@@ -2655,7 +2655,7 @@ function renderShop(){
 function addEgg(w,boss){S.eggs.push({w,boss,warm:0,need:boss?16:10})}
 function warm(n){for(let i=0;i<Math.min(S.slots,S.eggs.length);i++)S.eggs[i].warm=Math.min(S.eggs[i].need,S.eggs[i].warm+n)}
 function rollPet(w,boss){
-  const luck=team('luck'),pool=PETS.filter(p=>p.w===w);
+  const luck=team('luck')+(takeBuff('luck')?60:0),pool=PETS.filter(p=>p.w===w);
   const wt={common:boss?0:Math.max(20,70-luck*.6),rare:boss?70:25,epic:(boss?30:5)*(1+luck/100),legendary:(boss?30:5)*(1+luck/100)};
   const cnt={};pool.forEach(p=>cnt[p.r]=(cnt[p.r]||0)+1);
   const ws=pool.map(p=>wt[p.r]/cnt[p.r]),tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
@@ -2694,7 +2694,7 @@ function startQuiz({w,node,practice,placement,treasure,skill}){
   if(practice){skill=skill||WORLDS[w??0].zones[0][0];w=w??topicIsland(skill)}
   const bname=boss?WORLDS[w].boss[1]:mini?miniBossInfo(w,zoneOfNode(node)).name:'';
   Q={w,node,type,boss,mini,battle:boss||mini,bname,zone:mini?zoneOfNode(node):-1,skill,i:0,total:boss?6:mini?5:practice?5:3,right:0,gems:0,hp:boss?4:mini?3:0,maxhp:boss?4:mini?3:0,
-     shields:team('shield'),hints:team('hint'),time:15+team('time'),since:0,q:null};
+     shields:team('shield')+takeBuff('shield'),hints:team('hint')+takeBuff('hint'),time:15+team('time')+(boss?5*takeBuff('time'):0),since:0,q:null};
   if(Q.battle){Q.line=bossLine('intro');Q.combo=0;battleIntro();return}
   nextQ();
 }
@@ -3028,7 +3028,7 @@ const islanderOf=(i,z)=>ISLANDERS[hashStr(tidOf(i,z)+'npc'+i)%ISLANDERS.length];
 const advKey=(i,z)=>`${i}:${tidOf(i,z)}`;
 const FISH=[['🐟','Sardine','common',20],['🐠','Clownfish','common',24],['🦐','Shrimp','common',20],['🦀','Crab','common',24],['🐡','Pufferfish','rare',60],['🦑','Squid','rare',60],
   ['🐙','Octopus','rare',70],['🦞','Lobster','epic',140],['🦈','Shark','epic',180],['🐢','Sea turtle','epic',160],['🐋','Whale','legendary',400]];
-function catchFish(){const r=Math.random()*100-Math.min(15,S.streak);const tier=r<2?'legendary':r<12?'epic':r<40?'rare':'common';const pool=FISH.filter(f=>f[2]===tier);return pool[Math.floor(Math.random()*pool.length)]}
+function catchFish(){const r=Math.random()*100-Math.min(15,S.streak)-(takeBuff('bait')?25:0);const tier=r<2?'legendary':r<12?'epic':r<40?'rare':'common';const pool=FISH.filter(f=>f[2]===tier);return pool[Math.floor(Math.random()*pool.length)]}
 // which of the 8 stories in story.js fits each islander: 0 boat, 1 garden, 2 book, 3 race, 4 stars, 5 café, 6 lighthouse, 7 treasure map
 const ARC_OF={'Captain Kiki':0,'Fisher Finn':0,'Sailor Suki':0,'Farmer Fig':1,'Nana Nora':1,'Grandpa Gus':2,'Professor Pao':2,'Ranger Rui':3,'Doctor Dot':3,'Old Mo':4,'Chef Tomás':5,'Baker Bea':5,'Auntie Ama':5,'Lighthouse Lena':6,'Pip the Pirate':7,'Miner Max':7};
 const arcOf=nm=>STORY.arcs[ARC_OF[nm]??hashStr(nm)%STORY.arcs.length]||[],arcFill=(t,zn)=>t.replace(/\{t\}/g,'<b>'+zn+'</b>');
@@ -3388,8 +3388,8 @@ function openTalk(id,lineK){const V=VIL[id],st=(S.vil=S.vil||{})[id]||(S.vil[id]
   openModal(`<div class="row" style="gap:12px;align-items:flex-start"><img src="${img||''}" width="110" height="110" alt="" style="flex:none;background:var(--bg);border-radius:16px">
     <div style="flex:1"><h2 style="margin:0">${V.icon} ${V.name} <span class="dim" style="font-size:15px">${V.title}</span></h2><div style="font-size:14px">${'❤️'.repeat(Math.min(5,st.f))}${'🤍'.repeat(Math.max(0,5-st.f))} <span class="dim">friendship</span></div>
     <p style="font-size:18px;margin:8px 0">"${V.lines[k]}"</p></div></div>
-    <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn alt" id="tMore">💬 Tell me more</button>${done?'<span class="chip">✅ You helped today</span>':`<button class="btn gold" id="tHelp">🙋 Can I help? (+30 💎)</button>`}<button class="btn alt" id="tBye">👋 Bye</button></div>`);
-  $('#tMore').onclick=()=>openTalk(id);$('#tBye').onclick=()=>closeModal();const h=$('#tHelp');if(h)h.onclick=()=>talkHelp(id)}
+    <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn alt" id="tMore">💬 Tell me more</button>${done?'<span class="chip">✅ You helped today</span>':`<button class="btn gold" id="tHelp">🙋 Can I help? (+30 💎)</button>`}${SUPPLIES.some(x=>x[5]===id)?'<button class="btn" id="tShop">🛒 Shop</button>':''}<button class="btn alt" id="tBye">👋 Bye</button></div>`);
+  $('#tMore').onclick=()=>openTalk(id);{const ts=$('#tShop');if(ts)ts.onclick=()=>openVillagerShop(id)}$('#tBye').onclick=()=>closeModal();const h=$('#tHelp');if(h)h.onclick=()=>talkHelp(id)}
 function talkHelp(id){const V=VIL[id],i=topIsland(),zs=WORLDS[i].zones,z=zs[Math.floor(Math.random()*zs.length)],q=qFor(z,level(z[0]));
   openModal(`<div class="center"><div class="big">${V.icon}</div><p style="font-size:17px">${V.name}: "Oh, thank you! I'm stuck on this one…"</p>
     ${q.story?`<div class="story">${q.story}</div>`:''}<div class="prompt">${q.prompt}</div>${q.text?`<div class="qtext">${q.text}</div>`:''}${q.svg?`<div class="center">${q.svg}</div>`:''}
@@ -3399,6 +3399,56 @@ function talkHelp(id){const V=VIL[id],i=topIsland(),zs=WORLDS[i].zones,z=zs[Math
     $('#tfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?`✅ ${V.name}: "You're a star! Thank you!" +30 💎 and a ❤️`:`${V.name}: "Hmm, I think it's <b>${q.ans}</b>. Thanks for trying! Come back tomorrow."`}</div><div class="center" style="margin-top:8px"><button class="btn" id="tOk">OK</button></div>`;
     $('#tOk').onclick=()=>{closeModal();render()};save(true);renderHeader()})}
 
+// ================= 🧺 supplies: villagers sell food, drinks and handy things (never gems or eggs); they go in your 🎒 bag =================
+// [id, icon, name, price, what it does, seller]
+const SUPPLIES=[
+  ['bread','🥖','Bread',20,'Your team pets get +15 XP','baker'],['cookies','🍪','Cookies',25,'Your eggs get +3 warmth','baker'],
+  ['clover','🍀','Lucky clover',60,'Your next egg hatches a rarer pet','gardener'],['seeds','🌻','Sunflower snack',15,'Your team pets get +10 XP','gardener'],
+  ['bait','🪱','Fishing bait',30,'Rarer fish on your next 3 catches','fisher'],['fishsnack','🐟','Fish snack',25,'Your team pets get +20 XP','fisher'],
+  ['shield','🛡️','Shield charm',50,'Blocks 1 mistake in your next challenge','smith'],
+  ['scroll','📜','Hint scroll',35,'+1 💡 hint in your next challenge','library'],
+  ['honey','🍯','Honey jar',45,'Your team pets get +40 XP','bees'],
+  ['song','🎶','Party song',60,'Double gems for 2 minutes','music'],
+  ['gadget','⏱️','Time gadget',50,'+5 seconds per question in your next boss fight','inventor'],
+  ['water','💧','Water bottle',15,'You walk 30% faster for 3 minutes','doctor'],['apple','🍎','Apple',15,'Your team pets get +10 XP and eggs +1 warmth','doctor']];
+const SUP=Object.fromEntries(SUPPLIES.map(x=>[x[0],x]));
+const bag=()=>S.bag||(S.bag={}),buff=()=>S.buff||(S.buff={});
+function petsXP(n){if(!S.team.length)return false;S.team.forEach(id=>petXP(id,n));return true}
+// use one supply: returns a message, or null if it can't be used right now
+function useSupply(id){const b=buff();
+  switch(id){
+    case'bread':return petsXP(15)?'🥖 Your pets loved the bread! +15 XP':null;
+    case'seeds':return petsXP(10)?'🌻 Crunch! Your pets got +10 XP':null;
+    case'fishsnack':return petsXP(20)?'🐟 Yum! Your pets got +20 XP':null;
+    case'honey':return petsXP(40)?'🍯 Sweet! Your pets got +40 XP':null;
+    case'apple':{const ok=petsXP(10);warm(1);return`🍎 Crunchy! ${ok?'Pets +10 XP, ':''}eggs +1 warmth`}
+    case'cookies':if(!S.eggs.length)return null;warm(3);return'🍪 Your eggs feel cosy: +3 warmth';
+    case'clover':b.luck=(b.luck||0)+1;return'🍀 Lucky! Your next egg will hatch a rarer pet';
+    case'bait':b.bait=(b.bait||0)+3;return'🪱 Bait ready: your next 3 catches will be rarer';
+    case'shield':b.shield=(b.shield||0)+1;return'🛡️ Shield charm ready for your next challenge';
+    case'scroll':b.hint=(b.hint||0)+1;return'📜 Hint scroll ready: +1 💡 in your next challenge';
+    case'gadget':b.time=(b.time||0)+1;return'⏱️ Time gadget ready for your next boss fight';
+    case'song':HOT_UNTIL=Date.now()+120000;jingle([523,659,784,1047,784,1047]);return'🎶 Party time! Double gems for 2 minutes';
+    case'water':b.speedUntil=Date.now()+180000;return'💧 Refreshing! You walk 30% faster for 3 minutes'}return null}
+function openVillagerShop(vid){const V=VIL[vid],items=SUPPLIES.filter(x=>x[5]===vid);
+  openModal(`<div class="panelhead"><h2>${V.icon} ${V.name}'s shop</h2><button class="x" id="vsx" title="Close">✕</button></div><p class="dim" style="margin-top:0">${V.name}: "Have a look! Everything goes in your 🎒 bag." · You have 💎 ${S.gems}</p>
+    ${items.map(([id,ic,n,pr,d])=>`<div class="card row" style="gap:10px"><span style="font-size:34px">${ic}</span><div style="flex:1"><b>${n}</b><div class="dim">${d}</div><div class="dim" style="font-size:12px">in your bag: ${bag()[id]||0}</div></div>
+      <button class="btn ${S.gems>=pr?'gold':'alt'}" data-vb="${id}" ${S.gems>=pr?'':'disabled'}>💎 ${pr}</button></div>`).join('')}
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="btn alt" id="vsBag">🎒 Open my bag</button><button class="btn alt" id="vsBack">← Back to ${V.name}</button></div>`);
+  $('#vsx').onclick=()=>closeModal();$('#vsBag').onclick=openBag;$('#vsBack').onclick=()=>openTalk(vid);
+  document.querySelectorAll('[data-vb]').forEach(b=>b.onclick=()=>{const x=SUP[b.dataset.vb];if(S.gems<x[3])return;S.gems-=x[3];bag()[x[0]]=(bag()[x[0]]||0)+1;beep(880,.08);toast(`${x[1]} ${x[2]} is in your 🎒 bag!`);save(true);renderHeader();openVillagerShop(vid)})}
+function openBag(){const B=bag(),own=SUPPLIES.filter(x=>B[x[0]]>0),bf=buff(),act=[];
+  if(bf.shield)act.push(`🛡️ ×${bf.shield}`);if(bf.hint)act.push(`📜 ×${bf.hint}`);if(bf.time)act.push(`⏱️ ×${bf.time}`);if(bf.bait)act.push(`🪱 ${bf.bait} casts`);if(bf.luck)act.push(`🍀 ×${bf.luck}`);
+  if(bf.speedUntil>Date.now())act.push(`💧 ${Math.ceil((bf.speedUntil-Date.now())/60000)} min`);if(HOT_UNTIL>Date.now())act.push('🎶 double gems');
+  openModal(`<div class="panelhead"><h2>🎒 My bag</h2><button class="x" id="bgx" title="Close">✕</button></div>
+    ${act.length?`<div class="card"><b>Ready to go:</b> ${act.join(' · ')}</div>`:''}
+    ${own.length?own.map(([id,ic,n,pr,d])=>`<div class="card row" style="gap:10px"><span style="font-size:34px">${ic}</span><div style="flex:1"><b>${n}</b> ×${B[id]}<div class="dim">${d}</div></div><button class="btn" data-use="${id}">Use</button></div>`).join('')
+      :'<p class="dim center">Your bag is empty. Talk to a villager in the village and visit their 🛒 shop!</p>'}`);
+  $('#bgx').onclick=()=>{closeModal();render()};
+  document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const id=b.dataset.use;if(!(B[id]>0))return;const msg=useSupply(id);
+    if(!msg){toast(id==='cookies'?'🥚 You have no eggs to warm right now.':'🐾 You need a pet on your team first!');return}B[id]--;toast(msg);confetti(10,[SUP[id][1]]);save(true);renderHeader();openBag()})}
+
+const takeBuff=k=>{const b=buff();if(b[k]>0){b[k]--;return 1}return 0};
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();

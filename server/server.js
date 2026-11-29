@@ -12,7 +12,7 @@ const MAX_PLAYERS = +(process.env.MAX_PLAYERS || 400);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://djkdjkm.github.io,http://localhost,http://127.0.0.1')
   .split(',').map(s => s.trim()).filter(Boolean);
 const TICK_MS = 100;           // send positions 10× a second
-const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 1600); // players can't be further than this from the centre
+const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 46000); // players can't be further than this from the centre
 
 const ADJ = ['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];
@@ -25,7 +25,7 @@ const LOOK_ITEMS = {
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],
   back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel'],
-  trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap','mapdust','compass','lanterns','goldstar','shells'],
+  trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap','mapdust','compass','lanterns','goldstar','shells','vipgold'],
   hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy'],
 };
 const COLOUR = /^(#[0-9a-fA-F]{6}|hsl\(\d{1,3},\d{1,3}%,\d{1,3}%\))$/;

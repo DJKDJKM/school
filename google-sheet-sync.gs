@@ -99,6 +99,7 @@ function doPost(e) {
 // type=load: a student's game loads its save.  type=class: teacher.html reads the class.
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.type === 'leaders') return out_(leaders_(p));
   if (p.type === 'load') {
     if (!HEX64.test(p.id || '')) return out_({ ok: false, error: 'bad request' });
     const sv = sheet_('Saves', SAVE_COLS);
@@ -139,6 +140,26 @@ const MSG_COLS = ['mid', 'time', 'fromId', 'fromName', 'grade', 'to', 'text', 'r
 const MSG_MAX = 200;
 const BAD_WORDS = ['stupid', 'idiot', 'dumb', 'shut up', 'loser', 'hate you', 'ugly', 'fat', 'moron', 'damn', 'crap', 'sucks',
   'shit', 'fuck', 'bitch', 'ass', 'bastard', 'dick', 'piss', 'slut', 'whore', 'retard', 'nazi', 'sex', 'porn'];
+// class leaderboard: top 10 by Questling points (only first name + initial, only for logged-in classmates)
+function leaders_(p) {
+  const st = student_(p.id, p.k);
+  if (!st) return { ok: false, error: 'Log in to see the leaderboard.' };
+  const cache = CacheService.getScriptCache();
+  let all = null; const hit = cache.get('leaders');
+  if (hit) all = JSON.parse(hit);
+  else {
+    const sv = sheet_('Saves', SAVE_COLS), n = sv.getLastRow(); all = [];
+    if (n > 1) sv.getRange(2, 1, n - 1, 6).getValues().forEach(v => {
+      let s = {}; try { s = JSON.parse(v[5] || '{}'); } catch (err) {}
+      if (CLASS_GRADES.length && !CLASS_GRADES.includes(+s.grade)) return;
+      all.push({ id: String(v[0]), name: shortName_(v[2]), score: Math.max(0, Math.round(+s.score || 0)) });
+    });
+    all.sort((a, b) => b.score - a.score);
+    cache.put('leaders', JSON.stringify(all), 60);
+  }
+  const rank = all.findIndex(r => r.id === st.id) + 1;
+  return { ok: true, rank, top: all.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, me: r.id === st.id })) };
+}
 function student_(id, k) {
   if (!HEX64.test(id || '') || !HEX64.test(k || '')) return null;
   const sv = sheet_('Saves', SAVE_COLS), r = findRow_(sv, 1, id);

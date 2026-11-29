@@ -290,7 +290,7 @@ const NODEICON={q:'⭐',egg:'🥚',chest:'🎁'};
 const zoneOfNode=j=>Math.floor(j/PER);
 const tidOf=(i,z)=>WORLDS[i].zones[z][5];
 // one question for a topic at the student's level (1–5) in its skill family
-const qFor=(z,lv)=>z[6]?z[6](lv<=2?1:lv<=3?2:3):GEN[z[0]](Math.max(z[1],Math.min(z[2],lv)));
+const qFor=(z,lv)=>z[6]?z[6](/^k/.test(z[5])?(lv<=2?1:lv<=3?2:3):(lv<=1?2:3)):GEN[z[0]](Math.max(z[1],Math.min(z[2]+1,lv+1,5)));
 const PETS=[
   ['sealy','🦭','Sealy',0,'common','gems',1],['puffy','🐡','Puffy',0,'common','warm',1],['flora','🦩','Flora',0,'rare','hint',1],
   ['bunbun','🐰','Bunbun',1,'common','gems',1],['buzzle','🐝','Buzzle',1,'common','warm',1],['prickles','🦔','Prickles',1,'rare','shield',1],['foxglove','🦊','Foxglove',1,'epic','hint',2],
@@ -302,6 +302,7 @@ const PETS=[
   ['waddles','🐧','Waddles',5,'common','gems',3],['otto','🦦','Otto',5,'rare','warm',3],['frosty','🐻','Frosty',5,'epic','shield',3],
   ['scorchy','🦎','Scorchy',6,'common','time',5],['ladyspark','🐞','Ladyspark',6,'common','warm',2],['magmashell','🐢','Magmashell',6,'rare','shield',2],['blaze','🐉','Blaze',6,'epic','luck',50],['antler','🦌','Antler',6,'epic','shield',2],
   ['chickpea','🐥','Chickpea',8,'common','gems',1],['piglet','🐷','Piglet',8,'common','warm',1],['whiskers','🐱','Whiskers',8,'rare','hint',1],['bamboo','🐼','Bamboo',8,'epic','luck',25],
+  ['goldie','🌟','Goldie',-2,'legendary','gems',12],
   ['finn','🐠','Finn',7,'common','xp',100],['inky','🐙','Inky',7,'rare','hint',3],['splash','🐬','Splash',7,'rare','warm',3],['leviathan','🐳','Leviathan',7,'legendary','gems',10],
 ].map(([id,e,n,w,r,t,v])=>({id,e,n,w,r,t,v}));
 
@@ -938,7 +939,7 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 let KEY='questlings.v4',USER=null;
-function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},saga:null,logp:0,
+function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},fish:{},vip:0,saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
 function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};if(!s.ct)s.ct={};if(!Array.isArray(s.progress))s.progress=[];while(s.progress.length<WORLDS.length)s.progress.push(0);
@@ -968,7 +969,7 @@ function summary(){const levels={},acc={},help=[];let answered=0,right=0;
   TOPIC_KEYS.forEach(k=>{const s=sk(k);levels[k]=level(k);acc[k]=s.total?Math.round(100*s.right/s.total):null;
     answered+=s.total;right+=s.right;if(s.total>=6&&s.right/s.total<.6)help.push(SKILLS[k])});
   return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,myG()),bosses:S.progress.filter(p=>p>=BOSS_DONE).length,pets:Object.keys(S.pets).length,
-    playSec:Math.round(S.playSec||0),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
+    playSec:Math.round(S.playSec||0),score:score(),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
 function cloudPush(force){
   if(!syncOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
   dirty=false;lastPush=now;
@@ -1058,7 +1059,7 @@ document.querySelectorAll('#dock [data-p]').forEach(b=>b.onclick=()=>openPanel(b
 $('#placeBtn').onclick=()=>startQuiz({placement:true});
 function render(){renderHeader();renderHUD();if(panel&&$('#panel'))PANELS[panel][1]();refreshWorld();save()}
 // Grade team challenge: everyone in the same grade, all over the world, adds their right answers together each month.
-const TEAM_TIERS=[{n:300,gems:50,icon:'🥉',name:'Bronze'},{n:1000,gems:100,icon:'🥈',name:'Silver'},{n:2500,gems:200,icon:'🥇',name:'Gold'}];
+const TEAM_TIERS=[{n:300,gems:100,icon:'🥉',name:'Bronze'},{n:1000,gems:200,icon:'🥈',name:'Silver'},{n:2500,gems:400,icon:'🥇',name:'Gold'}];
 let TEAM_TOTAL=null;
 function teamState(){if(!S.tm||S.tm.id!==EV.id+'-'+S.grade)S.tm={id:EV.id+'-'+S.grade,got:[]};return S.tm}
 function claimTeam(k){const t=TEAM_TIERS[k],st=teamState();if(st.got[k]||TEAM_TOTAL==null||TEAM_TOTAL<t.n)return;st.got[k]=1;S.gems+=t.gems;
@@ -1086,7 +1087,7 @@ function renderHUD(){
       <div class="meter tiers" style="margin-top:4px"><i style="width:${Math.min(100,(T||0)/top*100)}%;background:linear-gradient(90deg,#cd7f32,#c0c0c0,#ffd166)"></i>${TEAM_TIERS.map(t=>`<span style="left:${t.n/top*100}%">${t.icon}</span>`).join('')}</div>
       <div class="row" style="margin-top:6px;gap:6px">${TEAM_TIERS.map((t,k)=>st.got[k]?`<span class="chip">${t.icon} ✓</span>`:T!=null&&T>=t.n?`<button class="btn gold" data-tm="${k}" style="padding:4px 10px">${t.icon} Claim +${t.gems} 💎</button>`:`<span class="chip dim">${t.icon} ${t.n.toLocaleString()}</span>`).join('')}</div>`;
     tb.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>claimTeam(+b.dataset.tm))}else tb.style.display='none';
-  const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=60;addEgg(topIsland(),false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +60 💎 and an egg!');render()};
+  const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=120;addEgg(topIsland(),false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +120 💎 and an egg!');render()};
   renderZone(true);
 }
 
@@ -1111,13 +1112,14 @@ const WARDROBE={
     ['rainbow','Rainbow','🌈',{need:'bosses',n:8,txt:'Beat all 8 bosses'}],
     ['mapdust','Map dust','🗺️',{need:'story',n:9,txt:'Finish Part 1 of the 📜 story'}],['compass','Compass glow','🧭',{need:'story',n:18,txt:'Finish Part 2 of the 📜 story'}],
     ['lanterns','Lanterns','🏮',{need:'story',n:27,txt:'Finish Part 3 of the 📜 story'}],['goldstar','Golden stars','🌟',{need:'story',n:36,txt:'Finish the whole 📜 story'}],
+    ['vipgold','VIP gold','👑',{need:'vip',txt:'🤫 A secret'}],
     ['shells','Seashells','🐚',{need:'logbook',n:30,txt:'Find all 30 pages of Marlow\'s logbook 🍾'}]],
 };
 Object.entries(EVENTS).forEach(([k,e])=>{const [slot,id,name,icon]=e.item;WARDROBE[slot].push([id,name,icon,{need:'event',ev:k,txt:`${e.icon} ${e.name} event`}])});
 const SWATCH={shirt:['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#2fbf71','#5ee7ff','#4f7bff','#7b5cff','#ff7ac3','#ffffff','#5a5a66','#2b2350'],
   pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a','#8a8a96','#c0583c','#7b5cff','#e8d5b0'],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43','#ffffff','#2fbf71','#ffd166','#8a5a33']};
 const HAIRSTYLES=[['short','Short'],['spiky','Spiky'],['long','Long'],['curly','Curly'],['bun','Bun'],['mohawk','Mohawk'],['none','Bald']];
-function progressCount(need){return need==='story'?((S.saga&&S.saga.ch)||0):need==='logbook'?(S.logp||0):need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=BOSS_DONE).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
+function progressCount(need){return need==='vip'?(S.vip?1:0):need==='story'?((S.saga&&S.saga.ch)||0):need==='logbook'?(S.logp||0):need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=BOSS_DONE).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
 function itemState(slot,it){const price=it[3];if(price===0||S.owned[slot+':'+it[0]])return{own:true};
   if(price.need==='event'){const ev=EVENTS[price.ev],now=price.ev===EV.key;return{own:false,locked:true,txt:now?`Win it in this month's ${ev.icon} ${ev.name} quest`:`Only from the ${ev.icon} ${ev.name} event`,have:now?Math.min(evState().c,EVENT_GOAL):0,n:now?EVENT_GOAL:1}}
   if(typeof price==='number')return{own:false,price};const have=progressCount(price.need),n=price.n||1;
@@ -1170,7 +1172,7 @@ function renderWardrobe(){
       hat:pick(own('hat')),glasses:pick(own('glasses')),back:pick(own('back')),hand:pick(own('hand')),trail:L.trail};beep(880,.1);render()};
 }
 // walking trails
-const TRAIL={mapdust:['🗺️','✨'],compass:['🧭'],lanterns:['🏮'],goldstar:['🌟'],shells:['🐚','🦪'],paws:['🐾'],leaves:['🍃'],snow:['❄️'],stars:['⭐'],confetti:['🎊','🎉'],zap:['⚡'],sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
+const TRAIL={vipgold:['👑','💛'],mapdust:['🗺️','✨'],compass:['🧭'],lanterns:['🏮'],goldstar:['🌟'],shells:['🐚','🦪'],paws:['🐾'],leaves:['🍃'],snow:['❄️'],stars:['⭐'],confetti:['🎊','🎉'],zap:['⚡'],sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
 function trailTick(t,dt,moving){const kind=(S.look||{}).trail;if(moving&&kind&&kind!=='none')spawnTrail(G,kind,dt,G.P.position);updateTrail(dt)}
 function spawnTrail(owner,kind,dt,pos){owner.trailT=(owner.trailT||0)-dt;if(owner.trailT>0)return;const set=TRAIL[kind];if(!set)return;owner.trailT=kind==='rainbow'?.04:.09;
   const sp=sprite(set[Math.floor(performance.now()/80)%set.length],kind==='rainbow'?.45:.7);sp.position.copy(pos).add(v3((Math.random()-.5)*.6,.4+Math.random()*.6,(Math.random()-.5)*.6));
@@ -1512,6 +1514,7 @@ function makePadlock(){const g=new THREE.Group();M(g,BOX(1.6,1.3,.6),'#ffcd3c',0
 
 // who looks like what
 const PETSPEC={
+  goldie:{c:'#ffcd3c',belly:'#fff1a8',r:.4,legs:2,legLen:.13,legC:'#ff9a3d',snout:'beak',wings:'bird',wingC:'#ff9a3d',tail:'feather',crest:'#ff6a00',glow:'#ffb020'},
   chickpea:{c:'#ffe066',belly:'#fff6c4',r:.36,shape:[1,1,1],legs:2,legLen:.1,legC:'#ffa62b',snout:'beak',wings:'bird',wingC:'#ffd23c',eyeBig:1.25},
   piglet:{c:'#ffb3c7',belly:'#ffd6e2',r:.42,shape:[1,.9,1.2],legs:4,legLen:.12,head:.32,ears:'tri',earIn:'#ff8fb0',snout:'short',snoutC:'#ff9ec0',tail:'thin'},
   whiskers:{c:'#ffa95e',belly:'#fff0dc',r:.36,shape:[.9,.9,1.25],legs:4,legLen:.2,head:.3,ears:'tri',earIn:'#ffc0cb',snout:'short',snoutC:'#fff0dc',whiskers:1,tail:'thin'},
@@ -1606,6 +1609,7 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 
 // ================= 3D world: an open sea. Hatchery Plaza in the middle, every grade's home island far out, its topic islands scattered around it =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
+const VIP_R=45000,VIP_W=70; // the secret ring of land far, far out at sea
 const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1330;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
@@ -1937,14 +1941,14 @@ function buildTopic(w,i,z,zone,rng){
   const L=T.clone().add(polar(TI_R-1.6,a)),spots=SPOT.map(([d,l])=>at(d,l)),path=[L,...spots];
   const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at(4,TI_R-7),islet=at(4,TI_R+15),hill=at(28,-24);
   const stones=[];for(let k=0;k<path.length-1;k++)stones.push(...stoneLine(path[k],path[k+1],rng));
-  const speedP=at(-27,21),npcP=at(15,-13),bottleP=T.clone().add(polar(TI_R-4.5,out+2.3));
-  isl.flat.push(...stones,...path,stand,lm,cave,pz,at(4,TI_R-2),speedP,npcP,bottleP);
+  const speedP=at(-27,21),npcP=at(15,-13),bottleP=T.clone().add(polar(TI_R-4.5,out+2.3)),bounceP=at(-16,-22),fishP=at(-8,-41),zipL=at(38,12);
+  isl.flat.push(...stones,...path,stand,lm,cave,pz,at(4,TI_R-2),speedP,npcP,bottleP,bounceP,fishP,zipL);
   // one big hill with a lookout on top, plus a few smaller ones to climb
   isl.hills.push({x:hill.x,z:hill.z,r:11,h:8.5});
-  for(let k=0,tries=0;k<5&&tries<80;tries++){const q=spotNear(T,rng,8,TI_R-9);if(stones.some(o=>o.distanceTo(q)<9)||[cave,lm,stand,pz,hill].some(o=>o.distanceTo(q)<11))continue;isl.hills.push({x:q.x,z:q.z,r:5+rng()*5,h:2+rng()*3.5});k++}
+  for(let k=0,tries=0;k<5&&tries<80;tries++){const q=spotNear(T,rng,8,TI_R-9);if(stones.some(o=>o.distanceTo(q)<9)||[cave,lm,stand,pz,hill,bounceP,fishP,zipL].some(o=>o.distanceTo(q)<11))continue;isl.hills.push({x:q.x,z:q.z,r:5+rng()*5,h:2+rng()*3.5});k++}
   baseIsland(T,TI_R,null);terrainMesh(isl,ground);
   const dockAt=T.clone().add(polar(TI_R-1,a));
-  G.collect=[];rimRocks(T,TI_R,ground,[dockAt,at(4,TI_R-1)],rng,44);dock(dockAt,a);flushCollect();
+  G.collect=[];rimRocks(T,TI_R,ground,[dockAt,at(4,TI_R-1),fishP],rng,44);dock(dockAt,a);flushCollect();
   const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
   stones.forEach((q,k)=>{m4.makeRotationY(rng()*3);m4.setPosition(q.x,.05,q.z);inst.setMatrixAt(k,m4)});inst.receiveShadow=true;G.scene.add(inst);
   lessonStand(stand,a);
@@ -1974,6 +1978,26 @@ function buildTopic(w,i,z,zone,rng){
   const tg=new THREE.Group();tg.position.copy(top);const tube=mesh(CYL(.14,.22,1.3,8),mat('#d4a017'),0,1.55,.25);tube.rotation.x=1.1;tg.add(mesh(CYL(.06,.06,1.4,5),mat('#5a4636'),0,.7,0),tube);add(tg);
   const ll=add(labelSprite('🔭 Lookout'));ll.position.copy(top).setY(top.y+3.4);ll.scale.multiplyScalar(.5);
   G.staticTriggers.push({id:`lk${i}-${z}`,kind:'lookout',w:i,z,pos:top,r:2.2});
+  // 🚡 zipline from the lookout down to the beach
+  {const dir=zipL.clone().sub(top);dir.y=0;dir.normalize();const s0=top.clone().addScaledVector(dir,3.4);s0.y=heightAt(isl,s0);const A=s0.clone().setY(s0.y+3.6),B=zipL.clone().setY(3.1);
+    [s0,zipL].forEach(q=>{add(mesh(CYL(.16,.2,q===s0?4:3.4,6),mat('#8a5a33'),q.x,(q===s0?s0.y:0)+(q===s0?2:1.7),q.z));add(mesh(BOX(1.4,.15,.15),mat('#8a5a33'),q.x,(q===s0?A.y:B.y)+.3,q.z))});
+    add(mesh(CYL(1.3,1.3,.25,10),mat('#c9b38f'),s0.x,s0.y+.1,s0.z));
+    const len=A.distanceTo(B),cab=mesh(CYL(.05,.05,len,4),mat('#3a3a44'),0,0,0,false);cab.position.copy(A).add(B).multiplyScalar(.5);cab.lookAt(B);cab.rotateX(Math.PI/2);add(cab);
+    const zl=add(labelSprite('🚡 Zipline'));zl.position.copy(s0).setY(s0.y+5.2);zl.scale.multiplyScalar(.5);
+    G.staticTriggers.push({id:`zp${i}-${z}`,kind:'zip',w:i,z,pos:s0,r:1.5,from:A,to:B})}
+  // 🍄 bounce mushroom
+  {const g=new THREE.Group();g.position.copy(bounceP);g.position.y=heightAt(isl,bounceP);g.add(mesh(CYL(.5,.7,1.2,10),mat('#fff3e0'),0,.6,0));
+    const cap=mesh(new THREE.SphereGeometry(1.8,14,8,0,Math.PI*2,0,Math.PI/2),mat('#ff5d6c'),0,1.1,0);g.add(cap);
+    for(let k=0;k<6;k++){const d=mesh(ICO(.25,0),mat('#ffffff'),0,0,0,false);d.position.setFromSphericalCoords(1.75,.5+(k%2)*.45,k*1.05);d.position.y+=1.1;g.add(d)}
+    G.scene.add(g);(G.mush=G.mush||[]).push(cap);const ml=add(labelSprite('🍄 Bounce!'));ml.position.copy(bounceP).setY(g.position.y+4);ml.scale.multiplyScalar(.5);
+    G.staticTriggers.push({id:`bo${i}-${z}`,kind:'bounce',w:i,z,pos:bounceP,r:1.9,cap})}
+  // 🎣 fishing spot on the beach
+  {const g=new THREE.Group();g.position.copy(fishP);g.position.y=Math.max(0,heightAt(isl,fishP));g.rotation.y=angTo(fishP,T)+Math.PI;
+    g.add(mesh(BOX(2.4,.2,3.2),mat('#b07a4a'),0,.2,1.2),mesh(CYL(.1,.1,1.4,5),mat('#8a5a33'),-1,.1,2.6),mesh(CYL(.1,.1,1.4,5),mat('#8a5a33'),1,.1,2.6));
+    const rod=mesh(CYL(.04,.06,3,5),mat('#5a4636'),.6,1.3,1.8);rod.rotation.x=-.7;g.add(rod,mesh(CYL(.35,.3,.5,10),mat('#5ec8ff'),-.7,.55,.6));
+    const bob=mesh(new THREE.SphereGeometry(.18,8,6),mat('#e84a5f'),.6,-.6,3.9,false);g.add(bob);G.scene.add(g);G.anim.push(t=>{bob.position.y=-.7+Math.sin(t*2.5+i+z)*.08});
+    const fl=add(labelSprite('🎣 Fishing'));fl.position.copy(fishP).setY(g.position.y+3.4);fl.scale.multiplyScalar(.5);
+    G.staticTriggers.push({id:`fi${i}-${z}`,kind:'adv',adv:'fish',w:i,z,pos:fishP,r:1.9})}
   // the hidden cave: a rocky entrance outside, a glowing room deep below
   const ce=new THREE.Group();ce.position.copy(cave);ce.rotation.y=a;
   [[-2.4,1.6,0,2],[2.4,1.6,0,2],[0,3.6,0,2.4],[-1.4,.9,-2,2.2],[1.4,.9,-2,2.2],[0,2.6,-2.6,2.6]].forEach(([x,y,zz,s])=>{const r=mesh(new THREE.DodecahedronGeometry(s,0),mat('#7d7a86'),x,y,zz);r.rotation.set(x,y,zz);ce.add(r)});
@@ -2000,7 +2024,7 @@ function buildTopic(w,i,z,zone,rng){
   {const q=top.clone().add(v3(1.6,0,1.6));q.y=heightAt(isl,q);addCollectible(i,z,0,q)}
   addCollectible(i,z,1,caveC(i,z).add(v3(5,CAVE_Y,-4)));
   addCollectible(i,z,2,islet.clone().add(v3(3,0,3)));
-  const avoid=[...path,stand,lm,cave,pz,top,speedP,npcP,bottleP];
+  const avoid=[...path,stand,lm,cave,pz,top,speedP,npcP,bottleP,bounceP,fishP,zipL];
   for(let k=3;k<5;k++)for(let tries=0;tries<100;tries++){const q=spotNear(T,rng,14,TI_R-4);if(avoid.some(o=>o.distanceTo(q)<(o===lm?10:6)))continue;q.y=heightAt(isl,q);addCollectible(i,z,k,q);avoid.push(q);break}
   // scenery
   G.collect=[];for(let k=0;k<110;k++){const q=spotNear(T,rng,3,TI_R-3);if(avoid.some(o=>o.distanceTo(q)<(o===lm?9:o===top?4:3.6))||stones.some((o,s)=>s%2===0&&o.distanceTo(q)<2.4))continue;q.y=heightAt(isl,q);decorAt(w.deco,q,rng)}flushCollect();
@@ -2105,8 +2129,9 @@ function areaAt(p){
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
   for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
+  const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor(rr/6000)}}
   return{sea:1,key:'sea'+gradeAt(p)}}
-const areaOpen=a=>!a||a.plaza||a.sea||a.cave||isOpen(a.i);
+const areaOpen=a=>!a||a.plaza||a.sea||a.vip||a.cave||isOpen(a.i);
 const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
@@ -2135,6 +2160,9 @@ function renderZone(force){
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
+  if(a.vip){Z.innerHTML='🎟️ <b>The VIP Ring</b> <span class="dim">· a secret island that goes all the way around the world · shh 🤫</span>';return}
+  if(a.ocean){const k=Math.floor(a.far/6000),L=['🌫️ <b>The open ocean</b> · nothing out here…','🌊 <b>Still the open ocean</b> · just water. Lots of water.','🌊 <b>The open ocean</b> · are you sure you want to keep going?','🐋 <b>The deep ocean</b> · a whale waved at you. Nothing else.','🌫️ <b>The very deep ocean</b> · most explorers turn back here.','🌫️ <b>The far, far ocean</b> · seriously, there\'s nothing out— wait…','✨ <b>The edge of the world?</b> · is that… something shining on the horizon?','✨ <b>Something golden ahead…</b> · keep going!'];
+    Z.innerHTML=`${L[Math.min(k,L.length-1)]}<br><span class="dim">🗺️ map: tap a grade to sail home</span>`;return}
   if(a.sea){const g=WORLDS[gradeAt(G.P.position)];Z.innerHTML=`⛵ <b>${g.icon} ${gName(g.grade)} waters</b> · ${g.name}<br><span class="dim">the buoys mark each grade's waters · Shift = sail faster · 🗺️ map: M</span>`;return}
   const i=a.i,w=WORLDS[i];
   if(a.cave){const z=w.zones[a.z];Z.innerHTML=`🕳️ <b>Hidden cave</b> under ${TOPIC_ICON[z[0]]} ${z[3]}<br><span class="dim">look for the ${colEmoji(i,a.z)} and a treasure chest · the gold ring takes you back up</span>`;return}
@@ -2159,11 +2187,15 @@ function fire(t){
   else if(t.kind==='caveExit'){const c=G.staticTriggers.find(s=>s.id===`cv${t.w}-${t.z}`);warp(c.out.clone().setY(0),'☀️ Back in the sunshine!')}
   else if(t.kind==='puzzle')openPuzzle(t);
   else if(t.kind==='adv')startAdv(t);
+  else if(t.kind==='zip'){G.ride={from:t.from,to:t.to,t0:G.clock.elapsedTime,dur:Math.max(2.5,t.from.distanceTo(t.to)/14)};beep(523,.1);beep(784,.2,'triangle',.08,.15);toast('🚡 Wheeeee!')}
+  else if(t.kind==='bounce'){G.hop=G.clock.elapsedTime;t.cap.scale.set(1.15,.6,1.15);setTimeout(()=>t.cap.scale.set(1,1,1),180);beep(330,.08);beep(660,.15,'sine',.12,.06)}
   else if(t.kind==='lookout'){G.lookUntil=performance.now()+7000;beep(660,.12);beep(880,.15,'triangle',.1,.12);
     const left=5-colCount(t.w,t.z),em=colEmoji(t.w,t.z);toast(`🔭 What a view! ${left?`${left} ${em} still hidden on this island (one is in the cave!)`:`You found every ${em} here!`}`)}
   else if(t.kind==='mail')openMail();
   else if(t.kind==='map'){$('#mini').classList.add('big');drawMinimap();toast('🗺️ The whole sea! Tap a grade to sail there. Press M or tap the map to close it.')}
   else if(t.kind==='fame')openFame();
+  else if(t.kind==='vipchest'){if(S.vipDay===today()){toast('🎁 The VIP chest is empty. It refills tomorrow!');return}S.vipDay=today();S.gems+=300;addEgg(topIsland(),true);confetti(60,['💎','👑']);jingle([523,659,784,1047]);toast('🎁 VIP chest: +300 💎 and a ✨ golden egg!');save(true);renderHeader()}
+  else if(t.kind==='viphome')warp(v3(0,0,12),'🏠 Back at Hatchery Plaza');
   else openPanel(t.kind);
 }
 // 🏆 Hall of Fame: everything you've done, with a trophy (and gems) for each level you reach
@@ -2173,19 +2205,63 @@ const FAME=[['right','✅','Right answers',[50,250,1000,3000],()=>S.totalRight],
   ['puz','🧩','Puzzle bridges fixed',[1,3,6,12],()=>Object.keys(S.puz||{}).length],['help','🧑‍🌾','Times you helped islanders',[1,5,15,40],()=>(S.ct||{}).help||0],
   ['friend','💛','Islander stories finished',[1,2,4,8],()=>Object.keys(S.adv||{}).filter(k=>k.endsWith(':n')&&S.adv[k]>=5).length],
   ['log','📓','Logbook pages',[1,10,20,30],()=>S.logp||0],['story','📜','Story chapters',[1,9,18,36],()=>(S.saga&&S.saga.ch)||0],
-  ['speed','⏱️','Speed-run medals',[1,5,15,30],()=>(S.ct||{}).speed||0],['pets','🐾','Different pets',[3,10,20,35],()=>Object.keys(S.pets||{}).length]];
-const FAME_TIER=['🥉','🥈','🥇','💎'],FAME_GEMS=[15,30,60,120];
-function openFame(){if(!S.fame)S.fame={};
+  ['speed','⏱️','Speed-run medals',[1,5,15,30],()=>(S.ct||{}).speed||0],['pets','🐾','Different pets',[3,10,20,35],()=>Object.keys(S.pets||{}).length],['fish','🎣','Kinds of fish caught',[1,4,7,11],()=>Object.keys(S.fish||{}).length]];
+const FAME_TIER=['🥉','🥈','🥇','💎'],FAME_GEMS=[30,60,120,240];
+// ⭐ Questling points: what the class leaderboard ranks
+function score(){return S.totalRight*10+progressCount('guardians')*100+progressCount('bosses')*500+progressCount('treasures')*50+((S.saga&&S.saga.ch)||0)*50
+  +(S.logp||0)*20+Object.keys(S.fish||{}).length*30+Object.values(S.fame||{}).reduce((a,b)=>a+b,0)*25+((S.ct||{}).help||0)*20}
+let LEAD=null;
+async function leadFetch(){if(!syncOn())return null;try{const o=await (await fetch(`${ACCOUNTS.sync}?type=leaders&id=${SYNC.id}&k=${SYNC.k}`)).json();if(o.ok){LEAD=o;return o}}catch(e){}return null}
+const isTop3=()=>!!(LEAD&&LEAD.rank>=1&&LEAD.rank<=3&&LEAD.top[LEAD.rank-1]&&LEAD.top[LEAD.rank-1].score>0);
+function leadHtml(){const me=score();
+  if(!syncOn())return`<div class="card"><b>🏅 Class leaderboard</b><p style="margin:4px 0">You have <b>⭐ ${me.toLocaleString()}</b> Questling points.</p><p class="dim" style="margin:0">The leaderboard turns on when your teacher connects the class Google Sheet.</p></div>`;
+  if(!LEAD)return`<div class="card" id="leadBox"><b>🏅 Class leaderboard</b><p class="dim">Loading…</p></div>`;
+  return`<div class="card" id="leadBox"><b>🏅 Class leaderboard</b> <span class="dim">· you: ⭐ ${me.toLocaleString()} points${LEAD.rank?`, #${LEAD.rank}`:''}</span>
+    <table style="width:100%;margin-top:6px;border-collapse:collapse">${LEAD.top.map(r=>`<tr style="${r.me?'background:#fff3c4;font-weight:700':''}"><td style="width:36px">${['🥇','🥈','🥉'][r.rank-1]||'#'+r.rank}</td><td>${mesc(r.name)}${r.me?' (you)':''}</td><td style="text-align:right">⭐ ${(+r.score).toLocaleString()}</td></tr>`).join('')}</table>
+    <p class="dim" style="margin:6px 0 0">The top 3 get a 🎟️ secret invitation. Points come from right answers, guardians, bosses, treasures, the story, fish and trophies.</p>
+    ${isTop3()?'<button class="btn gold" id="vipGo" style="margin-top:6px">🎟️ Use your secret invitation</button>':''}</div>`}
+function buildVip(){if(G.vipBuilt)return;G.vipBuilt=1;const SEG=4096;
+  const band=(r0,r1,y,c)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,SEG,1),mat(c));m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;G.scene.add(m)};
+  band(VIP_R-VIP_W/2-7,VIP_R+VIP_W/2+7,-.7,'#fff0b8');band(VIP_R-VIP_W/2,VIP_R+VIP_W/2,.02,'#f5cf5c');band(VIP_R-3,VIP_R+3,.05,'#fff7d6');
+  // golden palms and purple flags all the way round
+  const n=8000,tr=new THREE.InstancedMesh(CYL(.3,.45,5,6),mat('#b8860b'),n),cr=new THREE.InstancedMesh(new THREE.ConeGeometry(2.6,2,7),mat('#ffd34d',{emissive:'#c98a00',emissiveIntensity:.2}),n),m4=new THREE.Matrix4();
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2,q=polar(VIP_R+(k%2?22:-22),a);m4.makeTranslation(q.x,2.5,q.z);tr.setMatrixAt(k,m4);m4.makeTranslation(q.x,5.6,q.z);cr.setMatrixAt(k,m4)}
+  const nf=900,pole=new THREE.InstancedMesh(CYL(.08,.08,6,4),mat('#ffffff'),nf),flag=new THREE.InstancedMesh(BOX(.06,1.2,2),mat('#8a63d2'),nf);
+  for(let k=0;k<nf;k++){const a=(k+.5)/nf*Math.PI*2,q=polar(VIP_R+(k%2?31:-31),a);m4.makeTranslation(q.x,3,q.z);pole.setMatrixAt(k,m4);m4.makeTranslation(q.x,5.3,q.z+1);flag.setMatrixAt(k,m4)}
+  G.scene.add(tr,cr,pole,flag);
+  // the VIP lounge: it is always waiting wherever you arrive
+  const g=new THREE.Group();G.vipLounge=g;G.scene.add(g);
+  g.add(mesh(CYL(9,9.5,.4,24),mat('#ffffff'),0,.2,0));for(let k=0;k<8;k++){const q=polar(7.5,k/8*Math.PI*2);g.add(mesh(CYL(.3,.3,5,8),mat('#ffe08a'),q.x,2.7,q.z))}
+  {const ring=mesh(new THREE.TorusGeometry(7.5,.45,8,32),mat('#ffcd3c',{emissive:'#c98a00',emissiveIntensity:.25}),0,5.3,0);ring.rotation.x=Math.PI/2;g.add(ring);for(let k=0;k<8;k++){const q=polar(7.5,k/8*Math.PI*2);g.add(mesh(ICO(.55,0),mat('#ffcd3c'),q.x,5.9,q.z))}}
+  const gem=mesh(new THREE.OctahedronGeometry(1.4),mat('#b05cff',{emissive:'#7b2fd6',emissiveIntensity:.5}),0,15,0);gem.userData.dyn=1;g.add(gem);G.anim.push(t=>{gem.rotation.y=t;gem.position.y=15+Math.sin(t*2)*.4});
+  const chest=new THREE.Group();chest.position.set(-3.5,.4,0);chest.add(mesh(BOX(1.8,1,1.2),mat('#8a5a33'),0,.5,0),mesh(BOX(1.9,.25,1.3),mat('#ffcd3c'),0,1.05,0));g.add(chest);
+  const portal=new THREE.Group();portal.position.set(3.5,.4,0);portal.add(mesh(new THREE.TorusGeometry(1.4,.22,8,24),mat('#5ee7ff',{emissive:'#2fbfe0',emissiveIntensity:.6}),0,1.8,0));g.add(portal);G.anim.push(t=>{portal.rotation.y=t*1.5});
+  [['🎟️ VIP Lounge',0,10],['🎁 VIP chest',-3.5,3.2],['🌀 Portal home',3.5,4.2]].forEach(([tx,x,y])=>{const l=labelSprite(tx);l.position.set(x,y,0);if(x)l.scale.multiplyScalar(.6);g.add(l)});
+  G.vipChest={id:'vipchest',kind:'vipchest',pos:v3(0,0,0),r:1.8};G.vipHome={id:'viphome',kind:'viphome',pos:v3(0,0,0),r:1.7};G.staticTriggers.push(G.vipChest,G.vipHome);refreshWorld()}
+function placeLounge(a){const c=polar(VIP_R,a),t=v3(Math.cos(a),0,-Math.sin(a));G.vipLounge.position.copy(c);G.vipLounge.rotation.y=a;
+  G.vipChest.pos.copy(c).addScaledVector(t,-3.5);G.vipHome.pos.copy(c).addScaledVector(t,3.5);G.vipLounge.userData.a=a}
+function vipNear(rr){buildVip();const a=Math.atan2(G.P.position.x,G.P.position.z),L=G.vipLounge;
+  if(L.userData.a==null||polar(VIP_R,L.userData.a).distanceTo(G.P.position)>400)placeLounge(a+22/VIP_R);
+  if(Math.abs(rr-VIP_R)<VIP_W/2&&!S.vip&&!modalOpen())vipWelcome()}
+function vipWelcome(){S.vip=Date.now();S.gems+=1000;addEgg(topIsland(),true);addEgg(topIsland(),true);if(!S.pets.goldie){S.pets.goldie={lvl:1,xp:0};if(S.team.length<3)S.team.push('goldie')}S.owned['trail:vipgold']=true;
+  confetti(120,['👑','💛','🎟️','✨']);jingle([523,659,784,1047,1319,1568]);save(true);
+  openModal(`<div class="center"><div class="big pop">${petImg('goldie',150)}</div><h2 style="margin:0">🎟️ Welcome to the VIP Ring!</h2>
+    <p>You found the secret island that goes all the way around the world. Almost nobody makes it this far.</p>
+    <p><b>+1000 💎</b>, two ✨ golden eggs, <b>Goldie</b> the VIP pet and the 👑 <b>VIP gold</b> trail!</p>
+    <p class="dim">The 🎁 VIP chest refills every day. From now on you can come back any time from the 🏆 Hall of Fame. Shh, keep it a secret 🤫</p>
+    <button class="btn gold" id="vipOk">Amazing!</button></div>`);$('#vipOk').onclick=()=>{closeModal();render()}}
+function goVip(){closeModal();buildVip();const a=.3;placeLounge(a+22/VIP_R);warp(polar(VIP_R,a),'🎟️ The VIP Ring!')}
+function openFame(){if(!S.fame)S.fame={};if(syncOn()&&!openFame.busy){openFame.busy=1;leadFetch().then(()=>{openFame.busy=0;const b=$('#leadBox');if(b){b.outerHTML=leadHtml();const v=$('#vipGo');if(v)v.onclick=goVip}})}
   const rows=FAME.map(([k,ic,name,lv,f])=>{const v=f(),got=lv.filter(n=>v>=n).length,claimed=S.fame[k]||0,next=lv[got];
     return`<div class="card row" style="gap:10px"><span style="font-size:26px">${ic}</span><div style="flex:1"><b>${name}</b>: ${v}<div class="dim" style="font-size:13px">${lv.map((n,j)=>`${j<got?FAME_TIER[j]:'▫️'} ${n}`).join(' · ')}</div>
       ${next?`<div class="meter" style="margin-top:4px"><i style="width:${Math.min(100,v/next*100)}%"></i></div>`:''}</div>
       ${claimed<got?`<button class="btn gold" data-fame="${k}">${FAME_TIER[claimed]} +${FAME_GEMS[claimed]} 💎</button>`:got?`<span style="font-size:22px">${FAME_TIER[got-1]}</span>`:''}</div>`}).join('');
   const total=Object.values(S.fame).reduce((a,b)=>a+b,0);
-  openModal(`<div class="panelhead"><h2>🏆 Hall of Fame</h2><button class="x" id="fx" title="Close">✕</button></div><p class="dim">Every trophy you earn is kept here forever. ${total} of ${FAME.length*4} trophies won.</p>${rows}`);
-  $('#fx').onclick=()=>{closeModal();render()};
+  openModal(`<div class="panelhead"><h2>🏆 Hall of Fame</h2><button class="x" id="fx" title="Close">✕</button></div>${leadHtml()}${S.vip?'<div class="card row" style="background:linear-gradient(90deg,#fff3c4,#ffe08a)">🎟️ <b>VIP</b><span style="flex:1"></span><button class="btn gold" id="vipGo2">Go to the VIP Ring</button></div>':''}<p class="dim">Every trophy you earn is kept here forever. ${total} of ${FAME.length*4} trophies won.</p>${rows}`);
+  $('#fx').onclick=()=>{closeModal();render()};{const v=$('#vipGo');if(v)v.onclick=goVip;const v2=$('#vipGo2');if(v2)v2.onclick=goVip}
   document.querySelectorAll('[data-fame]').forEach(b=>b.onclick=()=>{const k=b.dataset.fame,c=S.fame[k]||0;S.gems+=FAME_GEMS[c];S.fame[k]=c+1;jingle([523,659,784,1047]);confetti(30,[FAME_TIER[c],'🏆']);toast(`${FAME_TIER[c]} Trophy won! +${FAME_GEMS[c]} 💎`);save(true);renderHeader();openFame()})}
 function collect(c){S.col[c.key]=1;c.sp.visible=false;const n=colCount(c.i,c.z),zn=WORLDS[c.i].zones[c.z][3];beep(988,.1);beep(1319,.12,'triangle',.1,.08);
-  if(n>=5){S.gems+=15;toast(`${c.em} Set complete on <b>${zn}</b>! +15 💎`);confetti(30,[c.em,'✨'])}else toast(`${c.em} Found one! ${n}/5 on ${zn}`);
+  if(n>=5){S.gems+=30;toast(`${c.em} Set complete on <b>${zn}</b>! +30 💎`);confetti(30,[c.em,'✨'])}else toast(`${c.em} Found one! ${n}/5 on ${zn}`);
   save();renderHeader();G.zone=''}
 // math riddles that build the puzzle bridges. They get harder in higher grades.
 function riddle(i){const g=i+1,t=ri(0,2);
@@ -2214,7 +2290,7 @@ function openPuzzle(t){if(S.puz[t.key]){toast('🌉 The bridge is already built.
     document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.pc]===String(q.ans);
       document.querySelectorAll('[data-pc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.pc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
       if(ok){st.got++;beep(880,.12)}else beep(200,.15,'sawtooth',.06);
-      if(st.got>=st.need){S.puz[t.key]=1;S.gems+=10;save(true);renderHeader();refreshWorld();confetti(25,['🌉','✨','🧩']);jingle([523,659,784,1047]);
+      if(st.got>=st.need){S.puz[t.key]=1;S.gems+=25;save(true);renderHeader();refreshWorld();confetti(25,['🌉','✨','🧩']);jingle([523,659,784,1047]);
         $('#pfb').innerHTML=`<div class="fb good">✅ ${q.explain}</div><p class="center">🌉 <b>The rope bridge is built!</b> +10 💎<br>Cross it to open the treasure chest.</p><div class="center"><button class="btn" id="pdone">Let's go!</button></div>`;$('#pdone').onclick=()=>closeModal()}
       else{$('#pfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'✅ Yes! ':'Not quite. '}${q.explain}</div><div class="center" style="margin-top:6px"><button class="btn" id="pnext">Next riddle →</button></div>`;$('#pnext').onclick=show}})};
   show()}
@@ -2300,22 +2376,25 @@ function tick(){
   const busy=modalOpen();
   let mv=v3(0,0,0);const k=G.keys;
   if(!busy){if(k.w||k.arrowup)mv.z-=1;if(k.s||k.arrowdown)mv.z+=1;if(k.a||k.arrowleft)mv.x-=1;if(k.d||k.arrowright)mv.x+=1;if(G.joy)mv.add(G.joy)}
+  let riding=false;if(G.ride){const r=G.ride,u=Math.min(1,(t-r.t0)/r.dur);riding=u<1;const e=u*u*(3-2*u);
+    P.position.lerpVectors(r.from,r.to,e);P.position.y-=Math.sin(e*Math.PI)*1.2+1.9;P.rotation.y=Math.atan2(r.to.x-r.from.x,r.to.z-r.from.z);if(!riding){G.ride=null;G.inside='zipdone'}mv.set(0,0,0)}
   if(mv.lengthSq())G.target=null,G.marker.visible=false;
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
   const moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position);
   if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42):(fast?30:17);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
-    const ok=q=>{const a=areaAt(q);return !!a&&!(a.sea&&Math.hypot(q.x,q.z)>SEA_LIMIT)};
+    const ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1};
     let nx=prev.clone().add(mv);
     if(!ok(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=ok(a)?a:ok(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
     const na=areaAt(nx);
     if(na&&!areaOpen(na)&&(!pa||pa.key!==na.key)){nx=prev;G.target=null;G.marker.visible=false;
       if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(lockMsg(na))}}
     P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
-  const gy=groundY(P.position);P.position.y+=Math.abs(gy-P.position.y)>6?gy-P.position.y:(gy-P.position.y)*Math.min(1,dt*14);
+  const gy=riding?P.position.y:groundY(P.position);P.position.y+=Math.abs(gy-P.position.y)>6?gy-P.position.y:(gy-P.position.y)*Math.min(1,dt*14);
   const boat=(areaAt(P.position)||{}).sea&&!onRope(P.position);G.boat.visible=!!boat;
   if(boat){G.boat.position.y=Math.sin(t*2.2)*.08;G.boat.rotation.z=Math.sin(t*1.7)*.04}
   const base=boat?.45:0;
   animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance){G.model.rotation.y+=dt*12;G.model.position.y=base+Math.abs(Math.sin(t*10))*.3}else{G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
+  if(G.hop){const u=(t-G.hop)/1.2;if(u>=1){G.hop=0;G.model.rotation.x=0}else{G.model.position.y+=Math.sin(u*Math.PI)*7;G.model.rotation.x=-u*Math.PI*2}}
   trailTick(t,dt,moving&&!boat);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   let lead=P.position;G.pets.forEach((s,i)=>{const want=v3(0,0,0).subVectors(s.position,lead);want.y=0;let go=0;
     if(want.length()>1.9){const ox=s.position.x,oz=s.position.z;want.setLength(1.9);s.position.x=lead.x+want.x;s.position.z=lead.z+want.z;
@@ -2332,6 +2411,9 @@ function tick(){
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
   const want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));
   G.cam.position.lerp(want,1-Math.exp(-(look?2:5)*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
+  {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
+      G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
+    if(rr>VIP_R-2500)vipNear(rr)}
   G.sun.position.set(P.position.x+25,P.position.y+55,P.position.z+20);G.sun.target.position.copy(P.position);
   G.R.render(G.scene,G.cam);
 }
@@ -2341,7 +2423,7 @@ function petCard(p){const own=S.pets[p.id],inT=S.team.includes(p.id),lv=petLvl(p
   return`<button class="pet ${own?'':'unknown'} ${inT?'inteam':''}" data-p="${p.id}">${evo?'<span class="evo" title="Evolved: ability doubled">👑</span>':''}
     <div class="pe">${petImg(p.id,72)}</div><div><b>${own?(evo?'Mega ':'')+p.n:'???'}</b></div>
     <div class="rar" style="color:var(--${p.r})">${p.r}</div>
-    <div class="ab">${own?ABIL[p.t](power(p.id)):(p.w<0?`Monthly event: ${EVENTS[p.ev].icon} ${EVENTS[p.ev].name}`:'Hatch eggs from '+WORLDS[p.w].name)}</div>
+    <div class="ab">${own?ABIL[p.t](power(p.id)):(p.w===-2?'🤫 A secret pet. Where could it be?':p.w<0?`Monthly event: ${EVENTS[p.ev].icon} ${EVENTS[p.ev].name}`:'Hatch eggs from '+WORLDS[p.w].name)}</div>
     ${own?`<div class="lv">Lv ${lv}${lv<10?` · ${S.pets[p.id].xp}/${lv*10} XP`:' · MAX'}</div><div class="meter" style="margin-top:4px"><i style="width:${lv<10?S.pets[p.id].xp/(lv*10)*100:100}%"></i></div>`:''}</button>`}
 function renderPets(){
   const n=Object.keys(S.pets).length;
@@ -2368,7 +2450,7 @@ function renderSkills(){
       <a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(TOPIC_KA[k])}" target="_blank" rel="noopener">Learn on Khan Academy ↗</a>
       <button class="btn alt" data-s="${k}">Practice ×5</button></div></div>`});
   $('#panel').innerHTML=h;
-  $('#kalog').onclick=()=>{if(dq.ka>=3)return;dq.ka++;S.gems+=25;warm(5);jingle([523,784]);toast('🎓 Nice studying! +25 💎, eggs +5 warmth');render()};
+  $('#kalog').onclick=()=>{if(dq.ka>=3)return;dq.ka++;S.gems+=50;warm(5);jingle([523,784]);toast('🎓 Nice studying! +50 💎, eggs +5 warmth');render()};
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>startQuiz({practice:true,skill:b.dataset.s}));
   {const cg=$('#chgGrade');if(cg){if(lockedGrade())cg.remove();else cg.onclick=()=>askGrade(false)}}
   $('#place').onclick=()=>startQuiz({placement:true});
@@ -2464,7 +2546,7 @@ function nextQ(){
 }
 function drawQ(){
   const W=WORLDS[Q.w],q=Q.q;
-  const pl=Q.type==='placement',title=Q.type==='adv'?(Q.adv.kind==='speed'?`⏱️ Speed run · ${q.zone||''}`:Q.adv.kind==='bottle'?'🍾 Message in a bottle':`🧑‍🌾 Helping ${Q.adv.name}`):pl?`🧭 Level check: ${SKILLS[TOPIC_KEYS[Q.pi]]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[Q.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.title}${q.zone?` · ${q.zone}`:''}`;
+  const pl=Q.type==='placement',title=Q.type==='adv'?(Q.adv.kind==='fish'?'🎣 Fishing':Q.adv.kind==='speed'?`⏱️ Speed run · ${q.zone||''}`:Q.adv.kind==='bottle'?'🍾 Message in a bottle':`🧑‍🌾 Helping ${Q.adv.name}`):pl?`🧭 Level check: ${SKILLS[TOPIC_KEYS[Q.pi]]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[Q.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.title}${q.zone?` · ${q.zone}`:''}`;
   let h=`<div class="qtop"><span>${title}</span><span class="dim">${Q.end?`⏱️ <b id="spd">${Math.max(0,Math.ceil((Q.end-Date.now())/1000))}</b>s · ✅ ${Q.right}`:pl?`topic ${Q.pi+1}/${TOPIC_KEYS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
     <div class="prog"><i style="width:${(Q.end?Math.min(1,Q.right/12):pl?Q.pi/TOPIC_KEYS.length:Q.i/Q.total)*100}%"></i></div>`;
   if(Q.battle){const img=Q.boss?portrait('gb'+Q.w,BOSSES[OLD_IDX[Q.w]]):portrait(`mb${Q.w}-${Q.zone}`,()=>makeMiniBoss(Q.w,Q.zone));
@@ -2497,7 +2579,7 @@ function answer(i){
     Q.locked=true;clearInterval(timerI);btns[i].classList.add('right');btns.forEach(b=>b.disabled=true);
     s.right++;s.total++;s.m=Math.min(100,s.m+(fast?9:6));S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);S.totalRight++;daily().c++;evState().c++;
     if(S.streak%5===0){HOT_UNTIL=Date.now()+60000;toast(`🔥 ${S.streak} in a row! Double gems for 60 seconds!`)}
-    const g=(2+level(q.skill)+team('gems')+Math.floor(S.streak/5))*(Date.now()<HOT_UNTIL?2:1);S.gems+=g;Q.gems+=g;Q.right++;
+    const g=2*(2+level(q.skill)+team('gems')+Math.floor(S.streak/5))*(Date.now()<HOT_UNTIL?2:1);S.gems+=g;Q.gems+=g;Q.right++;
     warm(1+team('warm'));S.team.forEach(id=>petXP(id,3*(1+team('xp')/100)));
     const cheer=pick(['Nice!','Great job!','You got it!','Brilliant!','Boom!','Awesome!']);
     if(Q.battle){Q.hp--;battleFx(true)}
@@ -2555,7 +2637,7 @@ function finishPlacement(){
 }
 function finishTreasure(){
   const ok=Q.right>0,W=WORLDS[Q.w];let extra='';
-  if(ok){S.found[Q.tkey]=true;const g=25+ri(0,15);S.gems+=g;Q.gems+=g;extra=`<p>+${g} 💎</p>`;
+  if(ok){S.found[Q.tkey]=true;const g=50+ri(0,30);S.gems+=g;Q.gems+=g;extra=`<p>+${g} 💎</p>`;
     if(Math.random()<.35){addEgg(Q.w,false);extra+='<p>…and a 🥚 egg was inside!</p>'}
     const n=Object.keys(S.found).length;extra+=`<p class="dim">Treasures found: ${n}/${G.chests.reduce((a,c)=>a+c.length,0)}</p>`;confetti(25,['💰','💎','✨']);jingle([784,988,1175])}
   openModal(`<div class="center"><div class="big">${ok?'💰':'🔒'}</div><h2 style="margin:0">${ok?'Treasure unlocked!':'Still locked…'}</h2>
@@ -2573,7 +2655,7 @@ function finish(){
     else{extra=`<p>The ${W.boss[1]} is still standing… You need 4 right answers to win. Try again! Your pets believe in you.</p>`}}
   else if(Q.mini){win=Q.hp<=0;
     if(win){if(first){S.zp[zkey]=zp(Q.w,Q.zone)+1;if(zonesDone(Q.w)&&!bossDone(Q.w))extra+=`<p>🏁 All ${nZ(Q.w)} topic islands done! The <b>${W.boss[1]}</b> is waiting for you in the middle of your home island.</p>`}
-      const g=first?40:15;S.gems+=g;Q.gems+=g;extra=`<p>🏅 You beat <b>${Q.bname}</b>! +${g} 💎</p><p class="dim">${bossLine('win')}</p>`+extra;
+      const g=first?80:30;S.gems+=g;Q.gems+=g;extra=`<p>🏅 You beat <b>${Q.bname}</b>! +${g} 💎</p><p class="dim">${bossLine('win')}</p>`+extra;
       if(first&&Math.random()<.4){addEgg(Q.w,false);extra+='<p>…and the guardian left you an egg! 🥚</p>'}confetti(50);jingle([523,659,784,1047,1319])}
     else extra=`<p>${bossLine('lose')}</p><p>You need 3 right answers to win.</p>`}
   else if(Q.type!=='practice'){
@@ -2581,8 +2663,8 @@ function finish(){
     const need=Math.ceil(Q.total*.6);win=Q.right>=need;
     if(!win){extra=`<p>You need <b>${need} of ${Q.total}</b> right to clear this spot. Read the 📖 lesson for this zone, then try again. You can do it!</p>`}
     else{if(first){S.zp[zkey]=zp(Q.w,zoneOfNode(Q.node))+1;if(zonesDone(Q.w)&&!bossDone(Q.w))extra+=`<p>🏁 All ${nZ(Q.w)} topic islands done! The <b>${W.boss[1]}</b> is waiting for you in the middle of your home island.</p>`}
-      if(Q.type==='egg'){if(first){addEgg(Q.w,false);extra+=`<p>🥚 You found an egg!</p>`}else{S.gems+=10;Q.gems+=10;extra='<p>The nest is empty now, but you found +10 💎.</p>'}}
-      if(Q.type==='chest'){const g=Math.round(ri(30,60)*(Q.right/Q.total)*(1+team('luck')/100)*(first?1:.4));S.gems+=g;Q.gems+=g;extra+=`<p>🎁 Treasure! +${g} 💎</p>`;if(first&&Q.right===Q.total&&Math.random()<.5){addEgg(Q.w,false);extra+='<p>…and an egg was hiding inside! 🥚</p>'}}
+      if(Q.type==='egg'){if(first){addEgg(Q.w,false);extra+=`<p>🥚 You found an egg!</p>`}else{S.gems+=20;Q.gems+=20;extra='<p>The nest is empty now, but you found +10 💎.</p>'}}
+      if(Q.type==='chest'){const g=Math.round(ri(60,120)*(Q.right/Q.total)*(1+team('luck')/100)*(first?1:.4));S.gems+=g;Q.gems+=g;extra+=`<p>🎁 Treasure! +${g} 💎</p>`;if(first&&Q.right===Q.total&&Math.random()<.5){addEgg(Q.w,false);extra+='<p>…and an egg was hiding inside! 🥚</p>'}}
       if(stars===3)confetti(30)}
   }else if(stars===3)confetti(30);
   if(win&&stars===3&&!Q.boss)extra+=`<div class="fb info" style="margin-top:8px">🤓 <b>Fun fact:</b> ${pick(FUN_FACTS)}</div>`;
@@ -2696,39 +2778,48 @@ const BOTTLE_MSGS=['"Whoever finds this: the best treasure is a brain that keeps
   '"Maths is the language the whole universe speaks." — a stargazer','"Keep going! Every island you finish makes you stronger." — your guide'];
 const islanderOf=(i,z)=>ISLANDERS[hashStr(tidOf(i,z)+'npc'+i)%ISLANDERS.length];
 const advKey=(i,z)=>`${i}:${tidOf(i,z)}`;
+const FISH=[['🐟','Sardine','common',20],['🐠','Clownfish','common',24],['🦐','Shrimp','common',20],['🦀','Crab','common',24],['🐡','Pufferfish','rare',60],['🦑','Squid','rare',60],
+  ['🐙','Octopus','rare',70],['🦞','Lobster','epic',140],['🦈','Shark','epic',180],['🐢','Sea turtle','epic',160],['🐋','Whale','legendary',400]];
+function catchFish(){const r=Math.random()*100-Math.min(15,S.streak);const tier=r<2?'legendary':r<12?'epic':r<40?'rare':'common';const pool=FISH.filter(f=>f[2]===tier);return pool[Math.floor(Math.random()*pool.length)]}
 // which of the 8 stories in story.js fits each islander: 0 boat, 1 garden, 2 book, 3 race, 4 stars, 5 café, 6 lighthouse, 7 treasure map
 const ARC_OF={'Captain Kiki':0,'Fisher Finn':0,'Sailor Suki':0,'Farmer Fig':1,'Nana Nora':1,'Grandpa Gus':2,'Professor Pao':2,'Ranger Rui':3,'Doctor Dot':3,'Old Mo':4,'Chef Tomás':5,'Baker Bea':5,'Auntie Ama':5,'Lighthouse Lena':6,'Pip the Pirate':7,'Miner Max':7};
 const arcOf=nm=>STORY.arcs[ARC_OF[nm]??hashStr(nm)%STORY.arcs.length]||[],arcFill=(t,zn)=>t.replace(/\{t\}/g,'<b>'+zn+'</b>');
 function startAdv(t){const i=t.w,z=t.z,kind=t.adv,key=advKey(i,z),zn=WORLDS[i].zones[z][3],name=islanderOf(i,z);G.target=null;
-  const go=()=>{Q={w:i,node:z*PER,type:'adv',adv:{kind,key,name,t},boss:false,i:0,total:kind==='speed'?99:kind==='bottle'?3:5,right:0,gems:0,hp:0,
+  const go=()=>{Q={w:i,node:z*PER,type:'adv',adv:{kind,key,name,t},boss:false,i:0,total:kind==='speed'?99:kind==='bottle'?3:kind==='fish'?2:5,right:0,gems:0,hp:0,
     shields:team('shield'),hints:team('hint'),since:0,q:null,end:kind==='speed'?Date.now()+60000:0};nextQ()};
   const intro=kind==='speed'?`<div class="big">⏱️</div><h2 style="margin:0">Speed run: ${zn}</h2><p>Answer as many <b>${zn}</b> questions as you can in <b>60 seconds</b>.</p><p>🥉 5 right · 🥈 8 right · 🥇 12 right${S.adv[key+':s']?` · your best: <b>${S.adv[key+':s']}</b>`:''}</p>`
+    :kind==='fish'?`<div class="big">🎣</div><h2 style="margin:0">Fishing spot</h2><p>Something is nibbling! Get <b>2 questions</b> right to reel it in.</p><p class="dim">Big fish bite more when you're on a streak 🔥. You've caught ${Object.keys(S.fish||{}).length} of ${FISH.length} kinds.</p>`
     :kind==='bottle'?`<div class="big">🍾</div><h2 style="margin:0">A message in a bottle!</h2><p>It washed up on the beach, but the writing is smudged. Solve <b>3 questions</b> (2 right) to read it.</p><p class="dim">A new bottle washes up every day.</p>`
     :(()=>{const c=S.adv[key+':n']||0,arc=arcOf(name);return c<5
       ?`<div class="big">🧑‍🌾</div><h2 style="margin:0">${name}</h2><div class="dim" style="font-weight:700">${name.split(' ').pop()}'s story · chapter ${c+1} of 5</div><p style="font-size:17px">"${arcFill(arc[c][0],zn)}"</p><p>Answer <b>5 questions</b> (4 right) to help.</p>`
       :`<div class="big">🧑‍🌾</div><h2 style="margin:0">${name}</h2><p>"Oh, hello again, friend! ${(x=>x[0].toUpperCase()+x.slice(1))(pick(ISL_TROUBLE))}, and now I need someone who knows <b>${zn}</b>."</p><p>Answer <b>5 questions</b> (4 right) to help ${name.split(' ').pop()}.</p>`})();
-  openModal(`<div class="center">${intro}<div class="row" style="justify-content:center"><button class="btn" id="advGo">${kind==='speed'?'Ready… go! 🏁':kind==='bottle'?'Read it 🔍':'I\'ll help! 🤝'}</button><button class="btn alt" id="advNo">Not now</button></div></div>`);
+  openModal(`<div class="center">${intro}<div class="row" style="justify-content:center"><button class="btn" id="advGo">${kind==='fish'?'Cast the line 🎣':kind==='speed'?'Ready… go! 🏁':kind==='bottle'?'Read it 🔍':'I\'ll help! 🤝'}</button><button class="btn alt" id="advNo">Not now</button></div></div>`);
   $('#advGo').onclick=go;$('#advNo').onclick=()=>closeModal()}
 setInterval(()=>{const e=$('#spd');if(e&&Q&&Q.end)e.textContent=Math.max(0,Math.ceil((Q.end-Date.now())/1000))},250);
 function finishAdv(){const A=Q.adv,k=A.key;let h='',win=false;
-  if(A.kind==='speed'){const sc=Q.right,best=S.adv[k+':s']||0,medal=sc>=12?'🥇':sc>=8?'🥈':sc>=5?'🥉':'',bonus=Math.min(30,sc*2);S.gems+=bonus;Q.gems+=bonus;win=true;
+  if(A.kind==='speed'){const sc=Q.right,best=S.adv[k+':s']||0,medal=sc>=12?'🥇':sc>=8?'🥈':sc>=5?'🥉':'',bonus=Math.min(60,sc*4);S.gems+=bonus;Q.gems+=bonus;win=true;
     if(sc>best)S.adv[k+':s']=sc;if(sc>=5)S.ct.speed=(S.ct.speed||0)+1;
     h=`<div class="big">${medal||'⏱️'}</div><h2 style="margin:0">Speed run: ${sc} right!</h2><p>${sc>best&&best?'🎉 <b>New personal best!</b> ':''}Best: <b>${Math.max(sc,best)}</b> · 🥉 5 · 🥈 8 · 🥇 12</p><p>Speed bonus: +${bonus} 💎</p>`;if(medal)confetti(30);jingle([523,659,784])}
+  else if(A.kind==='fish'){win=Q.right>=2;
+    if(win){const f=catchFish(),first=!(S.fish=S.fish||{})[f[0]];S.fish[f[0]]=(S.fish[f[0]]||0)+1;const g=f[3]*(first?2:1);S.gems+=g;Q.gems+=g;
+      h=`<div class="big pop">${f[0]}</div><h2 style="margin:0">You caught a ${f[1]}!</h2><p><b style="color:var(--${f[2]})">${f[2]}</b>${first?' · 🆕 first one: double gems!':''}</p><p>+${g} 💎</p><p class="dim">${Object.keys(S.fish).length} of ${FISH.length} kinds caught${f[2]==='legendary'?' · WOW, what a catch!':''}</p>`;
+      confetti(f[2]==='common'?15:50,[f[0],'💦']);jingle(f[2]==='common'?[523,659]:[523,659,784,1047])}
+    else h=`<div class="big">🎣</div><h2 style="margin:0">It got away!</h2><p>You need both answers right to reel it in. Cast again?</p>`}
   else if(A.kind==='bottle'){win=Q.right>=2;
-    if(win){S.adv[k+':b']=today();S.ct.bottle=(S.ct.bottle||0)+1;S.gems+=15;Q.gems+=15;let egg='',msg;const pg=S.logp||0,L=STORY.log.length;
+    if(win){S.adv[k+':b']=today();S.ct.bottle=(S.ct.bottle||0)+1;S.gems+=30;Q.gems+=30;let egg='',msg;const pg=S.logp||0,L=STORY.log.length;
       if(pg<L){S.logp=pg+1;msg=`<div class="dim" style="font-weight:700">📓 Captain Marlow's logbook · page ${pg+1} of ${L}</div><p style="font-size:18px;font-family:Georgia,serif">${STORY.log[pg]}</p>`;
         if(S.logp===10||S.logp===20){addEgg(Q.w,false);egg=`<p>🎉 ${S.logp} pages found! A 🥚 egg was tucked inside this bottle.</p>`}
-        if(S.logp===L){S.gems+=150;Q.gems+=150;addEgg(Q.w,true);egg=`<div class="card"><b>🏆 You found every page!</b> You sail to the Hatchery Plaza fountain, lift the wishing stone… and find a worn wooden abacus, smooth from thousands of hands. Captain Marlow's treasure!<br>+150 💎, a ✨ golden egg and the 🐚 Seashells trail for your wardrobe.</div>`;confetti(80,['🐚','📓','✨'])}}
+        if(S.logp===L){S.gems+=300;Q.gems+=300;addEgg(Q.w,true);egg=`<div class="card"><b>🏆 You found every page!</b> You sail to the Hatchery Plaza fountain, lift the wishing stone… and find a worn wooden abacus, smooth from thousands of hands. Captain Marlow's treasure!<br>+300 💎, a ✨ golden egg and the 🐚 Seashells trail for your wardrobe.</div>`;confetti(80,['🐚','📓','✨'])}}
       else{msg=`<p style="font-size:18px">${pick(BOTTLE_MSGS)}</p>`;if(Math.random()<.3){addEgg(Q.w,false);egg='<p>…and a tiny 🥚 egg was rolled up inside!</p>'}}
-      h=`<div class="big">📜</div><h2 style="margin:0">Message decoded!</h2>${msg}<p>+15 💎</p>${egg}<p class="dim">A new bottle washes up here tomorrow. Your pages are in the 📜 Story book.</p>`;jingle([659,784,988])}
+      h=`<div class="big">📜</div><h2 style="margin:0">Message decoded!</h2>${msg}<p>+30 💎</p>${egg}<p class="dim">A new bottle washes up here tomorrow. Your pages are in the 📜 Story book.</p>`;jingle([659,784,988])}
     else h=`<div class="big">🍾</div><h2 style="margin:0">Still too smudged…</h2><p>You need 2 of 3 right to read the message. Try again!</p>`}
   else{win=Q.right>=4;const c=S.adv[k+':n']||0,arc=arcOf(A.name);
-    if(win){S.adv[k+':n']=c+1;S.ct.help=(S.ct.help||0)+1;const g=c<4?20:c===4?60:10;S.gems+=g;Q.gems+=g;let more='';
+    if(win){S.adv[k+':n']=c+1;S.ct.help=(S.ct.help||0)+1;const g=c<4?40:c===4?120:20;S.gems+=g;Q.gems+=g;let more='';
       if(c===4){addEgg(Q.w,true);more=`<p>💛 <b>You and ${A.name} are friends forever!</b> ${A.name.split(' ').pop()} gives you a ✨ golden egg.</p>`}
       h=c<5?`<div class="big">${c===4?'💛':'🤝'}</div><div class="dim" style="font-weight:700">${A.name.split(' ').pop()}'s story · chapter ${c+1} of 5</div><h2 style="margin:0">${A.name}</h2><p style="font-size:17px">"${arcFill(arc[c][1],'')}"</p><p>+${g} 💎</p>${more}${c<4?'<p class="dim">Come back to help again and see what happens next!</p>':''}`
         :`<div class="big">🤝</div><h2 style="margin:0">${A.name}: "Thank you, friend!"</h2><p>${A.name} is happy to see you again! +${g} 💎</p>`;confetti(c===4?60:25);jingle([523,659,784,1047])}
     else h=`<div class="big">🤔</div><h2 style="margin:0">${A.name}: "So close!"</h2><p>I need 4 of 5 right. Want to try again?</p>`}
-  openModal(`<div class="center">${h}<p><b>${Q.right}/${Q.i}</b> right · +${Q.gems} 💎 in all</p><div class="row" style="justify-content:center"><button class="btn" id="done">Continue</button>${!win||A.kind==='speed'?'<button class="btn alt" id="again">Try again</button>':''}</div></div>`);
+  openModal(`<div class="center">${h}<p><b>${Q.right}/${Q.i}</b> right · +${Q.gems} 💎 in all</p><div class="row" style="justify-content:center"><button class="btn" id="done">Continue</button>${!win||A.kind==='speed'||A.kind==='fish'?`<button class="btn alt" id="again">${A.kind==='fish'&&win?'Fish again 🎣':'Try again'}</button>`:''}</div></div>`);
   const t=A.t;$('#done').onclick=()=>{closeModal();Q=null;render()};const ag=$('#again');if(ag)ag.onclick=()=>startAdv(t);
   save(true);renderHeader()}
 
@@ -2756,7 +2847,7 @@ function chapterHtml(k,withTask){const c=STORY.saga[k];const p=withTask?sagaProg
 function openChapter(k){const sg=sagaState(),cur=k===sg.ch,p=cur?sagaProgress():null;
   openModal(`${chapterHtml(k,cur)}<div class="row" style="justify-content:center;margin-top:10px">${p&&p.done?'<button class="btn gold" id="chClaim">Finish the chapter 🎁</button>':''}<button class="btn alt" id="chOk">${p&&p.done?'Later':'OK'}</button></div>`);
   $('#chOk').onclick=()=>{closeModal();render()};const cl=$('#chClaim');if(cl)cl.onclick=claimChapter}
-function claimChapter(){const sg=sagaState(),p=sagaProgress();if(!p||!p.done)return;const k=sg.ch,n=k+1,gems=40+Math.min(40,k*2);
+function claimChapter(){const sg=sagaState(),p=sagaProgress();if(!p||!p.done)return;const k=sg.ch,n=k+1,gems=80+Math.min(80,k*4);
   S.gems+=gems;let extra=`+${gems} 💎`;if(n%3===0){addEgg(topIsland(),n%9===0);extra+=n%9===0?' and a ✨ golden egg':' and an egg'}
   const tr=STORY.trails[n];if(tr)extra+=` and the ${tr[2]} ${tr[1]} trail for your wardrobe`;
   sg.ch++;sg.base=null;sagaState();confetti(60,['📜','✨','💎']);jingle([523,659,784,1047,1319]);

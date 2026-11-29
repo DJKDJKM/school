@@ -110,10 +110,14 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hi' && !me) {
-      let nick = realFirstName(m.who) || nickFor(m.seed || Math.random()), n = 2;
+      const real = realFirstName(m.who), acct = real ? String(m.who).trim().toLowerCase() : '';
+      // one place per login: if this username is already in the world (another tab or device), that older one leaves
+      if (acct) for (const p of players.values()) if (p.acct === acct) { try { p.ws.close(4001, 'playing somewhere else'); } catch {} players.delete(p.id); broadcast({ t: 'l', id: p.id }); }
+      let nick = real || nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;
       me = { id: nextId++, ws, nick, seedHash: 'h' + nickFor(m.seed || '') + ':' + String(m.seed || '').length + ':' + [...String(m.seed || '')].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381), look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };
+      me.acct = acct;
       players.set(me.id, me);
       setContrib(me.seedHash, m.gc);
       send(ws, { t: 'w', id: me.id, nick: me.nick, ps: [...players.values()].filter(p => p !== me).map(publicInfo) });

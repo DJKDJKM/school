@@ -1182,13 +1182,13 @@ function updateTrail(dt){G.trail=(G.trail||[]).filter(sp=>{const k=sp.userData.k
   if(sp.userData.life<=0){G.scene.remove(sp);sp.material.dispose();return false}return true})}
 
 // ================= multiplayer: one big shared world =================
-// Safety: the server never gets a real name. It hands out a fun nickname. There is no chat, only emotes.
+// Safety: logged-in players show only their first name (the server checks the username is real); everyone else gets a fun nickname. No chat, only emotes.
 const EMOTE_LIST=['👋','🎉','❤️','😂','👍','🤔','⭐','🔥','💃','🙌'];
 const NET={ws:null,id:0,nick:'',others:new Map(),retry:1500,lastSend:0,lastPos:'',lookKey:'',lastEmote:0};
 const serverURL=()=>{let q='';try{q=new URLSearchParams(location.search).get('server')||''}catch(e){}return q||window.QUEST_SERVER||''};
 function nickSeed(){let s=null;try{s=localStorage.getItem('questlings.seed');if(!s){s=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('questlings.seed',s)}}catch(e){s=String(Math.random())}return s}
 function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)return;let ws;try{ws=new WebSocket(url)}catch(e){return}NET.ws=ws;setOnline('…');
-  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z,gc:S.grade?{g:S.grade,id:EV.id,c:evState().c}:null}));NET.gcKey=''};
+  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),who:SET.myname&&USER&&USER!=='guest'?normName(USER):'',look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z,gc:S.grade?{g:S.grade,id:EV.id,c:evState().c}:null}));NET.gcKey=''};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netMsg(m)};
   ws.onclose=()=>{NET.ws=null;NET.id=0;NET.others.forEach(removeOther);NET.others.clear();setOnline(null);setTimeout(netConnect,NET.retry);NET.retry=Math.min(30000,NET.retry*2)};
   ws.onerror=()=>{}}
@@ -2732,7 +2732,7 @@ function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
 }
 
 // ================= settings (saved on this device) =================
-const SET_DEF={gfx:'med',shadows:true,names:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
+const SET_DEF={gfx:'med',shadows:true,names:true,myname:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
 const isMobile=()=>SET.mobile==='on'||(SET.mobile==='auto'&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));
 function saveSet(){try{localStorage.setItem('questlings.settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -2749,14 +2749,14 @@ function openSettings(){panel=null;G.target=null;
     <h4 style="margin:6px 0">🔊 Sound</h4>${chk('sound','Sound effects',S.sound)}
     <h4 style="margin:12px 0 6px">🎨 Graphics</h4>${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
     <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:160px"></label>
-    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' nicknames')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
+    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
     <h4 style="margin:12px 0 6px">📱 Device & reading</h4>${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn alt" id="setReset">Reset to defaults</button><button class="btn" id="setDone">Done</button></div>`);
   $('#sx').onclick=$('#setDone').onclick=()=>closeModal();
   $('#setReset').onclick=()=>{SET={...SET_DEF};S.sound=true;save();saveSet();openSettings()};
   $('#setZoom').oninput=e=>{G.zoom=+e.target.value};
   document.querySelectorAll('[data-set]').forEach(el=>el.onchange=()=>{const k=el.dataset.set,v=el.type==='checkbox'?el.checked:el.value;
-    if(k==='sound'){S.sound=v;save();if(v)beep(660)}else{SET[k]=v;saveSet()}});
+    if(k==='sound'){S.sound=v;save();if(v)beep(660)}else{SET[k]=v;saveSet();if(k==='myname'&&NET.ws)try{NET.ws.close()}catch(e){}}});
 }
 // ---- mobile: a joystick to walk, a run button and zoom buttons ----
 function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const R0=46;

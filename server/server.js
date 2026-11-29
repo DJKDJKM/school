@@ -1,10 +1,13 @@
 // Questlings multiplayer server: one big shared world.
 // Safety first, because players are kids and the world is public:
 //  - No chat. Players can only send emotes from a fixed list.
-//  - No real names. The server gives every player a fun nickname built from word lists.
+//  - No full names. Logged-in class members show only their FIRST name, and only after the server has checked the
+//    username really is in accounts.js (so nobody can make up a name). Everyone else gets a fun nickname built from word lists.
 //  - Everything a player sends is checked against allow-lists (colours, outfit items, pet ids, numbers).
 //  - Nothing is stored. When the server restarts, everyone just reconnects.
 const http = require('http');
+const https = require('https');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
@@ -19,7 +22,7 @@ const ADJ = ['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy',
 const ANIMAL = ['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Dolphin','Lynx','Puffin','Badger','Llama','Hedgehog','Dragon',
   'Moose','Raven','Bunny','Narwhal','Yeti','Penguin','Turtle','Octopus','Walrus','Beaver','Sloth','Toucan','Quokka','Axolotl','Kiwi','Lemur','Seal'];
 const EMOTES = 10;
-const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan bookworm pumpkat gobbles rudy zippy snuggles chirp puddles shelly sunny'.split(' '));
+const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan bookworm pumpkat gobbles rudy zippy snuggles chirp puddles shelly sunny chickpea piglet whiskers bamboo goldie'.split(' '));
 const LOOK_ITEMS = {
   hairStyle: ['short','spiky','long','curly','bun','mohawk','none'],
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
@@ -28,6 +31,25 @@ const LOOK_ITEMS = {
   trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap','mapdust','compass','lanterns','goldstar','shells','vipgold'],
   hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy'],
 };
+// the class list (only salted hashes) from the website, refreshed every 10 minutes
+const ACC_URL = process.env.ACCOUNTS_URL || 'https://djkdjkm.github.io/school/accounts.js';
+let ACC = null;
+function loadAccounts() {
+  (ACC_URL.startsWith('https') ? https : http).get(ACC_URL + '?t=' + Date.now(), res => {
+    let b = ''; res.on('data', d => { if (b.length < 2e6) b += d; });
+    res.on('end', () => { const m = /\/\*JSON\*\/([\s\S]*)\/\*END\*\//.exec(b); if (m) try { ACC = JSON.parse(m[1]); } catch {} });
+  }).on('error', () => {});
+}
+loadAccounts(); setInterval(loadAccounts, 10 * 60 * 1000);
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+// "daniel.katznelson" → "Daniel", but only if that username is a real login
+function realFirstName(u) {
+  if (!ACC || !ACC.users || typeof u !== 'string' || u.length > 60) return null;
+  const n = u.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!ACC.users[sha(`${ACC.salt}:name:${n}`)]) return null;
+  const f = n.split(/[.\s_-]/)[0].replace(/[^a-zà-ÿ]/g, '').slice(0, 12);
+  return f ? f[0].toUpperCase() + f.slice(1) : null;
+}
 const COLOUR = /^(#[0-9a-fA-F]{6}|hsl\(\d{1,3},\d{1,3}%,\d{1,3}%\))$/;
 
 function cleanLook(l) {
@@ -88,7 +110,7 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hi' && !me) {
-      let nick = nickFor(m.seed || Math.random()), n = 2;
+      let nick = realFirstName(m.who) || nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;
       me = { id: nextId++, ws, nick, seedHash: 'h' + nickFor(m.seed || '') + ':' + String(m.seed || '').length + ':' + [...String(m.seed || '')].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381), look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };

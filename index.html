@@ -938,7 +938,7 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 let KEY='questlings.v4',USER=null;
-function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},saga:null,logp:0,
+function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
 function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};if(!s.ct)s.ct={};if(!Array.isArray(s.progress))s.progress=[];while(s.progress.length<WORLDS.length)s.progress.push(0);
@@ -1778,6 +1778,32 @@ function buildHub(rng){
     for(let k=0;k<4;k++){const a=add(mesh(BOX(.7,.08,.5),mat(k%2?'#ffffff':c2),p.x+(k-1.5)*.72,1.95,p.z));a.position.add(polar(1.6,t))}
     const l=add(labelSprite(name));l.position.set(p.x,4.6,p.z);l.scale.multiplyScalar(.7);
     G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8})});
+  // five more buildings in the gaps, each with its own job (doors face the fountain)
+  const bld=(kind,name,t,body,roof,w,h,extra)=>{const p=polar(15.5,t),g=new THREE.Group();g.position.copy(p);g.rotation.y=t+Math.PI;
+    g.add(mesh(BOX(w,h,3),mat(body),0,h/2,0),mesh(BOX(.9,1.3,.1),mat('#6b4a2f'),0,.65,1.52),mesh(ICO(.07,0),mat('#ffd166'),.3,.65,1.6));
+    [-1,1].forEach(sd=>g.add(mesh(BOX(.6,.6,.08),mat('#bfe9ff',{emissive:'#6ec6ff',emissiveIntensity:.2}),sd*(w/2-.75),h*.62,1.52)));
+    if(roof)extra(g,h);add(g);const l=add(labelSprite(name));l.position.set(p.x,h+3.2,p.z);l.scale.multiplyScalar(.7);
+    G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8})};
+  // 📜 Story Library: columns and a big open book on the roof
+  bld('story','📜 Story Library',Math.PI*3/8,'#f3e1c0','#7b2d26',3.4,2.2,(g,h)=>{const r=mesh(new THREE.ConeGeometry(2.6,1.2,4),mat('#7b2d26'),0,h+.6,0);r.rotation.y=Math.PI/4;g.add(r);
+    [-1.25,1.25].forEach(x=>g.add(mesh(CYL(.16,.16,h,8),mat('#ffffff'),x,h/2,1.75)));g.add(mesh(BOX(3.2,.2,.7),mat('#ffffff'),0,h+.05,1.6));
+    [-1,1].forEach(sd=>{const pg=mesh(BOX(.8,.06,1),mat('#fffbe8'),sd*.42,h+1.35,0);pg.rotation.z=sd*.35;g.add(pg)});g.add(mesh(BOX(.12,.12,1),mat('#7b2d26'),0,h+1.2,0))});
+  // 📬 Post Office: a blue roof, a red mailbox and a flag
+  bld('mail','📬 Post Office',Math.PI*7/8,'#ff9f80','#2b5fd6',3,1.9,(g,h)=>{const r=mesh(new THREE.ConeGeometry(2.3,1.3,4),mat('#2b5fd6'),0,h+.65,0);r.rotation.y=Math.PI/4;g.add(r);
+    const mb=new THREE.Group();mb.position.set(1.9,0,2);mb.add(mesh(CYL(.06,.06,.9,5),mat('#5a4636'),0,.45,0),mesh(BOX(.45,.4,.6),mat('#e84a5f'),0,1.05,0),mesh(CYL(.225,.225,.6,10,1,false,0,Math.PI),mat('#e84a5f'),0,1.25,0));mb.children[2].rotation.x=Math.PI/2;mb.children[2].rotation.z=Math.PI/2;g.add(mb);
+    g.add(mesh(CYL(.05,.05,1.4,5),mat('#ffffff'),-1.2,h+.7,-.8));const fl=mesh(BOX(.6,.35,.04),mat('#ffd166'),-.9,h+1.2,-.8);g.add(fl);G.anim.push(t=>{fl.rotation.y=Math.sin(t*3)*.3})});
+  // 🎓 Skill School: a bell tower with a swinging bell
+  bld('skills','🎓 Skill School',Math.PI*9/8,'#ffe08a','#d94f4f',3.6,2,(g,h)=>{const r=mesh(new THREE.ConeGeometry(2.7,1.2,4),mat('#d94f4f'),0,h+.6,0);r.rotation.y=Math.PI/4;g.add(r);
+    g.add(mesh(BOX(.9,1.1,.9),mat('#fff3c4'),0,h+1.4,0));const tw=mesh(new THREE.ConeGeometry(.75,.8,4),mat('#d94f4f'),0,h+2.35,0);tw.rotation.y=Math.PI/4;g.add(tw);
+    const bell=mesh(CYL(.12,.3,.4,8),mat('#ffcd3c'),0,h+1.4,.5);g.add(bell);G.anim.push(t=>{bell.rotation.x=Math.sin(t*2.5)*.35})});
+  // 🏆 Hall of Fame: white walls, a golden dome and a trophy
+  bld('fame','🏆 Hall of Fame',Math.PI*13/8,'#fbfaf5','#ffcd3c',3.4,2.1,(g,h)=>{g.add(mesh(new THREE.SphereGeometry(1.5,16,8,0,Math.PI*2,0,Math.PI/2),mat('#ffcd3c',{emissive:'#c98a00',emissiveIntensity:.15}),0,h,0));
+    const tr=new THREE.Group();tr.position.set(0,h+1.6,0);tr.add(mesh(CYL(.25,.35,.25,8),mat('#c98a00'),0,0,0),mesh(CYL(.08,.08,.35,6),mat('#ffcd3c'),0,.3,0),mesh(CYL(.42,.15,.55,12),mat('#ffcd3c',{emissive:'#c98a00',emissiveIntensity:.3}),0,.75,0));g.add(tr);G.anim.push(t=>{tr.rotation.y=t*.9});
+    [-1.3,-.45,.45,1.3].forEach(x=>g.add(mesh(CYL(.13,.13,h,8),mat('#ffffff'),x,h/2,1.7)))});
+  // 🗺️ Map House: a spinning globe on the roof
+  bld('map','🗺️ Map House',Math.PI*15/8,'#a8e6d6','#2f8f6f',3,1.9,(g,h)=>{g.add(mesh(BOX(3.2,.25,3.2),mat('#2f8f6f'),0,h+.12,0),mesh(CYL(.08,.12,.6,6),mat('#8a5a33'),0,h+.5,0));
+    const gl=new THREE.Group();gl.position.set(0,h+1.4,0);gl.add(mesh(new THREE.SphereGeometry(.75,14,10),mat('#4aa9e8'),0,0,0));
+    for(let k=0;k<5;k++){const c=mesh(ICO(.28,0),mat('#6fd67a'),0,0,0);c.position.setFromSphericalCoords(.7,.6+k*.45,k*1.3);gl.add(c)}g.add(gl);G.anim.push(t=>{gl.rotation.y=t*.6})});
   G.collect=[];
   const gates=WORLDS.map((w,i)=>homeAng(i)),nearGate=a=>gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.2);
   // a dock and a signpost for every grade, pointing out to sea
@@ -2135,8 +2161,29 @@ function fire(t){
   else if(t.kind==='adv')startAdv(t);
   else if(t.kind==='lookout'){G.lookUntil=performance.now()+7000;beep(660,.12);beep(880,.15,'triangle',.1,.12);
     const left=5-colCount(t.w,t.z),em=colEmoji(t.w,t.z);toast(`🔭 What a view! ${left?`${left} ${em} still hidden on this island (one is in the cave!)`:`You found every ${em} here!`}`)}
+  else if(t.kind==='mail')openMail();
+  else if(t.kind==='map'){$('#mini').classList.add('big');drawMinimap();toast('🗺️ The whole sea! Tap a grade to sail there. Press M or tap the map to close it.')}
+  else if(t.kind==='fame')openFame();
   else openPanel(t.kind);
 }
+// 🏆 Hall of Fame: everything you've done, with a trophy (and gems) for each level you reach
+const FAME=[['right','✅','Right answers',[50,250,1000,3000],()=>S.totalRight],['streak','🔥','Best streak',[5,10,20,40],()=>S.bestStreak],
+  ['guard','🛡️','Guardians beaten',[1,5,12,24],()=>progressCount('guardians')],['boss','👑','Grade bosses beaten',[1,2,4,8],()=>progressCount('bosses')],
+  ['treasure','💰','Hidden treasures',[1,5,10,20],()=>progressCount('treasures')],['col','🔎','Collectibles found',[5,20,50,100],()=>Object.keys(S.col||{}).length],
+  ['puz','🧩','Puzzle bridges fixed',[1,3,6,12],()=>Object.keys(S.puz||{}).length],['help','🧑‍🌾','Times you helped islanders',[1,5,15,40],()=>(S.ct||{}).help||0],
+  ['friend','💛','Islander stories finished',[1,2,4,8],()=>Object.keys(S.adv||{}).filter(k=>k.endsWith(':n')&&S.adv[k]>=5).length],
+  ['log','📓','Logbook pages',[1,10,20,30],()=>S.logp||0],['story','📜','Story chapters',[1,9,18,36],()=>(S.saga&&S.saga.ch)||0],
+  ['speed','⏱️','Speed-run medals',[1,5,15,30],()=>(S.ct||{}).speed||0],['pets','🐾','Different pets',[3,10,20,35],()=>Object.keys(S.pets||{}).length]];
+const FAME_TIER=['🥉','🥈','🥇','💎'],FAME_GEMS=[15,30,60,120];
+function openFame(){if(!S.fame)S.fame={};
+  const rows=FAME.map(([k,ic,name,lv,f])=>{const v=f(),got=lv.filter(n=>v>=n).length,claimed=S.fame[k]||0,next=lv[got];
+    return`<div class="card row" style="gap:10px"><span style="font-size:26px">${ic}</span><div style="flex:1"><b>${name}</b>: ${v}<div class="dim" style="font-size:13px">${lv.map((n,j)=>`${j<got?FAME_TIER[j]:'▫️'} ${n}`).join(' · ')}</div>
+      ${next?`<div class="meter" style="margin-top:4px"><i style="width:${Math.min(100,v/next*100)}%"></i></div>`:''}</div>
+      ${claimed<got?`<button class="btn gold" data-fame="${k}">${FAME_TIER[claimed]} +${FAME_GEMS[claimed]} 💎</button>`:got?`<span style="font-size:22px">${FAME_TIER[got-1]}</span>`:''}</div>`}).join('');
+  const total=Object.values(S.fame).reduce((a,b)=>a+b,0);
+  openModal(`<div class="panelhead"><h2>🏆 Hall of Fame</h2><button class="x" id="fx" title="Close">✕</button></div><p class="dim">Every trophy you earn is kept here forever. ${total} of ${FAME.length*4} trophies won.</p>${rows}`);
+  $('#fx').onclick=()=>{closeModal();render()};
+  document.querySelectorAll('[data-fame]').forEach(b=>b.onclick=()=>{const k=b.dataset.fame,c=S.fame[k]||0;S.gems+=FAME_GEMS[c];S.fame[k]=c+1;jingle([523,659,784,1047]);confetti(30,[FAME_TIER[c],'🏆']);toast(`${FAME_TIER[c]} Trophy won! +${FAME_GEMS[c]} 💎`);save(true);renderHeader();openFame()})}
 function collect(c){S.col[c.key]=1;c.sp.visible=false;const n=colCount(c.i,c.z),zn=WORLDS[c.i].zones[c.z][3];beep(988,.1);beep(1319,.12,'triangle',.1,.08);
   if(n>=5){S.gems+=15;toast(`${c.em} Set complete on <b>${zn}</b>! +15 💎`);confetti(30,[c.em,'✨'])}else toast(`${c.em} Found one! ${n}/5 on ${zn}`);
   save();renderHeader();G.zone=''}

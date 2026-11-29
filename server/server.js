@@ -24,7 +24,8 @@ const ANIMAL = ['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Do
 const EMOTES = 10;
 const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan bookworm pumpkat gobbles rudy zippy snuggles chirp puddles shelly sunny chickpea piglet whiskers bamboo goldie'.split(' '));
 const LOOK_ITEMS = {
-  hairStyle: ['short','spiky','long','curly','bun','mohawk','none'],
+  hairStyle: ['short','spiky','long','curly','bun','mohawk','afro','pigtails','ponytail','none'],
+  mouth: ['smile','grin','open','tongue','cool'], cheeks: ['none','blush','freckles'], height: ['small','normal','tall'], pattern: ['none','stripes','dots','star','heart'],
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],
   back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel'],
@@ -59,7 +60,7 @@ const COLOUR = /^(#[0-9a-fA-F]{6}|hsl\(\d{1,3},\d{1,3}%,\d{1,3}%\))$/;
 function cleanLook(l) {
   const out = {};
   if (!l || typeof l !== 'object') return out;
-  for (const k of ['skin', 'hair', 'shirt', 'pants', 'shoes']) if (typeof l[k] === 'string' && COLOUR.test(l[k])) out[k] = l[k];
+  for (const k of ['skin', 'hair', 'shirt', 'pants', 'shoes', 'eyeColor', 'patternColor']) if (typeof l[k] === 'string' && COLOUR.test(l[k])) out[k] = l[k];
   for (const k in LOOK_ITEMS) if (LOOK_ITEMS[k].includes(l[k])) out[k] = l[k];
   return out;
 }

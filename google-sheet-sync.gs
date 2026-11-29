@@ -45,7 +45,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.type === 'msg') return out_(postMsg_(d));
     if (d.type === 'report') return out_(reportMsg_(d));
-    if (['announce', 'reply', 'hide', 'unhide'].includes(d.type)) {
+    if (['announce', 'reply', 'hide', 'unhide', 'gimkit'].includes(d.type)) {
       if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
       return out_(teacherMsg_(d));
     }
@@ -68,7 +68,7 @@ function doPost(e) {
     const save = JSON.stringify(d.save || {});
     if (save.length > 45000) return out_({ ok: false, error: 'save too big' });
     const s = d.summary || {};
-    if (CLASS_GRADES.length && !CLASS_GRADES.includes(+s.grade)) return out_({ ok: false, error: 'not in this class' });
+    const inClass = !CLASS_GRADES.length || CLASS_GRADES.includes(+s.grade); // everyone's save is kept; only the class shows up in the teacher view
     const name = str_(s.name, 60);
     const sv = sheet_('Saves', SAVE_COLS);
     let r = findRow_(sv, 1, d.id);
@@ -80,6 +80,7 @@ function doPost(e) {
     }
     sv.getRange(r, 3, 1, 4).setValues([[name, new Date(), save, JSON.stringify(s)]]);
 
+    if (!inClass) return out_({ ok: true });
     const pr = sheet_('Progress', PROGRESS_COLS.concat(['id']));
     const L = s.levels || {};
     const num = v => (typeof v === 'number' && isFinite(v) ? v : '');
@@ -118,7 +119,9 @@ function doGet(e) {
     try { spawned = JSON.parse(PropertiesService.getScriptProperties().getProperty('spawned') || '{}'); } catch (err) {}
     let focus = {};
     try { focus = JSON.parse(PropertiesService.getScriptProperties().getProperty('focus') || '{}'); } catch (err) {}
-    return out_({ ok: true, spawned, focus });
+    let gimkit = null;
+    try { const g = JSON.parse(PropertiesService.getScriptProperties().getProperty('gimkit') || '{}'); if (g.code && g.until > Date.now()) gimkit = g; } catch (err) {}
+    return out_({ ok: true, spawned, focus, gimkit });
   }
   if (p.type === 'inbox') return out_(inbox_(p));
   if (p.type === 'msgs') {
@@ -217,13 +220,13 @@ function postMsg_(d) {
   const cache = CacheService.getScriptCache(), day = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd');
   if (cache.get('m' + st.id)) return { ok: false, error: 'Wait a few seconds before sending another message.' };
   const n = +(cache.get('d' + st.id + day) || 0);
-  if (n >= 40) return { ok: false, error: 'That\'s the limit of 40 messages for today. Try again tomorrow!' };
+  if (n >= 120) return { ok: false, error: 'That\'s the limit of 120 messages for today. Try again tomorrow!' };
   let to;
   if (d.to === 'class') to = 'grade:' + st.grade;
   else if (d.to === 'teacher') to = 'teacher';
   else if (HEX64.test(d.to || '') && classmates_(st.grade, st.id).some(c => c.id === d.to)) to = d.to;
   else return { ok: false, error: 'You can only message classmates in your grade.' };
-  cache.put('m' + st.id, '1', 10); cache.put('d' + st.id + day, String(n + 1), 21600);
+  cache.put('m' + st.id, '1', 4); cache.put('d' + st.id + day, String(n + 1), 21600);
   return { ok: true, mid: addMsg_(st.id, shortName_(st.name), st.grade, to, text), text };
 }
 // POST {type:'report', id, k, mid}: hides the message until the teacher looks at it
@@ -262,6 +265,18 @@ function allMsgs_() {
     grade: r[4], to: String(r[5]), toName: names[String(r[5]).replace('reply:', '')] || '', text: r[6], reports: +r[7] || 0, hidden: String(r[8] || '') })) };
 }
 function teacherMsg_(d) {
+  // 🎮 Gimkit: the teacher shares a game code; students in that grade see it (and a Join button) until it ends
+  if (d.type === 'gimkit') {
+    const P = PropertiesService.getScriptProperties();
+    if (d.end) { P.setProperty('gimkit', '{}'); return { ok: true, gimkit: null }; }
+    const code = String(d.code || '').replace(/\s/g, '');
+    if (!/^\d{4,8}$/.test(code)) return { ok: false, error: 'The Gimkit game code should be 4 to 8 digits.' };
+    const g = +d.grade; if (!(g >= 0 && g <= 9)) return { ok: false, error: 'bad grade' };
+    const mins = Math.max(5, Math.min(180, +d.mins || 30)), gk = { code, grade: g, until: Date.now() + mins * 60000 };
+    P.setProperty('gimkit', JSON.stringify(gk));
+    addMsg_('teacher', 'Your teacher', g, 'ann:' + g, '🎮 We are playing Gimkit! Go to gimkit.com/join and type the code ' + code);
+    return { ok: true, gimkit: gk };
+  }
   if (d.type === 'announce') {
     const g = +d.grade; if (!(g >= 0 && g <= 9)) return { ok: false, error: 'bad grade' }; // 0 = everyone, 9 = Kindergarten
     const text = String(d.text || '').replace(/[<>]/g, ' ').trim().slice(0, 400);

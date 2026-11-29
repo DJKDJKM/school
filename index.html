@@ -29,6 +29,11 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #hud>*{pointer-events:auto}
 #story .btn,#quest .btn{pointer-events:auto}#coop{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:6;background:#2b2350;color:#fff;border-radius:14px;padding:8px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px #0004;max-width:92vw}
 .coopl{font-size:13px;color:#ffe08a;margin-top:2px}
+#gkBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:linear-gradient(90deg,#7b5cff,#ff5d9e);color:#fff;border-radius:16px;padding:8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #2b235055;max-width:92vw;font-size:15px}
+#gkBar .gkc{font-size:22px;letter-spacing:3px;background:#ffffff33;border-radius:8px;padding:0 8px}#gkBar a{text-decoration:none;padding:4px 12px}
+.chatl{height:min(52vh,420px);overflow-y:auto;background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.cb{max-width:78%;background:#fff;border-radius:14px;padding:6px 10px;align-self:flex-start;box-shadow:0 1px 3px #0001;position:relative;word-wrap:break-word}.cb.me{align-self:flex-end;background:#e6e0ff}.cb.ann{align-self:center;background:#fff3c4;max-width:94%}
+.cn{font-size:12px;font-weight:700}.cb .rep{font-size:11px;padding:0 4px}
 #raceBar .rsvg svg{max-height:110px;width:auto;height:auto}#raceBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:#fffffff2;border-radius:16px;padding:8px 16px;box-shadow:0 6px 20px #2b235033;text-align:center;max-width:min(560px,92vw)}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
 #dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:8px;background:#ffffffe6;padding:8px;border-radius:18px;box-shadow:0 6px 20px #2b235033}
 #dock button{border:0;background:var(--bg);border-radius:12px;padding:8px 12px;font-weight:700;display:flex;flex-direction:column;align-items:center;font-size:13px;gap:2px;min-width:64px}
@@ -227,7 +232,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
   <button data-p="wardrobe"><span>👕</span>Wardrobe</button>
   <button data-p="shop"><span>🛒</span>Shop</button>
   <button id="placeBtn"><span>🧭</span>Level check</button>
-  <button id="mailDock" style="position:relative"><span>📬</span>Messages<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
+  <button id="mailDock" style="position:relative"><span>💬</span>Chat<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
 <div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
@@ -963,7 +968,7 @@ let KEY='questlings.v4',USER=null;
 function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},fish:{},vip:0,saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
-function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};if(!s.ct)s.ct={};if(!Array.isArray(s.progress))s.progress=[];while(s.progress.length<WORLDS.length)s.progress.push(0);
+function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};if(!s.ct)s.ct={};delete s.home;delete s.dayShift;delete s.rested;if(!Array.isArray(s.progress))s.progress=[];while(s.progress.length<WORLDS.length)s.progress.push(0);
   // older saves counted islands by position ("2-3"); now they're counted by topic id ("2:3-1")
   const nz={};for(const k in s.zp){const m=/^(\d+)-(\d+)$/.exec(k),w=m&&WORLDS[+m[1]],z=w&&w.lib[+m[2]];if(m){if(z)nz[`${m[1]}:${z[5]}`]=Math.max(nz[`${m[1]}:${z[5]}`]||0,s.zp[k])}else nz[k]=Math.max(nz[k]||0,s.zp[k])}s.zp=nz;
   return s}
@@ -984,7 +989,7 @@ const lockedGrade=()=>(ACCOUNTS&&ACCOUNTS.grades&&SYNC&&ACCOUNTS.grades[SYNC.id]
 const inClass=()=>!classGrades().length||classGrades().includes(S.grade);
 const cloudOn=()=>!!(ACCOUNTS&&ACCOUNTS.sync&&SYNC);           // reading your own save works for everyone with a login
 const syncOn=()=>cloudOn()&&inClass();                         // saving, messages and the leaderboard: the class's grade only
-function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=syncOn()?'':'none';
+function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=cloudOn()?'':'none';
   c.textContent={ok:'☁️ ✓',err:'☁️ ⚠️',off:'☁️ offline',wait:'☁️ …'}[state];
   c.title={ok:'Progress saved to your class',err:'Cloud save problem: '+(msg||'')+'. Ask your teacher.',off:'No connection. Progress is saved on this computer and will upload later.',wait:'Saving…'}[state]}
 function summary(){const levels={},acc={},help=[];let answered=0,right=0;
@@ -993,7 +998,7 @@ function summary(){const levels={},acc={},help=[];let answered=0,right=0;
   return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,myG()),bosses:S.progress.filter(p=>p>=BOSS_DONE).length,pets:Object.keys(S.pets).length,
     playSec:Math.round(S.playSec||0),score:score(),wk:weekState().id,wscore:weekScore(),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
 function cloudPush(force){
-  if(!syncOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
+  if(!cloudOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
   dirty=false;lastPush=now;
   fetch(ACCOUNTS.sync,{method:'POST',keepalive:true,body:JSON.stringify({id:SYNC.id,k:SYNC.k,save:S,summary:summary()})})
     .then(r=>r.json()).then(o=>setCloud(o.ok?'ok':'err',o.error)).catch(()=>{dirty=true;setCloud('off')});
@@ -1001,6 +1006,20 @@ function cloudPush(force){
 setInterval(()=>cloudPush(),20000);
 // The teacher picks which topics are spawned as islands (stored in the class Google Sheet).
 // The last list is remembered on this computer so the world loads instantly; if the teacher changes it, a reload shows the new islands.
+// 🎮 Gimkit: when the teacher shares a game code, students in that grade see it with a Join button
+let GIMKIT=null;
+function gkSet(g){GIMKIT=g&&g.code?g:null;gkShow()}
+async function gkFetch(){if(!cloudOn())return;try{const o=await (await fetch(`${ACCOUNTS.sync}?type=settings`)).json();if(o.ok)gkSet(o.gimkit)}catch(e){}}
+setInterval(()=>{if(document.visibilityState==='visible'&&USER)gkFetch()},30000);
+function gkShow(){let b=$('#gkBar');const on=!!(GIMKIT&&GIMKIT.until>Date.now()&&(!+GIMKIT.grade||+GIMKIT.grade===S.grade)&&!RACE);
+  if(!on){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='gkBar';document.body.appendChild(b)}
+  b.innerHTML=`🎮 <b>Gimkit is live!</b> Code <span class="gkc">${mesc(GIMKIT.code)}</span><a class="btn gold" href="https://www.gimkit.com/join" target="_blank" rel="noopener">Join ↗</a>`;
+  if(S.gkSeen!==GIMKIT.code+GIMKIT.until&&!modalOpen()){S.gkSeen=GIMKIT.code+GIMKIT.until;save();jingle([523,659,784,1047]);
+    openModal(`<div class="center"><div class="big">🎮</div><h2 style="margin:0">We're playing Gimkit!</h2><p>Your teacher started a Gimkit game. Go to <b>gimkit.com/join</b> and type this code:</p>
+      <div style="font-size:48px;font-weight:900;letter-spacing:8px;background:var(--bg);border-radius:16px;padding:10px 0;margin:10px 0">${mesc(GIMKIT.code)}</div>
+      <div class="row" style="justify-content:center"><a class="btn gold" href="https://www.gimkit.com/join" target="_blank" rel="noopener" style="text-decoration:none">Join the game ↗</a><button class="btn alt" id="gkLater">Later</button></div>
+      <p class="dim">The code stays at the top of the screen while the game is on.</p></div>`);$('#gkLater').onclick=()=>closeModal()}}
 // ⭐ topic of the week (set by the teacher in teacher.html; ?focus=6:6-0 for testing)
 let FOCUS=(()=>{try{const q=new URLSearchParams(location.search).get('focus');if(q){const o={};q.split(';').forEach(p=>{const [g,id]=p.split(':');if(id)o[g]=id});return o}}catch(e){}
   try{return JSON.parse(localStorage.getItem('questlings.focus'))||{}}catch(e){return{}}})();
@@ -1010,7 +1029,7 @@ function qTid(){if(!Q)return null;if(Q.type==='adv'&&Q.adv&&Q.adv.t)return tidOf
 function isFocusQ(){const f=focusInfo();return !!(f&&Q&&Q.w===f.i&&qTid()===f.id)}
 function goTopic(i,z){closeModal();const T=tiC(i,z),a=angTo(T,homeC(i));warp(T.clone().add(polar(TI_R-5,a)),'⭐ Topic of the week!')}
 async function fetchSpawn(ms){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),ms);
-  try{const r=await fetch(`${ACCOUNTS.sync}?type=settings`,{signal:ctl.signal});const o=await r.json();clearTimeout(to);if(o.ok&&!new URLSearchParams(location.search).get('focus')){FOCUS=o.focus||{};try{localStorage.setItem('questlings.focus',JSON.stringify(FOCUS))}catch(e){}}return o.ok?(o.spawned||{}):null}catch(e){clearTimeout(to);return null}}
+  try{const r=await fetch(`${ACCOUNTS.sync}?type=settings`,{signal:ctl.signal});const o=await r.json();clearTimeout(to);if(o.ok)setTimeout(()=>gkSet(o.gimkit),3000);if(o.ok&&!new URLSearchParams(location.search).get('focus')){FOCUS=o.focus||{};try{localStorage.setItem('questlings.focus',JSON.stringify(FOCUS))}catch(e){}}return o.ok?(o.spawned||{}):null}catch(e){clearTimeout(to);return null}}
 const noSpawnFetch=()=>{try{if(new URLSearchParams(location.search).get('spawn'))return true}catch(e){}return !ACCOUNTS||!ACCOUNTS.sync};
 async function firstSettings(){if(noSpawnFetch())return;if(SPAWN){loadTeacherSettings();return}
   const sp=await fetchSpawn(3000);if(sp){SPAWN=sp;applySpawn(SPAWN);try{localStorage.setItem('questlings.spawn',JSON.stringify(sp))}catch(e){}}}
@@ -1223,7 +1242,9 @@ function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)ret
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netMsg(m)};
   ws.onclose=e=>{NET.ws=null;NET.id=0;NET.others.forEach(removeOther);NET.others.clear();setOnline(null);
     if(NET.away||(e&&e.code===4001)){NET.away=true;toast('🌍 You opened Questlings in another tab or on another computer, so this one left the shared world. Reload this page to come back here.');return}
-    setTimeout(netConnect,NET.retry);NET.retry=Math.min(30000,NET.retry*2)};
+    {const c=$('#online');if(c){c.style.display='';c.textContent='🌍 …';c.title='Waking up the shared world. This can take up to a minute.'}}
+    if(!NET.woke){NET.woke=1;try{fetch(serverURL().replace(/^ws/,'http'),{mode:'no-cors'}).catch(()=>{})}catch(x){}}
+    setTimeout(netConnect,NET.retry);NET.retry=Math.min(15000,NET.retry*2)};
   ws.onerror=()=>{}}
 function showCoop(from,b,w,node){let c=$('#coop');if(c)c.remove();c=document.createElement('div');c.id='coop';
   c.innerHTML=`⚔️ <span><b>${mesc(from)}</b> is fighting <b>${mesc(b)}</b> nearby!</span><button class="btn gold" id="coopGo" style="padding:4px 12px">Help!</button><button class="btn alt" id="coopNo" style="padding:4px 10px">✕</button>`;document.body.appendChild(c);
@@ -1775,7 +1796,10 @@ function initWorld(){
   const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
   initMinimap();
   $('#loading').remove();
-  R.setAnimationLoop(tick);
+  R.setAnimationLoop(()=>{try{tick()}catch(e){if(!G.tickErr){G.tickErr=1;console.error(e)}}});
+  // if the computer drops the 3D graphics (sleep, low memory, long idle), offer a one-tap restart instead of a frozen screen
+  R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{save(true)}catch(x){}
+    openModal('<div class="center"><div class="big">😴</div><h2 style="margin:0">The game took a nap</h2><p>Your computer paused the 3D graphics. Your progress is saved.</p><button class="btn" onclick="location.reload()">Wake it up</button></div>')});
   return true;
 }
 // buoy lines: one between every two grades' waters, and a ring around the edge of the sea
@@ -2830,6 +2854,33 @@ function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
   if(!D||Date.now()-MAIL.last>20000)mailFetch().then(o=>{if(o&&modalOpen()&&$('#mx')&&MAIL.tab===tab&&tab!=='write')openMail(tab)});
 }
 
+// ================= 💬 grade chat: the class board as a live chat =================
+let CHATI=null;
+function openChat(){if(!syncOn()){openMail('class');return}panel=null;G.target=null;drawChat.init=0;
+  openModal(`<div class="panelhead"><h2 style="font-size:20px">💬 ${gName(S.grade)} chat</h2><button class="x" id="cx" title="Close">✕</button></div>
+    <div id="chatList" class="chatl"><p class="dim center">Loading…</p></div>
+    <div class="row" style="gap:6px;margin-top:8px"><input class="inp" id="chatIn" maxlength="200" placeholder="Say something kind…" style="flex:1" autocomplete="off"><button class="btn" id="chatSend">Send</button></div>
+    <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${['👋','😂','👍','❤️','🎉','🤔','🔥','⭐','🐾','🥚'].map(e=>`<button class="pillb" data-ce="${e}" style="padding:3px 8px">${e}</button>`).join('')}<span class="dim" id="cerr" style="margin-left:auto;font-size:13px"></span></div>
+    <p class="dim" style="font-size:12px;margin:8px 0 0">🛡️ Your teacher can read the chat. Be kind and never share passwords, addresses or phone numbers. 🚩 reports a message.</p>`);
+  $('.sheet').classList.add('wide');$('#cx').onclick=()=>closeModal();const inp=$('#chatIn');inp.focus();
+  document.querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>{if(inp.value.length<198)inp.value+=b.dataset.ce;inp.focus()});
+  const send=async()=>{const text=inp.value.trim(),er=$('#cerr');if(!text)return;$('#chatSend').disabled=true;er.textContent='';
+    try{const o=await (await fetch(ACCOUNTS.sync,{method:'POST',body:JSON.stringify({type:'msg',id:SYNC.id,k:SYNC.k,to:'class',text})})).json();
+      if(o.ok){inp.value='';beep(880,.08);await mailFetch();drawChat(true)}else er.textContent='⚠️ '+o.error}catch(e){er.textContent='⚠️ No connection'}
+    const sb=$('#chatSend');if(sb)sb.disabled=false;const i2=$('#chatIn');if(i2)i2.focus()};
+  $('#chatSend').onclick=send;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
+  drawChat();mailFetch().then(()=>drawChat());clearInterval(CHATI);
+  CHATI=setInterval(()=>{if(!$('#chatList')){clearInterval(CHATI);CHATI=null;return}if(document.visibilityState==='visible')mailFetch().then(()=>drawChat())},8000)}
+function drawChat(toBottom){const L=$('#chatList'),D=MAIL.data;if(!L||!D)return;
+  const ms=D.msgs.filter(m=>m.kind==='class'||m.kind==='ann').slice().reverse(),near=L.scrollHeight-L.scrollTop-L.clientHeight<60;
+  L.innerHTML=ms.length?ms.map(m=>`<div class="cb ${m.mine?'me':''} ${m.kind==='ann'?'ann':''}"><div class="cn">${m.kind==='ann'?'📢 Your teacher':mesc(m.mine?'You':m.from)} <span class="dim" style="font-weight:400">${mago(m.t)}</span></div>
+    <div>${m.hidden?'<i class="dim">Hidden until your teacher checks it.</i>':mesc(m.text)}</div>${!m.mine&&m.kind==='class'&&!m.hidden?`<button class="rep" data-crep="${mesc(m.mid)}" title="Report">🚩</button>`:''}</div>`).join(''):'<p class="dim center">No messages yet. Say hi to your class! 👋</p>';
+  if(toBottom||near||!drawChat.init){L.scrollTop=L.scrollHeight;drawChat.init=1}
+  L.querySelectorAll('[data-crep]').forEach(b=>b.onclick=async()=>{if(!confirm('Report this message to your teacher? It will be hidden until your teacher checks it.'))return;
+    try{const o=await (await fetch(ACCOUNTS.sync,{method:'POST',body:JSON.stringify({type:'report',id:SYNC.id,k:SYNC.k,mid:b.dataset.crep})})).json();toast(o.ok?'🚩 Thanks for telling us. Your teacher will check it.':'⚠️ '+o.error)}catch(e){toast('⚠️ No connection')}
+    await mailFetch();drawChat()});
+  try{localStorage.setItem(mailSeenKey(),String(Math.max(mailSeen(),...ms.map(m=>m.t))))}catch(e){}mailBadge()}
+
 // ================= settings (saved on this device) =================
 const SET_DEF={gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
@@ -2866,7 +2917,7 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   const end=e=>{if(e.pointerId!==id)return;id=null;G.joy=null;K.style.transform=''};J.addEventListener('pointerup',end);J.addEventListener('pointercancel',end);
   $('#runBtn').onclick=()=>{G.joyFast=!G.joyFast;$('#runBtn').classList.toggle('on',G.joyFast)};
   $('#zin').onclick=()=>{G.zoom=Math.max(.6,G.zoom*.85)};$('#zout').onclick=()=>{G.zoom=Math.min(2.2,G.zoom*1.18)};
-  $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
+  $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openChat();$('#setBtn').onclick=()=>openSettings();
   $('#zone').addEventListener('click',e=>{if(isMobile()&&!e.target.closest('button'))document.body.classList.toggle('hudopen')});
   applySet()}
 
@@ -3036,7 +3087,7 @@ function raceTick(){if(!RACE||!G.P)return;const P=G.P.position,t=$('#raceT');if(
   if(hit){const ok=hit.txt===RACE.cur.ans;if(ok){RACE.right++;beep(784,.1);beep(1047,.15,'triangle',.1,.08);confetti(12,['✅','💦'])}else{RACE.wrong++;beep(180,.25,'sawtooth',.05);toast(`❌ It was <b>${mesc(RACE.cur.ans)}</b>. +5 seconds`)}
     RACE.i++;if(RACE.i>=RACE.n){raceEnd(false);return}raceGates();return}
   if(RACE.gates.every(g=>Math.hypot(P.x-g.c.x,P.z-g.c.z)>160))raceGates()}
-function raceEnd(quit){RACE.gates.forEach(g=>G.scene.remove(g.o));const b=$('#raceBar');if(b)b.remove();const R=RACE;RACE=null;if(quit){toast('🏁 Race stopped');return}
+function raceEnd(quit){setTimeout(gkShow,500);RACE.gates.forEach(g=>G.scene.remove(g.o));const b=$('#raceBar');if(b)b.remove();const R=RACE;RACE=null;if(quit){toast('🏁 Race stopped');return}
   const time=(performance.now()-R.t0)/1000+R.wrong*5,best=S.raceBest||0,nb=R.right>=7&&(!best||time<best),gems=R.right*12+Math.max(0,Math.round(150-time));
   if(nb)S.raceBest=+time.toFixed(1);S.gems+=gems;dayBump('race');S.ct.race=(S.ct.race||0)+1;save(true);renderHeader();
   confetti(R.right>=8?60:20,['🏁','💎']);jingle([523,659,784,1047]);
@@ -3114,7 +3165,7 @@ document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.datas
 function start(){
   render();if(syncOn())setTimeout(mailFetch,1500);
   if(!S.grade)askGrade(true);
-  storyNews();checkLogin();weekState();if(syncOn())setTimeout(leadFetch,4000);
+  storyNews();checkLogin();weekState();if(syncOn())setTimeout(leadFetch,4000);if(cloudOn())setTimeout(gkFetch,2000);
 }
 function askGrade(first){
   openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>

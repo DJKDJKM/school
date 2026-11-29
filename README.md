@@ -3,6 +3,8 @@
 A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
 - **An open sea.** Hatchery Plaza is in the middle; each grade's **home island** (guide + grade boss) lies far out at sea, with its **topic islands** scattered around it. Walk off any beach and you hop into a boat ⛵.
+- **💬 Grade chat** (bottom bar): the class board as a live chat with bubbles (refreshes every few seconds, 🚩 report, the teacher reads everything).
+- **🎮 Gimkit:** in `teacher.html`, type a Gimkit game code and pick the grade; students get a pop-up and a banner with the code and a Join button, plus an announcement.
 - **🤝 Co-op battles:** start a guardian or boss fight and players nearby get a "Help!" invite; everyone in the fight hits the same boss.
 - **⭐ Topic of the week:** the teacher picks one topic per grade in `teacher.html` (under the islands); students get double gems on that island and a Go button.
 - **🏆 Weekly class tournament:** the leaderboard has a This week tab that resets every Monday; last week's top 3 get 300/200/100 💎 and a champion badge.
@@ -20,7 +22,7 @@ A giant 3D learning world for a whole school year: an open sea full of islands, 
 - **Grade team challenge:** everyone in the same grade adds their right answers together each month for 🥉 / 🥈 / 🥇 rewards (gold gives the Team Trophy).
 - **Monthly events (Sep–Jun):** themed decorations and a monthly quest for a limited pet and outfit item.
 - **Teacher controls:** spawn topic islands, read and moderate messages, post announcements per grade (`teacher.html`, needs the Google Sheet below).
-- **📬 Message center** (needs class logins + the Google Sheet): students post on their grade's class board (public to that grade) or write privately to a classmate in their grade or to the teacher. The teacher sees everything; links, emails and phone numbers are removed, rude words masked, max 200 characters, 40 a day; a reported message is hidden until the teacher checks it.
+- **📬 Message center** (needs class logins + the Google Sheet): students post on their grade's class board (public to that grade) or write privately to a classmate in their grade or to the teacher. The teacher sees everything; links, emails and phone numbers are removed, rude words masked, max 200 characters, 120 a day; a reported message is hidden until the teacher checks it.
 - **⚙️ Settings:** sound, graphics quality, shadows, effects, camera distance, map, other explorers and their nicknames, message pop-ups, text size, and **mobile controls** (joystick, run and zoom buttons; on automatically on touch screens).
 - **Wardrobe:** 77 items: hats, glasses, back items, things to hold, and walking trails. Many are earned by learning (beat guardians, find treasures, streaks).
 - **Multiplayer:** everyone shares one world; no chat, emotes only (9 = dance), random nicknames.

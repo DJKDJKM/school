@@ -41,6 +41,9 @@ function loadAccounts() {
   }).on('error', () => {});
 }
 loadAccounts(); setInterval(loadAccounts, 10 * 60 * 1000);
+// keep the free server awake: Render puts it to sleep after 15 minutes without visitors, so it visits itself every 10 minutes
+const SELF = process.env.RENDER_EXTERNAL_URL;
+if (SELF) setInterval(() => { https.get(SELF + '/?ping=' + Date.now(), r => r.resume()).on('error', () => {}); }, 10 * 60 * 1000);
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 // "daniel.katznelson" → "Daniel", but only if that username is a real login
 function realFirstName(u) {

@@ -15,7 +15,7 @@ const MAX_PLAYERS = +(process.env.MAX_PLAYERS || 400);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://djkdjkm.github.io,http://localhost,http://127.0.0.1')
   .split(',').map(s => s.trim()).filter(Boolean);
 const TICK_MS = 100;           // send positions 10× a second
-const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 46000); // players can't be further than this from the centre
+const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 6000); // players can't be further than this from the centre
 
 const ADJ = ['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];

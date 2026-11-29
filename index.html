@@ -1676,7 +1676,7 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 
 // ================= 3D world: an open sea. Hatchery Plaza in the middle, every grade's home island far out, its topic islands scattered around it =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
-const VIP_R=45000,VIP_W=70; // the secret ring of land far, far out at sea
+const VIP_R=5000,VIP_W=70; // the secret ring of land far, far out at sea
 const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1330;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
@@ -2211,7 +2211,7 @@ function areaAt(p){
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
   for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
-  const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor(rr/6000)}}
+  const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor((rr-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8))}}
   return{sea:1,key:'sea'+gradeAt(p)}}
 const areaOpen=a=>!a||a.plaza||a.sea||a.vip||a.cave||isOpen(a.i);
 const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
@@ -2243,7 +2243,7 @@ function renderZone(force){
   const Z=$('#zone');
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
   if(a.vip){Z.innerHTML='🎟️ <b>The VIP Ring</b> <span class="dim">· a secret island that goes all the way around the world · shh 🤫</span>';return}
-  if(a.ocean){const k=Math.floor(a.far/6000),L=['🌫️ <b>The open ocean</b> · nothing out here…','🌊 <b>Still the open ocean</b> · just water. Lots of water.','🌊 <b>The open ocean</b> · are you sure you want to keep going?','🐋 <b>The deep ocean</b> · a whale waved at you. Nothing else.','🌫️ <b>The very deep ocean</b> · most explorers turn back here.','🌫️ <b>The far, far ocean</b> · seriously, there\'s nothing out— wait…','✨ <b>The edge of the world?</b> · is that… something shining on the horizon?','✨ <b>Something golden ahead…</b> · keep going!'];
+  if(a.ocean){const k=Math.floor((a.far-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8)),L=['🌫️ <b>The open ocean</b> · nothing out here…','🌊 <b>Still the open ocean</b> · just water. Lots of water.','🌊 <b>The open ocean</b> · are you sure you want to keep going?','🐋 <b>The deep ocean</b> · a whale waved at you. Nothing else.','🌫️ <b>The very deep ocean</b> · most explorers turn back here.','🌫️ <b>The far, far ocean</b> · seriously, there\'s nothing out— wait…','✨ <b>The edge of the world?</b> · is that… something shining on the horizon?','✨ <b>Something golden ahead…</b> · keep going!'];
     Z.innerHTML=`${L[Math.min(k,L.length-1)]}<br><span class="dim">🗺️ map: tap a grade to sail home</span>`;return}
   if(a.sea){const g=WORLDS[gradeAt(G.P.position)];Z.innerHTML=`⛵ <b>${g.icon} ${gName(g.grade)} waters</b> · ${g.name}<br><span class="dim">the buoys mark each grade's waters · Shift = sail faster · 🗺️ map: M</span>`;return}
   const i=a.i,w=WORLDS[i];
@@ -2314,13 +2314,13 @@ function leadHtml(){const me=score();
     <table style="width:100%;margin-top:6px;border-collapse:collapse">${(rows.length?rows:[]).map(r=>`<tr style="${r.me?'background:#fff3c4;font-weight:700':''}"><td style="width:36px">${['🥇','🥈','🥉'][r.rank-1]||'#'+r.rank}</td><td>${mesc(r.name)}${r.me?' (you)':''}</td><td style="text-align:right">⭐ ${(+r.score).toLocaleString()}</td></tr>`).join('')}</table>
     <p class="dim" style="margin:6px 0 0">The top 3 get a 🎟️ secret invitation. Points come from right answers, guardians, bosses, treasures, the story, fish and trophies.</p>
     ${isTop3()?'<button class="btn gold" id="vipGo" style="margin-top:6px">🎟️ Use your secret invitation</button>':''}</div>`}
-function buildVip(){if(G.vipBuilt)return;G.vipBuilt=1;const SEG=4096;
+function buildVip(){if(G.vipBuilt)return;G.vipBuilt=1;const SEG=1024;
   const band=(r0,r1,y,c)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,SEG,1),mat(c));m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;G.scene.add(m)};
   band(VIP_R-VIP_W/2-7,VIP_R+VIP_W/2+7,-.7,'#fff0b8');band(VIP_R-VIP_W/2,VIP_R+VIP_W/2,.02,'#f5cf5c');band(VIP_R-3,VIP_R+3,.05,'#fff7d6');
   // golden palms and purple flags all the way round
-  const n=8000,tr=new THREE.InstancedMesh(CYL(.3,.45,5,6),mat('#b8860b'),n),cr=new THREE.InstancedMesh(new THREE.ConeGeometry(2.6,2,7),mat('#ffd34d',{emissive:'#c98a00',emissiveIntensity:.2}),n),m4=new THREE.Matrix4();
+  const n=1400,tr=new THREE.InstancedMesh(CYL(.3,.45,5,6),mat('#b8860b'),n),cr=new THREE.InstancedMesh(new THREE.ConeGeometry(2.6,2,7),mat('#ffd34d',{emissive:'#c98a00',emissiveIntensity:.2}),n),m4=new THREE.Matrix4();
   for(let k=0;k<n;k++){const a=k/n*Math.PI*2,q=polar(VIP_R+(k%2?22:-22),a);m4.makeTranslation(q.x,2.5,q.z);tr.setMatrixAt(k,m4);m4.makeTranslation(q.x,5.6,q.z);cr.setMatrixAt(k,m4)}
-  const nf=900,pole=new THREE.InstancedMesh(CYL(.08,.08,6,4),mat('#ffffff'),nf),flag=new THREE.InstancedMesh(BOX(.06,1.2,2),mat('#8a63d2'),nf);
+  const nf=300,pole=new THREE.InstancedMesh(CYL(.08,.08,6,4),mat('#ffffff'),nf),flag=new THREE.InstancedMesh(BOX(.06,1.2,2),mat('#8a63d2'),nf);
   for(let k=0;k<nf;k++){const a=(k+.5)/nf*Math.PI*2,q=polar(VIP_R+(k%2?31:-31),a);m4.makeTranslation(q.x,3,q.z);pole.setMatrixAt(k,m4);m4.makeTranslation(q.x,5.3,q.z+1);flag.setMatrixAt(k,m4)}
   G.scene.add(tr,cr,pole,flag);
   // the VIP lounge: it is always waiting wherever you arrive
@@ -2508,7 +2508,7 @@ function tick(){
   G.cam.position.lerp(want,1-Math.exp(-(look?2:5)*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
   {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
-    if(rr>VIP_R-2500)vipNear(rr)}
+    if(rr>VIP_R-1200)vipNear(rr)}
   G.sun.position.set(P.position.x+25,P.position.y+55,P.position.z+20);G.sun.target.position.copy(P.position);
   G.R.render(G.scene,G.cam);
 }

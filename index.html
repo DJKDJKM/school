@@ -1583,20 +1583,23 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 
 // ================= 3D world: an open sea. Hatchery Plaza in the middle, every grade's home island far out, its topic islands scattered around it =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
-const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1500;
+const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1330;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
 const angTo=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 const perpA=a=>v3(Math.cos(a),0,-Math.sin(a));
 const PLZ=v3(0,0,0);                                        // the main plaza
 const homeAng=i=>(i+.5)/N*Math.PI*2;
-const homeC=i=>polar(HOME_R,homeAng(i));                    // grade i's home island (guide + grade boss)
+const homeC=i=>polar(HOME_R,homeAng(i));
+const borderAng=i=>i/N*Math.PI*2;                         // the buoy line between grade i-1 and grade i
+const gradeAt=p=>{let t=Math.atan2(p.x,p.z);if(t<0)t+=Math.PI*2;return Math.min(N-1,Math.floor(t/(Math.PI*2/N)))};                    // grade i's home island (guide + grade boss)
 const islC=homeC;
 // Where topic islands can appear: scattered in each grade's own slice of the sea. Always the same places,
 // so when the teacher spawns a new topic it shows up in the next free spot (closest to the home island first).
 const SLOTS=(()=>{const all=[];return WORLDS.map((w,i)=>{const r=mulberry(1000+i*77),c=homeC(i),out=[],half=Math.PI/N*.82;
   for(let t=0;out.length<MAX_SPAWN&&t<30000;t++){const gap=t<15000?160:135,q=polar(540+r()*680,homeAng(i)+(r()*2-1)*half);
-    if(q.distanceTo(c)<150||all.some(o=>o.distanceTo(q)<gap))continue;out.push(q);all.push(q)}
+    const th=Math.atan2(q.x,q.z),edge=b=>Math.abs(q.length()*Math.sin(th-b));
+    if(q.distanceTo(c)<150||all.some(o=>o.distanceTo(q)<gap)||edge(borderAng(i))<88||edge(borderAng(i+1))<88||q.length()>SEA_LIMIT-TI_R-35)continue;out.push(q);all.push(q)}
   out.sort((a,b)=>a.distanceTo(c)-b.distanceTo(c));return out})})();
 const tiC=(i,z)=>SLOTS[i][z].clone();
 const caveC=(i,z)=>tiC(i,z);                                // each island's cave is a hidden room deep underneath it
@@ -1607,7 +1610,7 @@ function spotNear(c,rng,rmin,rmax){const r=Math.sqrt(rmin*rmin+rng()*(rmax*rmax-
 const tint=(c,f)=>{const col=new THREE.Color(c);if(f<=1)col.multiplyScalar(f);else col.lerp(new THREE.Color('#ffffff'),f-1);return '#'+col.getHexString()};
 const LANDMARKS=['lighthouse','windmill','geode','clocktower','rainbow','pyramid','volcano','book','igloo','castle'];
 // the size of the whole world (for the big map)
-const WB=(()=>{let m=HUB_R;SLOTS.flat().forEach(q=>m=Math.max(m,q.length()+TI_R+30));return{cx:0,cz:0,ext:m}})();
+const WB={cx:0,cz:0,ext:SEA_LIMIT+25};
 const texCache={};
 function emojiTex(e){if(texCache[e])return texCache[e];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.font='96px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,74);
@@ -1660,6 +1663,7 @@ function initWorld(){
     if(rng()<.6)decor('palm',p.clone(),rng);else if(rng()<.5)add(mesh(new THREE.DodecahedronGeometry(1.5+rng()*2,0),mat('#9aa0a8'),p.x,-.2,p.z))}
   flushCollect();
   // the main plaza, full of life
+  buildBorders();
   buildHub(rng);
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
@@ -1689,6 +1693,20 @@ function initWorld(){
   R.setAnimationLoop(tick);
   return true;
 }
+// buoy lines: one between every two grades' waters, and a ring around the edge of the sea
+function buildBorders(){const pts=[];
+  for(let i=0;i<N;i++){const a=borderAng(i);for(let r=HUB_R+40;r<SEA_LIMIT;r+=16)pts.push([polar(r,a),k=>WORLDS[(i+(Math.floor(k/2)%2?N-1:0))%N].c2])}
+  const ring=Math.round(SEA_LIMIT*Math.PI*2/20);for(let k=0;k<ring;k++){const a=k/ring*Math.PI*2;pts.push([polar(SEA_LIMIT+4,a),()=>WORLDS[gradeAt(polar(1,a))].c2])}
+  const body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.9,1.25,2.8,8),new THREE.MeshLambertMaterial({flatShading:true}),pts.length),
+    cap=new THREE.InstancedMesh(new THREE.SphereGeometry(.7,8,6),mat('#ffffff'),pts.length),m4=new THREE.Matrix4(),col=new THREE.Color();
+  pts.forEach(([q,c],k)=>{m4.makeTranslation(q.x,-.7,q.z);body.setMatrixAt(k,m4);col.set(k%2?'#ffffff':c(k));body.setColorAt(k,col);m4.makeTranslation(q.x,.95,q.z);cap.setMatrixAt(k,m4)});
+  // a floating rope joins neighbouring buoys
+  const segs=[];for(let k=1;k<pts.length;k++){const a=pts[k-1][0],b=pts[k][0];if(a.distanceTo(b)<25)segs.push([a,b])}segs.push([pts[pts.length-1][0],pts[pts.length-Math.round(SEA_LIMIT*Math.PI*2/20)][0]]);
+  const rope=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.32,1),mat('#fff3c4'),segs.length),q4=new THREE.Quaternion(),up=v3(0,0,1);
+  segs.forEach(([a,b],k)=>{const d=b.clone().sub(a),len=d.length();q4.setFromUnitVectors(up,d.normalize());m4.compose(a.clone().lerp(b,.5).setY(.1),q4,v3(1,1,len));rope.setMatrixAt(k,m4)});
+  const g=new THREE.Group();g.add(body,cap,rope);G.scene.add(g);G.anim.push(t=>{g.position.y=Math.sin(t*1.6)*.12});
+  // a big floating sign where each grade's waters begin
+  WORLDS.forEach((w,i)=>{const q=polar(HUB_R+70,homeAng(i)),l=labelSprite(`${w.icon} Grade ${w.grade} waters`);l.position.set(q.x,4,q.z);l.scale.multiplyScalar(1.1);G.scene.add(l)})}
 function makeBoat(c='#e84a5f'){const g=new THREE.Group();
   const hull=mesh(new THREE.CylinderGeometry(1.5,1.05,1,8),mat('#b07a4a'),0,-.05,0);hull.scale.set(1,1,1.9);g.add(hull);
   const deck=mesh(new THREE.CylinderGeometry(1.32,1.32,.1,8),mat('#d9a066'),0,.42,0,false);deck.scale.set(1,1,1.9);g.add(deck);
@@ -2021,7 +2039,7 @@ function areaAt(p){
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
   for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
-  return{sea:1,key:'sea'}}
+  return{sea:1,key:'sea'+gradeAt(p)}}
 const areaOpen=a=>!a||a.plaza||a.sea||a.cave||isOpen(a.i);
 const lockTxt=i=>`Grade ${WORLDS[i].grade}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
@@ -2049,7 +2067,7 @@ function renderZone(force){
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
-  if(a.sea){Z.innerHTML='⛵ <b>Sailing the open sea</b><br><span class="dim">hold Shift to sail faster · open the 🗺️ map (M) to find your way</span>';return}
+  if(a.sea){const g=WORLDS[gradeAt(G.P.position)];Z.innerHTML=`⛵ <b>${g.icon} Grade ${g.grade} waters</b> · ${g.name}<br><span class="dim">the buoys mark each grade's waters · Shift = sail faster · 🗺️ map: M</span>`;return}
   const i=a.i,w=WORLDS[i];
   if(a.cave){const z=w.zones[a.z];Z.innerHTML=`🕳️ <b>Hidden cave</b> under ${TOPIC_ICON[z[0]]} ${z[3]}<br><span class="dim">look for the ${colEmoji(i,a.z)} and a treasure chest · the gold ring takes you back up</span>`;return}
   if(a.islet){const z=w.zones[a.z];Z.innerHTML=`🏝️ <b>Treasure islet</b> · ${z[3]}<br><span class="dim">${S.puz[`${i}:${z[5]}`]?'the puzzle is solved: open the chest!':'solve the 🧩 puzzle on the big island to open the chest here'}</span>`;return}
@@ -2163,18 +2181,29 @@ function initMinimap(){const c=$('#mini');c.onclick=e=>{const big=c.classList.co
   if(best>=0&&bd<170){if(!isOpen(best)){toast(`🔒 ${WORLDS[best].title} is still locked`);return}travel(best)}};
   setInterval(drawMinimap,250)}
 function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classList.contains('big'),V=mapView(big),W=c.width,x=c.getContext('2d'),sc=(W/2)/V.ext,o=W/2,P=q=>[o+(q.x-V.cx)*sc,o+(q.z-V.cz)*sc];
-  const R=(q,r,col)=>{const [a,b]=P(q);x.fillStyle=col;x.beginPath();x.arc(a,b,Math.max(big?2.5:1.5,r*sc),0,7);x.fill()};
-  x.clearRect(0,0,W,W);x.save();x.beginPath();x.arc(o,o,W/2,0,7);x.clip();x.fillStyle='#5fc0f5';x.fillRect(0,0,W,W);
-  x.strokeStyle='#ffffff55';x.lineWidth=1;for(let r=300;r<=1500;r+=300){const [a,b]=P(PLZ);x.beginPath();x.arc(a,b,r*sc,0,7);x.stroke()}
-  R(PLZ,HUB_R,'#f6e7c8');x.textAlign='center';x.textBaseline='middle';
-  WORLDS.forEach((w,i)=>{const open=isOpen(i);
-    G.tis[i].forEach((t,z)=>{R(t,TI_R,open?tint(w.ground,ZTINT[z%ZTINT.length]):'#b7b1c6');if(zp(i,z)>=PER){const [a,b]=P(t);x.fillStyle='#2ec27e';x.beginPath();x.arc(a,b,big?3:4,0,7);x.fill()}
-      if(!big&&open){const [a,b]=P(t);x.font='700 15px Fredoka,sans-serif';x.fillStyle='#2b2350';x.fillText(z+1,a,b)}});
-    R(G.cs[i],GH_R,open?'#efe3c8':'#b7b1c6');const [cx,cy]=P(G.cs[i]);
-    x.font=`700 ${big?15:13}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(open?(big?w.grade:'G'+w.grade):'🔒',cx,cy)});
+  const dot=(q,r,col,line)=>{const [a,b]=P(q);x.fillStyle=col;x.beginPath();x.arc(a,b,Math.max(big?3:2,r*sc),0,7);x.fill();if(line){x.strokeStyle=line;x.lineWidth=1.5;x.stroke()}};
+  const [pcx,pcy]=P(PLZ),cang=t=>Math.PI/2-t;
+  x.clearRect(0,0,W,W);x.save();x.beginPath();x.arc(o,o,W/2,0,7);x.clip();x.fillStyle='#4aa9e8';x.fillRect(0,0,W,W);
+  // each grade's waters
+  WORLDS.forEach((w,i)=>{const open=isOpen(i),mine=S.grade===w.grade;x.beginPath();x.moveTo(pcx,pcy);x.arc(pcx,pcy,SEA_LIMIT*sc,cang(borderAng(i)),cang(borderAng(i+1)),true);x.closePath();
+    x.fillStyle=open?w.c1+(mine?'aa':'66'):'#8c93a855';x.fill()});
+  // buoy lines + edge of the sea
+  x.strokeStyle='#ffffffcc';x.lineWidth=big?1.5:2;x.setLineDash([4,4]);
+  for(let i=0;i<N;i++){const [a,b]=P(polar(HUB_R+40,borderAng(i))),[c2,d]=P(polar(SEA_LIMIT,borderAng(i)));x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.stroke()}
+  x.beginPath();x.arc(pcx,pcy,SEA_LIMIT*sc,0,7);x.stroke();x.setLineDash([]);
+  dot(PLZ,HUB_R,'#f6e7c8','#fff');
+  x.textAlign='center';x.textBaseline='middle';
+  WORLDS.forEach((w,i)=>{const open=isOpen(i),H=G.cs[i];
+    // dotted routes from the home island to its topic islands
+    x.strokeStyle=open?'#ffffffaa':'#ffffff44';x.lineWidth=1;x.setLineDash([2,3]);G.tis[i].forEach(t=>{const [a,b]=P(H),[c2,d]=P(t);x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.stroke()});x.setLineDash([]);
+    G.tis[i].forEach((t,z)=>{const done=zp(i,z)>=PER;dot(t,TI_R,open?tint(w.ground,ZTINT[z%ZTINT.length]):'#b7b1c6',done?'#2ec27e':'#ffffff');
+      if(open&&(!big||TI_R*sc>5)){const [a,b]=P(t);x.font=`700 ${big?11:14}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(done?'✓':z+1,a,b)}});
+    dot(H,GH_R*1.6,open?'#fff6dc':'#b7b1c6','#2b2350');const [cx,cy]=P(H);
+    x.font=`700 ${big?13:14}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(open?w.grade:'🔒',cx,cy);
+    if(big){const [lx,ly]=P(polar(HOME_R*.52,homeAng(i)));x.font='16px sans-serif';x.fillText(w.icon,lx,ly)}});
   const [px,py]=P(G.P.position),h=G.P.rotation.y;x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;
-  x.beginPath();x.moveTo(px+Math.sin(h)*8,py+Math.cos(h)*8);x.lineTo(px+Math.sin(h+2.5)*6,py+Math.cos(h+2.5)*6);x.lineTo(px+Math.sin(h-2.5)*6,py+Math.cos(h-2.5)*6);x.closePath();x.fill();x.stroke();
-  x.restore();
+  x.beginPath();x.moveTo(px+Math.sin(h)*9,py+Math.cos(h)*9);x.lineTo(px+Math.sin(h+2.5)*7,py+Math.cos(h+2.5)*7);x.lineTo(px+Math.sin(h-2.5)*7,py+Math.cos(h-2.5)*7);x.closePath();x.fill();x.stroke();
+  x.restore();x.strokeStyle='#ffffff';x.lineWidth=4;x.beginPath();x.arc(o,o,W/2-2,0,7);x.stroke();
 }
 function tick(){
   const dt=Math.min(.1,G.clock.getDelta()),t=G.clock.elapsedTime,P=G.P;

@@ -27,7 +27,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #world canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;left:12px;top:78px;z-index:4;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(360px,calc(100vw - 24px))}
 #hud>*{pointer-events:auto}
-#story .btn{pointer-events:auto}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
+#story .btn,#quest .btn{pointer-events:auto}#raceBar .rsvg svg{max-height:110px;width:auto;height:auto}#raceBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:#fffffff2;border-radius:16px;padding:8px 16px;box-shadow:0 6px 20px #2b235033;text-align:center;max-width:min(560px,92vw)}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
 #dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:8px;background:#ffffffe6;padding:8px;border-radius:18px;box-shadow:0 6px 20px #2b235033}
 #dock button{border:0;background:var(--bg);border-radius:12px;padding:8px 12px;font-weight:700;display:flex;flex-direction:column;align-items:center;font-size:13px;gap:2px;min-width:64px}
 #dock button span{font-size:24px}
@@ -1088,6 +1088,7 @@ function renderHUD(){
       <div class="meter tiers" style="margin-top:4px"><i style="width:${Math.min(100,(T||0)/top*100)}%;background:linear-gradient(90deg,#cd7f32,#c0c0c0,#ffd166)"></i>${TEAM_TIERS.map(t=>`<span style="left:${t.n/top*100}%">${t.icon}</span>`).join('')}</div>
       <div class="row" style="margin-top:6px;gap:6px">${TEAM_TIERS.map((t,k)=>st.got[k]?`<span class="chip">${t.icon} ✓</span>`:T!=null&&T>=t.n?`<button class="btn gold" data-tm="${k}" style="padding:4px 10px">${t.icon} Claim +${t.gems} 💎</button>`:`<span class="chip dim">${t.icon} ${t.n.toLocaleString()}</span>`).join('')}</div>`;
     tb.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>claimTeam(+b.dataset.tm))}else tb.style.display='none';
+  {const bd=bountyDone();$('#quest').insertAdjacentHTML('beforeend',`<div style="margin-top:6px">📋 Bounties: ${bd}/3 <button class="btn ${bd&&Object.keys(dayC().got).length<bd?'gold':'alt'}" id="bOpen" style="padding:2px 10px">Open</button></div>`);$('#bOpen').onclick=openBounty}
   const c=$('#claim');if(c)c.onclick=()=>{dq.claimed=true;S.gems+=120;addEgg(topIsland(),false);confetti();jingle([523,659,784,1047]);toast('🎁 Daily quest done! +120 💎 and an egg!');render()};
   renderZone(true);
 }
@@ -1672,10 +1673,10 @@ function initWorld(){
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(R.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe3ff');scene.fog=new THREE.Fog('#bfe3ff',150,430);
   const cam=new THREE.PerspectiveCamera(50,1,.1,520);
-  scene.add(new THREE.HemisphereLight('#ffffff','#9ab88a',.78));
+  const hemi=new THREE.HemisphereLight('#ffffff','#9ab88a',.78);scene.add(hemi);
   const sun=new THREE.DirectionalLight('#fff4dd',.85);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:170});scene.add(sun,sun.target);
-  Object.assign(G,{R,scene,cam,sun,anim:[],staticTriggers:[],triggers:[],nodes:[],domes:[],chests:[],cs:[],tis:[],isls:[],islets:[],caves:[],collects:[],ropes:[],clock:new THREE.Clock()});
+  Object.assign(G,{R,scene,cam,sun,hemi,anim:[],staticTriggers:[],triggers:[],nodes:[],domes:[],chests:[],cs:[],tis:[],isls:[],islets:[],caves:[],collects:[],ropes:[],clock:new THREE.Clock()});
   for(let i=0;i<N;i++){G.cs.push(homeC(i));G.tis.push([]);G.isls.push([])}
   const rng=mulberry(42);
   // the open sea, with gentle waves around the player and little sandbars to sail past
@@ -1693,6 +1694,18 @@ function initWorld(){
   // the main plaza, full of life
   buildBorders();
   buildHub(rng);
+  // 📋 the bounty board by the fountain and 🏁 the gate-race start buoy just off the plaza
+  {const q=polar(9.8,Math.PI*.27),g=new THREE.Group();g.position.copy(q);g.rotation.y=Math.PI*.27+Math.PI;
+    g.add(mesh(CYL(.12,.14,2.6,6),mat('#8a5a33'),-1.1,1.3,0),mesh(CYL(.12,.14,2.6,6),mat('#8a5a33'),1.1,1.3,0),mesh(BOX(2.8,1.7,.15),mat('#b07a4a'),0,2.1,0),mesh(new THREE.ConeGeometry(1.9,.7,4),mat('#7b2d26'),0,3.25,0));
+    [[-.7,2.3,'#fff3c4'],[.1,1.8,'#d9f5e3'],[.8,2.35,'#ffe0ec']].forEach(([x,y,c])=>{const n=mesh(BOX(.6,.7,.04),mat(c),x,y,.1);n.rotation.z=(x)*.15;g.add(n)});G.scene.add(g);
+    const l=labelSprite('📋 Daily bounties');l.position.set(q.x,4.6,q.z);l.scale.multiplyScalar(.6);G.scene.add(l);
+    G.staticTriggers.push({id:'hub-bounty',kind:'bounty',pos:q.clone().add(polar(1.4,Math.PI*.27+Math.PI)),r:1.6})}
+  {const a=Math.PI+.35,q=polar(HUB_R+16,a),g=new THREE.Group();g.position.copy(q);
+    g.add(mesh(CYL(1.1,1.4,1.6,10),mat('#ffffff'),0,-.4,0),mesh(CYL(1.15,1.15,.4,10),mat('#e84a5f'),0,.2,0),mesh(CYL(.07,.07,3.2,5),mat('#5a4636'),0,1.8,0));
+    const fl=mesh(BOX(1.3,.8,.05),mat('#2b2350'),.65,3,0);g.add(fl);G.scene.add(g);G.anim.push(t=>{g.position.y=Math.sin(t*1.5)*.15;fl.rotation.y=Math.sin(t*3)*.25});
+    const l=labelSprite('🏁 Gate race');l.position.set(q.x,5,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
+    G.staticTriggers.push({id:'race',kind:'race',pos:q,r:3.2})}
+  G.anim.push(skyTick,raceTick);
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -2188,13 +2201,15 @@ function fire(t){
   else if(t.kind==='caveExit'){const c=G.staticTriggers.find(s=>s.id===`cv${t.w}-${t.z}`);warp(c.out.clone().setY(0),'☀️ Back in the sunshine!')}
   else if(t.kind==='puzzle')openPuzzle(t);
   else if(t.kind==='adv')startAdv(t);
-  else if(t.kind==='zip'){G.ride={from:t.from,to:t.to,t0:G.clock.elapsedTime,dur:Math.max(2.5,t.from.distanceTo(t.to)/14)};beep(523,.1);beep(784,.2,'triangle',.08,.15);toast('🚡 Wheeeee!')}
-  else if(t.kind==='bounce'){G.hop=G.clock.elapsedTime;t.cap.scale.set(1.15,.6,1.15);setTimeout(()=>t.cap.scale.set(1,1,1),180);beep(330,.08);beep(660,.15,'sine',.12,.06)}
+  else if(t.kind==='zip'){G.ride={from:t.from,to:t.to,t0:G.clock.elapsedTime,dur:Math.max(2.5,t.from.distanceTo(t.to)/14)};beep(523,.1);beep(784,.2,'triangle',.08,.15);toast('🚡 Wheeeee!');dayBump('zip')}
+  else if(t.kind==='bounce'){G.hop=G.clock.elapsedTime;dayBump('bounce');t.cap.scale.set(1.15,.6,1.15);setTimeout(()=>t.cap.scale.set(1,1,1),180);beep(330,.08);beep(660,.15,'sine',.12,.06)}
   else if(t.kind==='lookout'){G.lookUntil=performance.now()+7000;beep(660,.12);beep(880,.15,'triangle',.1,.12);
     const left=5-colCount(t.w,t.z),em=colEmoji(t.w,t.z);toast(`🔭 What a view! ${left?`${left} ${em} still hidden on this island (one is in the cave!)`:`You found every ${em} here!`}`)}
   else if(t.kind==='mail')openMail();
   else if(t.kind==='map'){$('#mini').classList.add('big');drawMinimap();toast('🗺️ The whole sea! Tap a grade to sail there. Press M or tap the map to close it.')}
   else if(t.kind==='fame')openFame();
+  else if(t.kind==='bounty')openBounty();
+  else if(t.kind==='race'){if(!RACE)openRace()}
   else if(t.kind==='vipchest'){if(S.vipDay===today()){toast('🎁 The VIP chest is empty. It refills tomorrow!');return}S.vipDay=today();S.gems+=300;addEgg(topIsland(),true);confetti(60,['💎','👑']);jingle([523,659,784,1047]);toast('🎁 VIP chest: +300 💎 and a ✨ golden egg!');save(true);renderHeader()}
   else if(t.kind==='viphome')warp(v3(0,0,12),'🏠 Back at Hatchery Plaza');
   else openPanel(t.kind);
@@ -2261,7 +2276,7 @@ function openFame(){if(!S.fame)S.fame={};if(syncOn()&&!openFame.busy){openFame.b
   openModal(`<div class="panelhead"><h2>🏆 Hall of Fame</h2><button class="x" id="fx" title="Close">✕</button></div>${leadHtml()}${S.vip?'<div class="card row" style="background:linear-gradient(90deg,#fff3c4,#ffe08a)">🎟️ <b>VIP</b><span style="flex:1"></span><button class="btn gold" id="vipGo2">Go to the VIP Ring</button></div>':''}<p class="dim">Every trophy you earn is kept here forever. ${total} of ${FAME.length*4} trophies won.</p>${rows}`);
   $('#fx').onclick=()=>{closeModal();render()};{const v=$('#vipGo');if(v)v.onclick=goVip;const v2=$('#vipGo2');if(v2)v2.onclick=goVip}
   document.querySelectorAll('[data-fame]').forEach(b=>b.onclick=()=>{const k=b.dataset.fame,c=S.fame[k]||0;S.gems+=FAME_GEMS[c];S.fame[k]=c+1;jingle([523,659,784,1047]);confetti(30,[FAME_TIER[c],'🏆']);toast(`${FAME_TIER[c]} Trophy won! +${FAME_GEMS[c]} 💎`);save(true);renderHeader();openFame()})}
-function collect(c){S.col[c.key]=1;c.sp.visible=false;const n=colCount(c.i,c.z),zn=WORLDS[c.i].zones[c.z][3];beep(988,.1);beep(1319,.12,'triangle',.1,.08);
+function collect(c){S.col[c.key]=1;dayBump('col');c.sp.visible=false;const n=colCount(c.i,c.z),zn=WORLDS[c.i].zones[c.z][3];beep(988,.1);beep(1319,.12,'triangle',.1,.08);
   if(n>=5){S.gems+=30;toast(`${c.em} Set complete on <b>${zn}</b>! +30 💎`);confetti(30,[c.em,'✨'])}else toast(`${c.em} Found one! ${n}/5 on ${zn}`);
   save();renderHeader();G.zone=''}
 // math riddles that build the puzzle bridges. They get harder in higher grades.
@@ -2578,7 +2593,7 @@ function answer(i){
   const s=sk(q.skill),fast=Date.now()-Q.t0<8000;
   if(ok){
     Q.locked=true;clearInterval(timerI);btns[i].classList.add('right');btns.forEach(b=>b.disabled=true);
-    s.right++;s.total++;s.m=Math.min(100,s.m+(fast?9:6));S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);S.totalRight++;daily().c++;evState().c++;
+    s.right++;s.total++;s.m=Math.min(100,s.m+(fast?9:6));S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);S.totalRight++;daily().c++;dayBump('right');dayMax('streak',S.streak);evState().c++;
     if(S.streak%5===0){HOT_UNTIL=Date.now()+60000;toast(`🔥 ${S.streak} in a row! Double gems for 60 seconds!`)}
     const g=2*(2+level(q.skill)+team('gems')+Math.floor(S.streak/5))*(Date.now()<HOT_UNTIL?2:1);S.gems+=g;Q.gems+=g;Q.right++;
     warm(1+team('warm'));S.team.forEach(id=>petXP(id,3*(1+team('xp')/100)));
@@ -2732,7 +2747,7 @@ function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
 }
 
 // ================= settings (saved on this device) =================
-const SET_DEF={gfx:'med',shadows:true,names:true,myname:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
+const SET_DEF={gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
 const isMobile=()=>SET.mobile==='on'||(SET.mobile==='auto'&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));
 function saveSet(){try{localStorage.setItem('questlings.settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -2749,7 +2764,7 @@ function openSettings(){panel=null;G.target=null;
     <h4 style="margin:6px 0">🔊 Sound</h4>${chk('sound','Sound effects',S.sound)}
     <h4 style="margin:12px 0 6px">🎨 Graphics</h4>${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
     <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:160px"></label>
-    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
+    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
     <h4 style="margin:12px 0 6px">📱 Device & reading</h4>${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn alt" id="setReset">Reset to defaults</button><button class="btn" id="setDone">Done</button></div>`);
   $('#sx').onclick=$('#setDone').onclick=()=>closeModal();
@@ -2799,15 +2814,15 @@ function startAdv(t){const i=t.w,z=t.z,kind=t.adv,key=advKey(i,z),zn=WORLDS[i].z
 setInterval(()=>{const e=$('#spd');if(e&&Q&&Q.end)e.textContent=Math.max(0,Math.ceil((Q.end-Date.now())/1000))},250);
 function finishAdv(){const A=Q.adv,k=A.key;let h='',win=false;
   if(A.kind==='speed'){const sc=Q.right,best=S.adv[k+':s']||0,medal=sc>=12?'🥇':sc>=8?'🥈':sc>=5?'🥉':'',bonus=Math.min(60,sc*4);S.gems+=bonus;Q.gems+=bonus;win=true;
-    if(sc>best)S.adv[k+':s']=sc;if(sc>=5)S.ct.speed=(S.ct.speed||0)+1;
+    if(sc>best)S.adv[k+':s']=sc;if(sc>=5){S.ct.speed=(S.ct.speed||0)+1;dayBump('speed')}
     h=`<div class="big">${medal||'⏱️'}</div><h2 style="margin:0">Speed run: ${sc} right!</h2><p>${sc>best&&best?'🎉 <b>New personal best!</b> ':''}Best: <b>${Math.max(sc,best)}</b> · 🥉 5 · 🥈 8 · 🥇 12</p><p>Speed bonus: +${bonus} 💎</p>`;if(medal)confetti(30);jingle([523,659,784])}
   else if(A.kind==='fish'){win=Q.right>=2;
-    if(win){const f=catchFish(),first=!(S.fish=S.fish||{})[f[0]];S.fish[f[0]]=(S.fish[f[0]]||0)+1;const g=f[3]*(first?2:1);S.gems+=g;Q.gems+=g;
+    if(win){const f=catchFish(),first=!(S.fish=S.fish||{})[f[0]];S.fish[f[0]]=(S.fish[f[0]]||0)+1;dayBump('fish');const g=f[3]*(first?2:1);S.gems+=g;Q.gems+=g;
       h=`<div class="big pop">${f[0]}</div><h2 style="margin:0">You caught a ${f[1]}!</h2><p><b style="color:var(--${f[2]})">${f[2]}</b>${first?' · 🆕 first one: double gems!':''}</p><p>+${g} 💎</p><p class="dim">${Object.keys(S.fish).length} of ${FISH.length} kinds caught${f[2]==='legendary'?' · WOW, what a catch!':''}</p>`;
       confetti(f[2]==='common'?15:50,[f[0],'💦']);jingle(f[2]==='common'?[523,659]:[523,659,784,1047])}
     else h=`<div class="big">🎣</div><h2 style="margin:0">It got away!</h2><p>You need both answers right to reel it in. Cast again?</p>`}
   else if(A.kind==='bottle'){win=Q.right>=2;
-    if(win){S.adv[k+':b']=today();S.ct.bottle=(S.ct.bottle||0)+1;S.gems+=30;Q.gems+=30;let egg='',msg;const pg=S.logp||0,L=STORY.log.length;
+    if(win){S.adv[k+':b']=today();S.ct.bottle=(S.ct.bottle||0)+1;dayBump('bottle');S.gems+=30;Q.gems+=30;let egg='',msg;const pg=S.logp||0,L=STORY.log.length;
       if(pg<L){S.logp=pg+1;msg=`<div class="dim" style="font-weight:700">📓 Captain Marlow's logbook · page ${pg+1} of ${L}</div><p style="font-size:18px;font-family:Georgia,serif">${STORY.log[pg]}</p>`;
         if(S.logp===10||S.logp===20){addEgg(Q.w,false);egg=`<p>🎉 ${S.logp} pages found! A 🥚 egg was tucked inside this bottle.</p>`}
         if(S.logp===L){S.gems+=300;Q.gems+=300;addEgg(Q.w,true);egg=`<div class="card"><b>🏆 You found every page!</b> You sail to the Hatchery Plaza fountain, lift the wishing stone… and find a worn wooden abacus, smooth from thousands of hands. Captain Marlow's treasure!<br>+300 💎, a ✨ golden egg and the 🐚 Seashells trail for your wardrobe.</div>`;confetti(80,['🐚','📓','✨'])}}
@@ -2815,7 +2830,7 @@ function finishAdv(){const A=Q.adv,k=A.key;let h='',win=false;
       h=`<div class="big">📜</div><h2 style="margin:0">Message decoded!</h2>${msg}<p>+30 💎</p>${egg}<p class="dim">A new bottle washes up here tomorrow. Your pages are in the 📜 Story book.</p>`;jingle([659,784,988])}
     else h=`<div class="big">🍾</div><h2 style="margin:0">Still too smudged…</h2><p>You need 2 of 3 right to read the message. Try again!</p>`}
   else{win=Q.right>=4;const c=S.adv[k+':n']||0,arc=arcOf(A.name);
-    if(win){S.adv[k+':n']=c+1;S.ct.help=(S.ct.help||0)+1;const g=c<4?40:c===4?120:20;S.gems+=g;Q.gems+=g;let more='';
+    if(win){S.adv[k+':n']=c+1;S.ct.help=(S.ct.help||0)+1;dayBump('help');const g=c<4?40:c===4?120:20;S.gems+=g;Q.gems+=g;let more='';
       if(c===4){addEgg(Q.w,true);more=`<p>💛 <b>You and ${A.name} are friends forever!</b> ${A.name.split(' ').pop()} gives you a ✨ golden egg.</p>`}
       h=c<5?`<div class="big">${c===4?'💛':'🤝'}</div><div class="dim" style="font-weight:700">${A.name.split(' ').pop()}'s story · chapter ${c+1} of 5</div><h2 style="margin:0">${A.name}</h2><p style="font-size:17px">"${arcFill(arc[c][1],'')}"</p><p>+${g} 💎</p>${more}${c<4?'<p class="dim">Come back to help again and see what happens next!</p>':''}`
         :`<div class="big">🤝</div><h2 style="margin:0">${A.name}: "Thank you, friend!"</h2><p>${A.name} is happy to see you again! +${g} 💎</p>`;confetti(c===4?60:25);jingle([523,659,784,1047])}
@@ -2883,6 +2898,96 @@ function renderStory(){const sg=sagaState(),P=$('#panel'),open=chaptersOpen(),lo
 function storyNews(){const sg=sagaState();if(sg.ch<STORY.saga.length&&sg.ch<chaptersOpen()&&S.sagaSeen!==sg.ch+':'+chaptersOpen()){S.sagaSeen=sg.ch+':'+chaptersOpen();
   setTimeout(()=>toast(`📜 <b>Story:</b> Chapter ${sg.ch+1}, "${STORY.saga[sg.ch][0]}", is waiting for you! Tap it on the left.`),2500)}}
 
+// ================= 📋 daily bounties + login streak =================
+function dayC(){if(!S.dc||S.dc.d!==today())S.dc={d:today(),got:{},bonus:false};return S.dc}
+function dayBump(k,n=1){const d=dayC();d[k]=(d[k]||0)+n}
+function dayMax(k,v){const d=dayC();d[k]=Math.max(d[k]||0,v)}
+const BOUNTY=[['right',[15,20,25,30],n=>`Get ${n} right answers`,60],['streak',[6,8,10],n=>`Get ${n} right in a row 🔥`,80],['fish',[1,2,3],n=>`Catch ${n} fish 🎣`,70],
+  ['zip',[1,2],n=>`Ride ${n===1?'a zipline':n+' ziplines'} 🚡`,50],['bounce',[3,5],n=>`Bounce on mushrooms ${n} times 🍄`,50],['help',[1,2],n=>`Help ${n} islander${n>1?'s':''} 🧑‍🌾`,80],
+  ['col',[2,3],n=>`Find ${n} collectibles 🔎`,70],['speed',[1],()=>'Win a speed-run medal ⏱️',90],['bottle',[1],()=>'Read a message in a bottle 🍾',70],['race',[1],()=>'Finish a gate race 🏁',90]];
+function bounties(){const r=mulberry(hashStr(today()+(USER||'')));const pool=BOUNTY.slice(),out=[];
+  while(out.length<3&&pool.length){const b=pool.splice(Math.floor(r()*pool.length),1)[0],n=b[1][Math.floor(r()*b[1].length)];out.push({k:b[0],n,txt:b[2](n),gems:b[3]+n*5})}return out}
+function bountyDone(){const d=dayC();return bounties().filter(b=>(d[b.k]||0)>=b.n).length}
+const LOGIN_GEMS=[60,90,120,160,200,260,400];
+function openBounty(){const d=dayC(),B=bounties(),L=S.login||{streak:1};
+  const rows=B.map((b,j)=>{const have=Math.min(b.n,d[b.k]||0),ok=have>=b.n,got=d.got[j];
+    return`<div class="card row" style="gap:10px"><div style="flex:1"><b>${b.txt}</b><div class="meter" style="margin-top:4px"><i style="width:${have/b.n*100}%"></i></div><span class="dim">${have}/${b.n}</span></div>
+      ${got?'✅':ok?`<button class="btn gold" data-bty="${j}">+${b.gems} 💎</button>`:`<span class="dim">+${b.gems} 💎</span>`}</div>`}).join('');
+  const all=B.every((b,j)=>d.got[j]);
+  const cal=LOGIN_GEMS.map((g,k)=>{const day=k+1,cur=((L.streak-1)%7)+1;return`<div style="flex:1;text-align:center;padding:6px 2px;border-radius:10px;background:${day<cur?'#d9f5e3':day===cur?'#ffe08a':'#f3f1fb'};font-size:12px"><b>Day ${day}</b><br>${day===7?'✨🥚':''}${g} 💎${day<cur?'<br>✅':''}</div>`}).join('');
+  openModal(`<div class="panelhead"><h2>📋 Daily bounties</h2><button class="x" id="bx" title="Close">✕</button></div><p class="dim">Three new jobs every day. Finish all three for a bonus ✨ golden egg!</p>${rows}
+    <div class="card row">${all?(d.bonus?'✅ Bonus claimed. New bounties tomorrow!':'<button class="btn gold" id="bBonus">🎁 All done! Claim the golden egg</button>'):'<span class="dim">🎁 Bonus: finish all three for a ✨ golden egg</span>'}</div>
+    <h3 style="margin:14px 0 6px">🔥 Login streak: ${L.streak} day${L.streak>1?'s':''}</h3><div class="row" style="gap:4px">${cal}</div><p class="dim">Come back every day. Day 7 gives a golden egg, then the week starts again.</p>`);
+  $('#bx').onclick=()=>{closeModal();render()};
+  document.querySelectorAll('[data-bty]').forEach(b=>b.onclick=()=>{const j=+b.dataset.bty;if(d.got[j])return;d.got[j]=1;S.gems+=B[j].gems;jingle([523,659,784]);toast(`📋 Bounty done! +${B[j].gems} 💎`);save(true);renderHeader();openBounty()});
+  const bb=$('#bBonus');if(bb)bb.onclick=()=>{d.bonus=true;addEgg(topIsland(),true);confetti(60,['📋','✨','🥚']);jingle([523,659,784,1047,1319]);toast('🎁 All bounties done: a ✨ golden egg!');save(true);renderHeader();openBounty()}}
+function checkLogin(){const t=today();if(S.login&&S.login.d===t)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  const streak=S.login&&S.login.d===y?S.login.streak+1:1;S.login={d:t,streak};const k=(streak-1)%7,g=LOGIN_GEMS[k];S.gems+=g;if(k===6)addEgg(topIsland(),true);save(true);
+  setTimeout(()=>{if(modalOpen()){toast(`🔥 Day ${streak} login streak! +${g} 💎${k===6?' and a ✨ golden egg':''}`);renderHeader();return}
+    openModal(`<div class="center"><div class="big">🔥</div><h2 style="margin:0">${streak>1?`${streak} days in a row!`:'Welcome back!'}</h2><p>Daily login reward: <b>+${g} 💎</b>${k===6?' and a ✨ golden egg':''}</p>
+      <div class="row" style="gap:4px;margin:10px 0">${LOGIN_GEMS.map((x,j)=>`<div style="flex:1;padding:6px 2px;border-radius:10px;font-size:12px;background:${j<k?'#d9f5e3':j===k?'#ffe08a':'#f3f1fb'}"><b>Day ${j+1}</b><br>${j===6?'✨🥚':''}${x}</div>`).join('')}</div>
+      <p class="dim">Today's 📋 bounties are on the board by the fountain (or tap them on the left).</p><button class="btn" id="lgOk">Let's go!</button></div>`);
+    $('#lgOk').onclick=()=>{closeModal();render()};renderHeader()},1800)}
+
+// ================= 🏁 answer-gate boat race =================
+let RACE=null;
+function raceQ(){const i=topIsland(),zs=WORLDS[i].zones,z=zs[Math.floor(Math.random()*zs.length)];let q;
+  for(let k=0;k<8;k++){q=qFor(z,level(z[0]));const ans=String(q.ans);if(q.choices&&q.choices.length>=3&&String(ans).length<=14)break}
+  const ans=String(q.ans),others=shuffle(q.choices.map(String).filter(c=>c!==ans)).slice(0,2);return{q,ans,opts:shuffle([ans,...others])}}
+function raceGates(){RACE.gates.forEach(g=>G.scene.remove(g.o));const P=G.P.position,a=0,f=v3(0,0,-1),p=v3(1,0,0); // gates always appear straight up the screen
+  RACE.cur=raceQ();RACE.gates=RACE.cur.opts.map((txt,k)=>{const c=P.clone().addScaledVector(f,50).addScaledVector(p,(k-1)*14);c.y=0;
+    const o=new THREE.Group();o.position.copy(c);o.rotation.y=a;const col=['#ff5d6c','#ffcd3c','#5ec8ff'][k];
+    const ring=mesh(new THREE.TorusGeometry(4.2,.45,8,24),mat(col,{emissive:col,emissiveIntensity:.35}),0,3.2,0);o.add(ring,mesh(CYL(.6,.8,1.4,8),mat('#ffffff'),-4.2,-.4,0),mesh(CYL(.6,.8,1.4,8),mat('#ffffff'),4.2,-.4,0));
+    const l=labelSprite(txt);l.position.y=9.2;l.scale.multiplyScalar(1.6);o.add(l);G.scene.add(o);return{o,txt,c}});
+  raceBar()}
+function raceBar(){let b=$('#raceBar');if(!b){b=document.createElement('div');b.id='raceBar';document.body.appendChild(b)}
+  const q=RACE.cur.q,el=((performance.now()-RACE.t0)/1000).toFixed(1);
+  b.innerHTML=`<div class="dim" style="font-size:13px">🏁 Gate race · ${RACE.i+1}/${RACE.n} · ✅ ${RACE.right} · ⏱️ <b id="raceT">${el}</b>s <button class="btn alt" id="raceQuit" style="padding:2px 10px;margin-left:6px">Quit</button></div>
+    ${q.svg?`<div class="rsvg">${q.svg}</div>`:''}<div style="font-size:18px;font-weight:700;margin-top:4px">${q.story||q.text||q.prompt||''} ${q.story&&q.text?q.text:''}</div><div class="dim" style="font-size:13px">${q.story||q.text?(q.prompt||'')+': ':''}sail through the gate with the right answer!</div>`;
+  $('#raceQuit').onclick=()=>raceEnd(true)}
+function raceStart(){closeModal();RACE={i:0,n:10,right:0,wrong:0,t0:performance.now(),gates:[]};raceGates();beep(523,.1);beep(784,.2,'triangle',.1,.15);toast('🏁 Go!')}
+function raceTick(){if(!RACE||!G.P)return;const P=G.P.position,t=$('#raceT');if(t)t.textContent=((performance.now()-RACE.t0)/1000).toFixed(1);
+  RACE.gates.forEach(g=>{g.o.children[0].rotation.z+=.02});
+  const hit=RACE.gates.find(g=>Math.hypot(P.x-g.c.x,P.z-g.c.z)<5);
+  if(hit){const ok=hit.txt===RACE.cur.ans;if(ok){RACE.right++;beep(784,.1);beep(1047,.15,'triangle',.1,.08);confetti(12,['✅','💦'])}else{RACE.wrong++;beep(180,.25,'sawtooth',.05);toast(`❌ It was <b>${mesc(RACE.cur.ans)}</b>. +5 seconds`)}
+    RACE.i++;if(RACE.i>=RACE.n){raceEnd(false);return}raceGates();return}
+  if(RACE.gates.every(g=>Math.hypot(P.x-g.c.x,P.z-g.c.z)>160))raceGates()}
+function raceEnd(quit){RACE.gates.forEach(g=>G.scene.remove(g.o));const b=$('#raceBar');if(b)b.remove();const R=RACE;RACE=null;if(quit){toast('🏁 Race stopped');return}
+  const time=(performance.now()-R.t0)/1000+R.wrong*5,best=S.raceBest||0,nb=R.right>=7&&(!best||time<best),gems=R.right*12+Math.max(0,Math.round(150-time));
+  if(nb)S.raceBest=+time.toFixed(1);S.gems+=gems;dayBump('race');S.ct.race=(S.ct.race||0)+1;save(true);renderHeader();
+  confetti(R.right>=8?60:20,['🏁','💎']);jingle([523,659,784,1047]);
+  openModal(`<div class="center"><div class="big">🏁</div><h2 style="margin:0">Race finished!</h2><p><b>${R.right}/${R.n}</b> right · time <b>${time.toFixed(1)}s</b>${R.wrong?` (with +${R.wrong*5}s for wrong gates)`:''}</p>
+    <p>${nb?'🎉 <b>New best time!</b> ':''}${S.raceBest?`Best: ${S.raceBest}s`:'Get 7+ right to set a best time.'}</p><p>+${gems} 💎</p>
+    <div class="row" style="justify-content:center"><button class="btn" id="rAgain">Race again</button><button class="btn alt" id="rOk">Done</button></div></div>`);
+  $('#rOk').onclick=()=>{closeModal();render()};$('#rAgain').onclick=raceStart}
+function openRace(){openModal(`<div class="center"><div class="big">🏁</div><h2 style="margin:0">Gate race</h2><p>Gates with answers pop up out at sea. Read the question and <b>steer your boat through the right gate</b>. 10 questions, as fast as you can!</p>
+  <p class="dim">A wrong gate adds 5 seconds. ${S.raceBest?`Your best: <b>${S.raceBest}s</b>`:'Get 7 or more right to set a best time.'}</p>
+  <div class="row" style="justify-content:center"><button class="btn" id="rGo">Start! 🏁</button><button class="btn alt" id="rNo">Not now</button></div></div>`);$('#rGo').onclick=raceStart;$('#rNo').onclick=()=>closeModal()}
+
+// ================= 🌗 day & night, 🌧️ rain and ❄️ snow =================
+const SKY={day:new THREE.Color('#bfe3ff'),dusk:new THREE.Color('#ffb38a'),night:new THREE.Color('#1d2450'),dawn:new THREE.Color('#ffd1a8'),grey:new THREE.Color('#9fb3c8')};
+const DAY_LEN=1200; // seconds for one whole day: 12 min day, 2 min sunset, 4 min night, 2 min sunrise
+function dayPhase(){return(Date.now()/1000%DAY_LEN)/DAY_LEN}
+function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).lerp(b,Math.max(0,Math.min(1,u)));let dark;
+  if(!SET.daynight)return{c:c.copy(SKY.day),dark:0};
+  if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
+  else if(p<.9){c.copy(SKY.night);dark=1}else{const u=(p-.9)/.1;u<.5?L(SKY.night,SKY.dawn,u*2):L(SKY.dawn,SKY.day,u*2-1);dark=1-u}return{c,dark}}
+function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%5)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
+function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
+  G.scene.background.copy(c);G.scene.fog.color.copy(c);if(G.hemi)G.hemi.intensity=.78-.42*dark-(wx?.1:0);G.sun.intensity=.85-.7*dark-(wx?.25:0);
+  // stars and moon at night
+  if(!G.stars){const n=500,pos=new Float32Array(n*3);for(let k=0;k<n;k++){const v=v3(Math.random()-.5,Math.random()*.6+.15,Math.random()-.5).normalize().multiplyScalar(380);pos.set([v.x,v.y,v.z],k*3)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));G.stars=new THREE.Points(g,new THREE.PointsMaterial({color:'#ffffff',size:2.2,sizeAttenuation:false,fog:false,transparent:true}));G.scene.add(G.stars);
+    G.moon=sprite('🌙',30);G.moon.material.fog=false;G.scene.add(G.moon)}
+  const P=G.P.position;G.stars.position.copy(P);G.stars.material.opacity=dark;G.stars.visible=dark>.05&&!wx;G.moon.visible=dark>.3&&!wx;G.moon.position.set(P.x-120,P.y+160,P.z-260);
+  // rain / snow around the player
+  if(wx!==G.wxKind){G.wxKind=wx;if(G.wx){G.scene.remove(G.wx);G.wx=null}
+    if(wx){const n=SET.gfx==='low'?250:700,pos=new Float32Array(n*3);for(let k=0;k<n;k++)pos.set([(Math.random()-.5)*70,Math.random()*40,(Math.random()-.5)*70],k*3);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));G.wx=new THREE.Points(g,new THREE.PointsMaterial({color:wx==='snow'?'#ffffff':'#a9d4ff',size:wx==='snow'?.45:.22,transparent:true,opacity:.85}));G.scene.add(G.wx);
+      toast(wx==='snow'?'❄️ It\'s snowing!':'🌧️ It\'s starting to rain!')}}
+  if(G.wx){G.wx.position.set(P.x,P.y,P.z);const a=G.wx.geometry.attributes.position,sp=wx==='snow'?.08:.9,t=performance.now()/1000;
+    for(let k=0;k<a.count;k++){let y=a.array[k*3+1]-sp;if(y<-2)y=40;a.array[k*3+1]=y;if(wx==='snow')a.array[k*3]+=Math.sin(t+k)*.02}a.needsUpdate=true}}
+
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -2925,7 +3030,7 @@ document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.datas
 function start(){
   render();if(syncOn())setTimeout(mailFetch,1500);
   if(!S.grade)askGrade(true);
-  storyNews();
+  storyNews();checkLogin();
 }
 function askGrade(first){
   openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>

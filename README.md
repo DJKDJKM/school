@@ -3,6 +3,9 @@
 A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
 - **An open sea.** Hatchery Plaza is in the middle; each grade's **home island** (guide + grade boss) lies far out at sea, with its **topic islands** scattered around it. Walk off any beach and you hop into a boat ⛵.
+- **📋 Daily bounties + login streak:** 3 new jobs every day on the board by the fountain (fish, ziplines, islanders, races…), a golden egg for finishing all three, and a 7-day login calendar.
+- **🏁 Gate race:** start at the buoy off the north side of the plaza; sail through the gate with the right answer, 10 questions against the clock.
+- **🌗 Day & night + weather:** a 20-minute day (sunsets, stars, moon), sometimes rain, and snow in December–February. Both can be turned off in ⚙️ Settings.
 - **More to do on every topic island:** a 🚡 zipline from the lookout hill to the beach, a 🍄 bounce mushroom, and a 🎣 fishing spot (2 right answers = a catch; 11 kinds of fish from common to legendary).
 - **🏆 Hall of Fame** (on the plaza): trophies for everything you do, plus the **class leaderboard** (⭐ Questling points, top 10, needs the class Google Sheet). The top 3 get a secret invitation… (teachers: there is also a secret for students who are patient enough to sail very, very far in one direction).
 - **Harder questions, bigger rewards:** questions start one step harder (Kindergarten stays gentle) and most rewards are about double.

@@ -203,8 +203,13 @@ body.mobile header{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 8px;scro
 body.mobile header .logo{display:none}body.mobile header .chip{padding:5px 9px;font-size:14px;flex:none}body.mobile #who span{display:none}
 body.mobile #hud,body.mobile #mini{top:60px}body.mobile #mini{width:104px;height:104px}
 body.mobile #hud{max-width:calc(100vw - 132px)}body.mobile #hud .hudc{font-size:13px;padding:6px 10px}
-body.mobile #hud .hudc:not(#zone){display:none}body.mobile.hudopen #hud .hudc:not(#zone){display:block}
-body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{content:' ▾';color:var(--dim)}body.mobile.hudopen #zone::after{content:' ▴'}
+body.mobile #hud .hudc:not(#zone):not(#goals){display:none}body.mobile.hudopen #hud .hudc:not(#zone):not(#goals){display:block}
+/* simple screen: only where you are + one Goals button on the left, a short bottom bar with ☰ More */
+#goals{display:none;pointer-events:auto;cursor:pointer}body.simple #goals,body.mobile #goals{display:block}#goals .ready{color:#c0450f}
+body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #hud .hudc:not(#zone):not(#goals){display:block}
+#moreBtn{display:none}body.simple #moreBtn{display:flex}body.simple #dock [data-p=story],body.simple #dock [data-p=skills],body.simple #placeBtn{display:none}
+.moregrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.moregrid button{border:0;background:var(--bg);border-radius:14px;padding:14px 6px;font:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}.moregrid button span{font-size:30px}.moregrid button:hover{background:var(--line)}
+
 </style>
 </head>
 <body>
@@ -224,7 +229,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
 <div id="world"></div>
 <canvas id="mini" width="360" height="360" title="Map: tap it (or press M) for the whole sea, then tap a grade to sail there"></canvas>
 <div id="fade"></div>
-<div id="hud"><div class="hudc" id="zone"></div><div class="hudc" id="story"></div><div class="hudc" id="quest"></div><div class="hudc" id="event"></div><div class="hudc" id="team" style="display:none"></div></div>
+<div id="hud"><div class="hudc" id="zone"></div><div class="hudc" id="goals"></div><div class="hudc" id="story"></div><div class="hudc" id="quest"></div><div class="hudc" id="event"></div><div class="hudc" id="team" style="display:none"></div></div>
 <div id="dock">
   <button data-p="story"><span>📜</span>Story</button>
   <button data-p="pets"><span>🐾</span>Pets</button>
@@ -232,6 +237,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
   <button data-p="wardrobe"><span>👕</span>Wardrobe</button>
   <button data-p="shop"><span>🛒</span>Shop</button>
   <button id="placeBtn"><span>🧭</span>Level check</button>
+  <button id="moreBtn"><span>☰</span>More</button>
   <button id="mailDock" style="position:relative"><span>💬</span>Chat<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
@@ -1106,6 +1112,14 @@ function openPanel(name){panel=name;G.target=null;
   $('#px').onclick=()=>{closeModal();render()};PANELS[name][1]()}
 document.querySelectorAll('#dock [data-p]').forEach(b=>b.onclick=()=>openPanel(b.dataset.p));
 $('#placeBtn').onclick=()=>startQuiz({placement:true});
+function openMore(){panel=null;const T=[['story','📜','Story'],['skills','📚','Skills'],['place','🧭','Level check'],['fame','🏆','Hall of Fame'],['bounty','📋','Daily bounties'],['ships','⚓','Shipyard'],
+    ['map','🗺️','Big map'],['mail','📬','Messages'],['home','🏝️','Sail to my island'],['set','⚙️','Settings']];
+  openModal(`<div class="panelhead"><h2>☰ More</h2><button class="x" id="mox" title="Close">✕</button></div><div class="moregrid">${T.map(([k,i,n])=>`<button data-mo="${k}"><span>${i}</span>${n}</button>`).join('')}</div>`);
+  $('#mox').onclick=()=>closeModal();
+  document.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{const k=b.dataset.mo;closeModal();
+    if(k==='story'||k==='skills')openPanel(k);else if(k==='place')startQuiz({placement:true});else if(k==='fame')openFame();else if(k==='bounty')openBounty();else if(k==='ships')openShipyard();
+    else if(k==='map'){$('#mini').classList.add('big');drawMinimap()}else if(k==='mail')openMail();else if(k==='home')travel(topIsland());else if(k==='set')openSettings()})}
+$('#moreBtn').onclick=openMore;
 function render(){renderHeader();renderHUD();if(panel&&$('#panel'))PANELS[panel][1]();refreshWorld();save()}
 // Grade team challenge: everyone in the same grade, all over the world, adds their right answers together each month.
 const TEAM_TIERS=[{n:300,gems:100,icon:'🥉',name:'Bronze'},{n:1000,gems:200,icon:'🥈',name:'Silver'},{n:2500,gems:400,icon:'🥇',name:'Gold'}];
@@ -1123,6 +1137,9 @@ function claimEvent(){const st=evState();if(st.claimed||st.c<EVENT_GOAL)return;s
     <button class="btn" id="evok">Amazing!</button></div>`);$('#evok').onclick=()=>{closeModal();render()};save(true)}
 function renderHUD(){
   storyCard();
+  {const g=$('#goals');if(g){let ready=0;try{const p=sagaProgress();if(p&&p.done)ready++;const dq=daily();if(dq.c>=20&&!dq.claimed)ready++;const es=evState();if(es.c>=EVENT_GOAL&&!es.claimed)ready++;
+      const d=dayC();bounties().forEach((b,j)=>{if((d[b.k]||0)>=b.n&&!d.got[j])ready++})}catch(e){}
+    const open=document.body.classList.contains('hudopen');g.innerHTML=`🎯 <b>Goals</b> ${open?'▴':'▾'} <span class="dim" style="font-size:13px">${ready?`<b class="ready">· ${ready} reward${ready>1?'s':''} ready!</b>`:'· story, quests & events'}</span>`}}
   const dq=daily(),es=evState();
   $('#quest').innerHTML=`📅 Daily quest: ${Math.min(dq.c,20)}/20 right answers <div class="meter" style="margin-top:4px"><i style="width:${Math.min(100,dq.c/20*100)}%"></i></div>
     ${dq.c>=20&&!dq.claimed?'<button class="btn gold" id="claim" style="margin-top:6px">Claim 🎁</button>':dq.claimed?'✅ Done for today!':''}`;
@@ -2929,11 +2946,11 @@ function drawChat(toBottom){const L=$('#chatList'),D=MAIL.data;if(!L||!D)return;
   try{localStorage.setItem(mailSeenKey(),String(Math.max(mailSeen(),...ms.map(m=>m.t))))}catch(e){}mailBadge()}
 
 // ================= settings (saved on this device) =================
-const SET_DEF={gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
+const SET_DEF={simple:true,gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
 const isMobile=()=>SET.mobile==='on'||(SET.mobile==='auto'&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));
 function saveSet(){try{localStorage.setItem('questlings.settings',JSON.stringify(SET))}catch(e){}applySet()}
-function applySet(){const b=document.body;b.classList.toggle('bigtext',SET.text==='large');b.classList.toggle('mobile',isMobile());b.classList.toggle('nomotion',!SET.motion);
+function applySet(){const b=document.body;b.classList.toggle('simple',!!SET.simple);b.classList.toggle('bigtext',SET.text==='large');b.classList.toggle('mobile',isMobile());b.classList.toggle('nomotion',!SET.motion);
   const mini=$('#mini');if(mini)mini.style.display=SET.map?'':'none';const h=$('#help');if(h)h.style.display=SET.help&&!isMobile()?'':'none';
   if(G.R){const pr={low:.75,med:1.25,high:2}[SET.gfx];G.R.setPixelRatio(Math.min(pr,devicePixelRatio||1));G.R.setSize(innerWidth,innerHeight);
     G.sun.castShadow=SET.shadows&&SET.gfx!=='low';const far={low:260,med:430,high:560}[SET.gfx];G.fogFar=far;if(!G.inCave){G.scene.fog.far=far;G.scene.fog.near=far*.35}G.cam.far=far+90;G.cam.updateProjectionMatrix();
@@ -2946,7 +2963,7 @@ function openSettings(){panel=null;G.target=null;
     <h4 style="margin:6px 0">🔊 Sound</h4>${chk('sound','Sound effects',S.sound)}
     <h4 style="margin:12px 0 6px">🎨 Graphics</h4>${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
     <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:160px"></label>
-    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
+    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${chk('simple','Simple screen (fewer buttons; tap 🎯 Goals for quests)')}${chk('myname','Others see my first name (off = a fun nickname)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
     <h4 style="margin:12px 0 6px">📱 Device & reading</h4>${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn alt" id="setReset">Reset to defaults</button><button class="btn" id="setDone">Done</button></div>`);
   $('#sx').onclick=$('#setDone').onclick=()=>closeModal();
@@ -2965,7 +2982,7 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   $('#runBtn').onclick=()=>{G.joyFast=!G.joyFast;$('#runBtn').classList.toggle('on',G.joyFast)};
   $('#zin').onclick=()=>{G.zoom=Math.max(.6,G.zoom*.85)};$('#zout').onclick=()=>{G.zoom=Math.min(2.2,G.zoom*1.18)};
   $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openChat();$('#setBtn').onclick=()=>openSettings();
-  $('#zone').addEventListener('click',e=>{if(isMobile()&&!e.target.closest('button'))document.body.classList.toggle('hudopen')});
+  $('#goals').addEventListener('click',()=>{document.body.classList.toggle('hudopen');renderHUD()});
   applySet()}
 
 // ================= island adventures: an islander who needs help, a message in a bottle (daily), a 60-second speed run =================
@@ -3105,7 +3122,7 @@ function openBounty(){const d=dayC(),B=bounties(),L=S.login||{streak:1};
   const bb=$('#bBonus');if(bb)bb.onclick=()=>{d.bonus=true;addEgg(topIsland(),true);confetti(60,['📋','✨','🥚']);jingle([523,659,784,1047,1319]);toast('🎁 All bounties done: a ✨ golden egg!');save(true);renderHeader();openBounty()}}
 function checkLogin(){const t=today();if(S.login&&S.login.d===t)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
   const streak=S.login&&S.login.d===y?S.login.streak+1:1;S.login={d:t,streak};const k=(streak-1)%7,g=LOGIN_GEMS[k];S.gems+=g;if(k===6)addEgg(topIsland(),true);save(true);
-  setTimeout(()=>{if(modalOpen()){toast(`🔥 Day ${streak} login streak! +${g} 💎${k===6?' and a ✨ golden egg':''}`);renderHeader();return}
+  setTimeout(()=>{if(modalOpen()||SET.simple){toast(`🔥 Day ${streak} login streak! +${g} 💎${k===6?' and a ✨ golden egg':''}`);renderHeader();return}
     openModal(`<div class="center"><div class="big">🔥</div><h2 style="margin:0">${streak>1?`${streak} days in a row!`:'Welcome back!'}</h2><p>Daily login reward: <b>+${g} 💎</b>${k===6?' and a ✨ golden egg':''}</p>
       <div class="row" style="gap:4px;margin:10px 0">${LOGIN_GEMS.map((x,j)=>`<div style="flex:1;padding:6px 2px;border-radius:10px;font-size:12px;background:${j<k?'#d9f5e3':j===k?'#ffe08a':'#f3f1fb'}"><b>Day ${j+1}</b><br>${j===6?'✨🥚':''}${x}</div>`).join('')}</div>
       <p class="dim">Today's 📋 bounties are on the board by the fountain (or tap them on the left).</p><button class="btn" id="lgOk">Let's go!</button></div>`);

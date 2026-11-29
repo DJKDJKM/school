@@ -90,14 +90,14 @@ label{display:block;font-weight:600;margin:12px 0 4px}
     </div>
   </div>
 </main>
-<script src="accounts.js?v=g6"></script>
+<script src="accounts.js?v=c6"></script>
 <script src="topics.js?v=kg1"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const GRADE_NAMES=['Sunny Shore','Mossy Meadow','Crystal Caves','Clockwork Canyon','Cloudtop Isles','Prism Peaks','Ember Peaks','Starlit Deep','Toybox Bay'];
 // Kindergarten is grade 9 inside the game; it is listed first here
-const CLASS_G=[...new Set(Object.values((window.QUEST_ACCOUNTS||{}).grades||{}))],GRADE_LIST=[9,1,2,3,4,5,6,7,8].filter(g=>!CLASS_G.length||CLASS_G.includes(g)),gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
+const CLASS_G=(window.QUEST_ACCOUNTS||{}).classGrades||[...new Set(Object.values((window.QUEST_ACCOUNTS||{}).grades||{}))],GRADE_LIST=[9,1,2,3,4,5,6,7,8].filter(g=>!CLASS_G.length||CLASS_G.includes(g)),gName=g=>+g===9?'Kindergarten':`Grade ${g}`,gShort=g=>+g===9?'K':g;
 const LIB=window.QUEST_TOPICS||{},MAXS=10;
 let SPAWNED={};
 const defaults=g=>(LIB[g]||[]).slice(0,6).map(t=>t[5]);

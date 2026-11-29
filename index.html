@@ -218,7 +218,7 @@ body.mobile #zone{pointer-events:auto;cursor:pointer}body.mobile #zone::after{co
 <script src="config.js"></script>
 <script src="story.js?v=1"></script>
 <script src="topics.js?v=kg1"></script>
-<script src="accounts.js?v=g6"></script>
+<script src="accounts.js?v=c6"></script>
 <script>
 "use strict";
 // ================= helpers =================
@@ -237,7 +237,7 @@ function mc(ans,ds,filler,neg){
   return shuffle([...out]);
 }
 
-// ================= content: one island per grade, each split into 4 topic zones =================
+// ================= content: the grades, each with a home island and its topic islands =================
 // zone: [skill, lowest level, highest level, zone name]. Questions in a zone adapt between those levels.
 const WORLDS=[
   {grade:1,name:'Sunny Shore',icon:'🏖️',c1:'#ffe9a8',c2:'#f2b33d',ground:'#f1d58a',deco:'palm',landmark:'lighthouse',boss:['🦀','Captain Pinch'],
@@ -958,10 +958,11 @@ function save(force){if(!USER&&ACCOUNTS)return;
 let SYNC=null,lastPush=0;
 // The teacher's class: students with a grade set by make-codes.py (--setgrade). Only they use the class Google Sheet
 // (cloud saves, messages, teacher view). With no grades set, every logged-in student does.
-const classGrades=()=>[...new Set(Object.values((ACCOUNTS&&ACCOUNTS.grades)||{}))];
+const classGrades=()=>(ACCOUNTS&&ACCOUNTS.classGrades)||[...new Set(Object.values((ACCOUNTS&&ACCOUNTS.grades)||{}))];
 const lockedGrade=()=>(ACCOUNTS&&ACCOUNTS.grades&&SYNC&&ACCOUNTS.grades[SYNC.id])||0;
-const inClass=()=>!classGrades().length||!!lockedGrade();
-const syncOn=()=>!!(ACCOUNTS&&ACCOUNTS.sync&&SYNC&&inClass());
+const inClass=()=>!classGrades().length||classGrades().includes(S.grade);
+const cloudOn=()=>!!(ACCOUNTS&&ACCOUNTS.sync&&SYNC);           // reading your own save works for everyone with a login
+const syncOn=()=>cloudOn()&&inClass();                         // saving, messages and the leaderboard: the class's grade only
 function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=syncOn()?'':'none';
   c.textContent={ok:'☁️ ✓',err:'☁️ ⚠️',off:'☁️ offline',wait:'☁️ …'}[state];
   c.title={ok:'Progress saved to your class',err:'Cloud save problem: '+(msg||'')+'. Ask your teacher.',off:'No connection. Progress is saved on this computer and will upload later.',wait:'Saving…'}[state]}
@@ -989,7 +990,7 @@ async function loadTeacherSettings(){if(noSpawnFetch())return;const sp=await fet
     if(!G.spawnNote){G.spawnNote=1;toast('🏝️ Your teacher spawned new islands! Reload the page to see them.');const b=$('#reloadBtn');if(b)b.style.display=''}}}
 setInterval(loadTeacherSettings,5*60*1000);
 async function cloudLoad(){
-  if(!syncOn())return;setCloud('wait');
+  if(!cloudOn())return;setCloud('wait');
   openModal('<div class="center"><div class="big">☁️</div><p>Loading your progress…</p></div>');
   try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
     const r=await fetch(`${ACCOUNTS.sync}?type=load&id=${SYNC.id}&k=${SYNC.k}`,{signal:ctl.signal});clearTimeout(to);const o=await r.json();
@@ -1109,7 +1110,7 @@ const WARDROBE={
     ['lantern','Lantern','🏮',140],['telescope','Telescope','🔭',180],['wand','Magic wand','🪄',200],['trophy','Team Trophy','🏆',{need:'team',txt:'Your grade reaches the 🥇 Gold team goal'}]],
   trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],['paws','Paw prints','🐾',100],['leaves','Leaves','🍃',100],['snow','Snowflakes','❄️',120],['stars','Stars','⭐',150],['confetti','Confetti','🎊',150],
     ['zap','Lightning','⚡',{need:'guardians',n:24,txt:'Beat 24 guardians'}],
-    ['rainbow','Rainbow','🌈',{need:'bosses',n:8,txt:'Beat all 8 bosses'}],
+    ['rainbow','Rainbow','🌈',{need:'bosses',n:9,txt:'Beat all 9 bosses'}],
     ['mapdust','Map dust','🗺️',{need:'story',n:9,txt:'Finish Part 1 of the 📜 story'}],['compass','Compass glow','🧭',{need:'story',n:18,txt:'Finish Part 2 of the 📜 story'}],
     ['lanterns','Lanterns','🏮',{need:'story',n:27,txt:'Finish Part 3 of the 📜 story'}],['goldstar','Golden stars','🌟',{need:'story',n:36,txt:'Finish the whole 📜 story'}],
     ['vipgold','VIP gold','👑',{need:'vip',txt:'🤫 A secret'}],
@@ -1193,7 +1194,7 @@ function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)ret
   ws.onerror=()=>{}}
 function netSend(m){if(NET.ws&&NET.ws.readyState===1&&NET.id)NET.ws.send(JSON.stringify(m))}
 function netMsg(m){
-  if(m.t==='w'){NET.id=m.id;NET.nick=m.nick;NET.lookKey='';(m.ps||[]).forEach(addOther);setOnline(NET.others.size+1);toast(`🌍 You joined the world as <b>${m.nick}</b>`)}
+  if(m.t==='w'){NET.id=m.id;NET.nick=m.nick;NET.lookKey='';(m.ps||[]).forEach(addOther);setOnline(NET.others.size+1)}
   else if(m.t==='j'){addOther(m.p)}
   else if(m.t==='l'){const o=NET.others.get(m.id);if(o){removeOther(o);NET.others.delete(m.id)}}
   else if(m.t==='c'){setOnline(m.n)}
@@ -1208,7 +1209,7 @@ function addOther(p){if(!p||p.id===NET.id||NET.others.has(p.id))return;
 function buildOther(o){if(o.model)o.g.remove(o.model);o.model=makeHuman({...playerLook(o.nick),back:'backpack',...o.look});o.g.add(o.model);
   o.petObjs.forEach(x=>G.scene.remove(x));o.petObjs=o.pets.filter(id=>PETSPEC[id]).map((id,k)=>{const x=makePet(id);x.position.copy(o.g.position).add(v3(0,0,2+k*1.8));if(o.shown)G.scene.add(x);return x});o.dirty=false}
 function removeOther(o){G.scene.remove(o.g);o.petObjs.forEach(x=>G.scene.remove(x))}
-function setOnline(n){const c=$('#online');if(!c)return;c.style.display=n==null?'none':'';c.textContent=`🌍 ${n}`;c.title=NET.nick?`${n} explorers online. Others see you as "${NET.nick}".`:'Connecting to the world…'}
+function setOnline(n){const c=$('#online');if(!c)return;c.style.display=n==null?'none':'';c.textContent=`🌍 ${n}`;c.title=NET.nick?`${n} explorers online`:'Connecting to the world…'}
 function showEmote(g,e){const x=sprite(EMOTE_LIST[e]||'👋',1.7);x.position.y=4.2;x.userData.t=0;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
 function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);if(e===8)G.dance=performance.now()+1600;netSend({t:'e',e});$('#emotes').classList.remove('open')}
 function updateEmotes(dt){G.emotes=(G.emotes||[]).filter(x=>{x.userData.t+=dt;x.position.y=4.2+x.userData.t*.7;x.material.opacity=Math.max(0,1-Math.max(0,x.userData.t-2));if(x.userData.t>3){x.parent&&x.parent.remove(x);return false}return true})}
@@ -2897,7 +2898,7 @@ function showLogin(){
   const np=!!ACCOUNTS.nopass;
   openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Questlings</h2><p class="dim">${np?'Type the username your teacher gave you.':'Type your username and the passcode your teacher gave you.'}</p></div>
     <form id="login" autocomplete="off">
-      <label class="lbl">Username<input class="inp" id="lu" spellcheck="false" autocapitalize="off" placeholder="e.g. SunnyOtter"></label>
+      <label class="lbl">Username<input class="inp" id="lu" spellcheck="false" autocapitalize="off" placeholder="e.g. first.last"></label>
       <label class="lbl" style="${np?'display:none':''}">Passcode<input class="inp" id="lc" autocapitalize="off" spellcheck="false" placeholder="e.g. maple-otter-42"></label>
       <div class="fb bad" id="lerr" style="display:none"></div>
       <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" type="submit">Enter 🚀</button>
@@ -2933,7 +2934,7 @@ function askGrade(first){
     <div class="grades">${GRADE_ORDER.map(w=>`<button class="gbtn ${S.grade===w.grade?'on':''}" data-g="${w.grade}" style="background:linear-gradient(${w.c1},${w.c2})"><b>${w.k?'Kinder&shy;garten':gName(w.grade)}</b><small>${w.icon} ${w.name}</small></button>`).join('')}</div>
     ${first?'':'<div class="center" style="margin-top:10px"><button class="btn alt" id="gcancel">Cancel</button></div>'}`);
   const c=$('#gcancel');if(c)c.onclick=()=>closeModal();
-  document.querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.g;S.seen=1;save(true);closeModal();render();
+  document.querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.g;S.seen=1;dirty=true;save(true);cloudPush(true);if(syncOn())setTimeout(mailFetch,800);closeModal();render();
     const i=S.grade-1;toast(`${WORLDS[i].icon} Your island is ${WORLDS[i].title}!`);if(first)travel(i)});
 }
 

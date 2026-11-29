@@ -1782,7 +1782,7 @@ function initWorld(){
     g.add(mesh(CYL(.12,.14,2.6,6),mat('#8a5a33'),-1.1,1.3,0),mesh(CYL(.12,.14,2.6,6),mat('#8a5a33'),1.1,1.3,0),mesh(BOX(2.8,1.7,.15),mat('#b07a4a'),0,2.1,0),mesh(new THREE.ConeGeometry(1.9,.7,4),mat('#7b2d26'),0,3.25,0));
     [[-.7,2.3,'#fff3c4'],[.1,1.8,'#d9f5e3'],[.8,2.35,'#ffe0ec']].forEach(([x,y,c])=>{const n=mesh(BOX(.6,.7,.04),mat(c),x,y,.1);n.rotation.z=(x)*.15;g.add(n)});G.scene.add(g);
     const l=labelSprite('📋 Daily bounties');l.position.set(q.x,4.6,q.z);l.scale.multiplyScalar(.6);G.scene.add(l);
-    G.staticTriggers.push({id:'hub-bounty',kind:'bounty',pos:q.clone().add(polar(1.4,Math.PI*.27+Math.PI)),r:1.6})}
+    addSolid(q.x,q.z,1.4);G.staticTriggers.push({id:'hub-bounty',kind:'bounty',pos:q.clone().add(polar(1.4,Math.PI*.27+Math.PI)),r:1.6})}
   {const a=Math.PI+.35,q=polar(HUB_R+16,a),g=new THREE.Group();g.position.copy(q);
     g.add(mesh(CYL(1.1,1.4,1.6,10),mat('#ffffff'),0,-.4,0),mesh(CYL(1.15,1.15,.4,10),mat('#e84a5f'),0,.2,0),mesh(CYL(.07,.07,3.2,5),mat('#5a4636'),0,1.8,0));
     const fl=mesh(BOX(1.3,.8,.05),mat('#2b2350'),.65,3,0);g.add(fl);G.scene.add(g);G.anim.push(t=>{g.position.y=Math.sin(t*1.5)*.15;fl.rotation.y=Math.sin(t*3)*.25});
@@ -1792,7 +1792,7 @@ function initWorld(){
     g.add(mesh(BOX(3.4,2.2,2.4),mat('#5ec8ff'),0,1.1,0),mesh(new THREE.ConeGeometry(2.6,1.2,4),mat('#2b5fd6'),0,2.8,0),mesh(BOX(1,1.4,.1),mat('#8a5a33'),0,.7,1.22));g.children[1].rotation.y=Math.PI/4;
     const an=new THREE.Group();an.position.set(0,4.2,0);an.add(mesh(CYL(.12,.12,1.4,6),mat('#3a3a44'),0,0,0),mesh(new THREE.TorusGeometry(.5,.1,6,12,Math.PI),mat('#3a3a44'),0,-.6,0),mesh(BOX(.9,.12,.12),mat('#3a3a44'),0,.45,0));an.children[1].rotation.z=Math.PI;g.add(an);G.scene.add(g);G.anim.push(()=>{if(nearP(q,8))an.rotation.y+=.05});
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
-    G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
+    addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
   buildLife();
   buildEvent(rng);
@@ -1914,20 +1914,20 @@ function buildHub(rng){
   const crystal=mesh(new THREE.OctahedronGeometry(1.4),mat('#9f87ff',{emissive:'#4b2fd6',emissiveIntensity:.4}),0,5.4,0);crystal.scale.y=1.6;crystal.userData.dyn=1;add(crystal);
   G.anim.push(()=>{crystal.rotation.y+=nearP(v3(0,0,0),9)?.03:.004});
   const lc=add(labelSprite('🧭 Level check'));lc.position.set(0,8.2,0);lc.scale.multiplyScalar(.7);
-  G.staticTriggers.push({id:'hub-place',kind:'place',pos:PLZ.clone(),r:5.6});
+  G.staticTriggers.push({id:'hub-place',kind:'place',pos:PLZ.clone(),r:5.6});addSolid(PLZ.x,PLZ.z,5.3);
   const hubSign=add(labelSprite('🥚 Hatchery Plaza'));hubSign.position.set(0,10,0);
   // shops
   [['shop','Shop',Math.PI/8,'#ffcf70','#e85d5d'],['wardrobe','Wardrobe',Math.PI*5/8,'#a8ecd0','#2fbf71'],['pets','Pet house',Math.PI*11/8,'#ff9ec7','#7b5cff']].forEach(([kind,name,t,c1,c2])=>{const p=polar(15.5,t);
     add(mesh(new THREE.BoxGeometry(3,1.8,3),mat(c1),p.x,.9,p.z));const roof=add(mesh(new THREE.ConeGeometry(2.7,1.7,4),mat(c2),p.x,2.65,p.z));roof.rotation.y=Math.PI/4;
     for(let k=0;k<4;k++){const a=add(mesh(BOX(.7,.08,.5),mat(k%2?'#ffffff':c2),p.x+(k-1.5)*.72,1.95,p.z));a.position.add(polar(1.6,t))}
     const l=add(labelSprite(name));l.position.set(p.x,4.6,p.z);l.scale.multiplyScalar(.7);
-    G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8})});
+    G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8});addSolid(p.x+PLZ.x,p.z+PLZ.z,2.1)});
   // five more buildings in the gaps, each with its own job (doors face the fountain)
   const bld=(kind,name,t,body,roof,w,h,extra)=>{const p=polar(15.5,t),g=new THREE.Group();g.position.copy(p);g.rotation.y=t+Math.PI;
     g.add(mesh(BOX(w,h,3),mat(body),0,h/2,0),mesh(BOX(.9,1.3,.1),mat('#6b4a2f'),0,.65,1.52),mesh(ICO(.07,0),mat('#ffd166'),.3,.65,1.6));
     [-1,1].forEach(sd=>g.add(mesh(BOX(.6,.6,.08),mat('#bfe9ff',{emissive:'#6ec6ff',emissiveIntensity:.2}),sd*(w/2-.75),h*.62,1.52)));
     if(roof)extra(g,h);add(g);const l=add(labelSprite(name));l.position.set(p.x,h+3.2,p.z);l.scale.multiplyScalar(.7);
-    G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8})};
+    G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8});addSolid(p.x+PLZ.x,p.z+PLZ.z,Math.max(w,3)/2+.4)};
   // 📜 Story Library: columns and a big open book on the roof
   bld('story','📜 Story Library',Math.PI*3/8,'#f3e1c0','#7b2d26',3.4,2.2,(g,h)=>{const r=mesh(new THREE.ConeGeometry(2.6,1.2,4),mat('#7b2d26'),0,h+.6,0);r.rotation.y=Math.PI/4;g.add(r);
     [-1.25,1.25].forEach(x=>g.add(mesh(CYL(.16,.16,h,8),mat('#ffffff'),x,h/2,1.75)));g.add(mesh(BOX(3.2,.2,.7),mat('#ffffff'),0,h+.05,1.6));
@@ -1951,19 +1951,19 @@ function buildHub(rng){
   G.collect=[];
   const gates=WORLDS.map((w,i)=>homeAng(i)),nearGate=a=>gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.2);
   // a dock and a signpost for every grade, pointing out to sea
-  WORLDS.forEach((w,i)=>{const a=gates[i],q=polar(HUB_R-4.5,a);add(mesh(CYL(.12,.14,2.8,5),mat('#8a5a33'),q.x,1.4,q.z));
+  WORLDS.forEach((w,i)=>{const a=gates[i],q=polar(HUB_R-4.5,a);addSolid(q.x+PLZ.x,q.z+PLZ.z,.35);add(mesh(CYL(.12,.14,2.8,5),mat('#8a5a33'),q.x,1.4,q.z));
     const s=add(labelSprite(`${w.icon} ${gName(w.grade)} ⛵`));s.position.set(q.x,3.3+(i%2)*1.1,q.z);s.scale.multiplyScalar(.55);dock(polar(HUB_R-1,a),a,true)});
   // lamps around the edge
-  for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.1;if(nearGate(a))continue;const q=polar(HUB_R-2.2,a);
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.1;if(nearGate(a))continue;const q=polar(HUB_R-2.2,a);addSolid(q.x+PLZ.x,q.z+PLZ.z,.35);
     add(mesh(CYL(.12,.15,3,6),mat('#5a4636'),q.x,1.5,q.z));add(mesh(ICO(.34,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.15,q.z,false))}
   // blossom trees, benches and flower beds
   for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;if(nearGate(a)||Math.abs(a-(Math.PI+.35))<.3)continue; // (leave room for the shipyard)
     const tq=polar(24,a),tg=new THREE.Group();tg.position.copy(tq);tg.userData.dyn=1;tg.add(mesh(CYL(.25,.38,2.2,6),mat('#8a5a3b'),0,1.1,0));
     for(let j=0;j<3;j++){const c=mesh(ICO(1.3-j*.25,0),mat(j%2?'#ffb3d1':'#ff9ec7'),rng()-.5,2.8+j*.7,rng()-.5);c.rotation.set(rng()*3,rng()*3,rng()*3);tg.add(c)}
-    add(tg);{const ph=k*1.7;G.anim.push(t=>{const m=MOVK();tg.rotation.z=Math.sin(t*.8+ph)*.03*m;tg.rotation.x=Math.cos(t*.6+ph)*.02*m})}
-    const bq=polar(20.8,a),bench=new THREE.Group();bench.position.copy(bq);bench.rotation.y=a+Math.PI;
+    addSolid(tq.x+PLZ.x,tq.z+PLZ.z,.75);add(tg);{const ph=k*1.7;G.anim.push(t=>{const m=MOVK();tg.rotation.z=Math.sin(t*.8+ph)*.03*m;tg.rotation.x=Math.cos(t*.6+ph)*.02*m})}
+    const bq=polar(20.8,a);addSolid(bq.x+PLZ.x,bq.z+PLZ.z,1);const bench=new THREE.Group();bench.position.copy(bq);bench.rotation.y=a+Math.PI;
     bench.add(mesh(BOX(2,.15,.6),mat('#b07a4a'),0,.55,0),mesh(BOX(2,.6,.12),mat('#b07a4a'),0,.9,-.28),mesh(BOX(.12,.55,.5),mat('#5a4636'),-.85,.27,0),mesh(BOX(.12,.55,.5),mat('#5a4636'),.85,.27,0));add(bench);
-    [-.22,.22].forEach(off=>{const fq=polar(26.5,a+off);add(mesh(CYL(1.2,1.3,.4,8),mat('#8a5a3b'),fq.x,.2,fq.z));
+    [-.22,.22].forEach(off=>{const fq=polar(26.5,a+off);addSolid(fq.x+PLZ.x,fq.z+PLZ.z,1.25);add(mesh(CYL(1.2,1.3,.4,8),mat('#8a5a3b'),fq.x,.2,fq.z));
       for(let j=0;j<6;j++){const fp=fq.clone().add(polar(.7*rng(),rng()*6.3));add(mesh(ICO(.2,0),mat(pick(['#ff7ac3','#ffd166','#ffffff','#b05cff','#ff8a65'])),fp.x,.55,fp.z,false))}})}
   flushCollect();
   // balloons and butterflies
@@ -1975,9 +1975,9 @@ function buildHub(rng){
   for(let k=0;k<2;k++){const o=makeHuman({...playerLook('folk'+k),hat:pick(['none','cap','beanie','flower','cowboy']),back:pick(['none','backpack','scarf'])});o.userData.dyn=1;o.position.copy(polar(8+rng()*12,rng()*6.3));add(o);folk.push({o,human:1,wait:rng()*3,to:null,sp:2.4})}
   for(let k=0;k<1;k++){const o=makePet(ids[Math.floor(rng()*ids.length)]);o.userData.dyn=1;o.position.copy(polar(8+rng()*12,rng()*6.3));add(o);folk.push({o,wait:rng()*2,to:null,sp:3})}
   let last=0;G.anim.push(t=>{const dt=Math.min(.1,t-last);last=t;folk.forEach((f,k)=>{let mv=0;const vis=f.human?k<({calm:0,normal:1,lively:2}[SET.movement]??1):SET.movement!=='calm';f.o.visible=vis;if(!vis)return;
-    if(f.human&&f.wait>0&&waveAt(f,t,f.o)){animOf(f.o)(t+k,0);return}
-    if(f.wait>0)f.wait-=dt;else{if(!f.to)f.to=polar(7+Math.random()*14,Math.random()*6.3);const d=f.to.clone().sub(f.o.position);d.y=0;
-      if(d.length()<.3){f.to=null;f.wait=5+Math.random()*8}else{d.setLength(Math.min(d.length(),f.sp*dt));f.o.position.add(d);f.o.rotation.y=Math.atan2(d.x,d.z);mv=1}}
+    if(f.human)waveAt(f,t,f.o);
+    if(f.wait>0)f.wait-=dt;else{if(!f.to){for(let n=0;n<10;n++){f.to=polar(7+Math.random()*14,Math.random()*6.3);if(!solidAt(f.to,.6))break}}const d=f.to.clone().sub(f.o.position);d.y=0;
+      if(d.length()<.3){f.to=null;f.wait=5+Math.random()*8}else{if(npcStep(f.o,d,Math.min(d.length(),f.sp*dt))){mv=1;f.stuck=0}else if((f.stuck=(f.stuck||0)+dt)>2){f.to=null;f.stuck=0}}}
     f.o.position.y=0;animOf(f.o)(t+k,mv)})});
   G.addTo=null;
 }
@@ -2026,6 +2026,13 @@ function dock(p,ang,live){const g=new THREE.Group();g.position.copy(p);g.rotatio
   sh.position.set(5.2,-.95,8);g.add(sh);
   if(live){sh.userData.dyn=1;G.anim.push(t=>{const m=MOVK();sh.position.y=-.95+Math.sin(t*1.3+p.x)*.1*m;sh.rotation.z=Math.sin(t*1.1+p.z)*.035*m})}
   add(g)}
+// solid things you (and villagers) can't walk through: circles on the ground
+const SOLIDS=[];
+function addSolid(x,z,r){SOLIDS.push({x,z,r})}
+function solidAt(q,pad=.45){if(q.y<-20)return null;for(const s of SOLIDS){const R=s.r+pad;if(Math.abs(q.x-s.x)<R&&Math.abs(q.z-s.z)<R&&(q.x-s.x)**2+(q.z-s.z)**2<R*R)return s}return null}
+// a villager's step that goes around solid things instead of through them
+function npcStep(o,d,step){const dir=d.clone().setLength(step);if(solidAt(o.position,.4)){o.position.add(dir);o.rotation.y=Math.atan2(dir.x,dir.z);return true}for(const ang of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3]){const v=ang?dir.clone().applyAxisAngle(v3(0,1,0),ang):dir,q=o.position.clone().add(v);
+  if(!solidAt(q,.4)){o.position.add(v);o.rotation.y=Math.atan2(v.x,v.z);return true}}return false}
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // terrain: gentle hills, flattened along the paths and around everything you need to reach
 function heightAt(isl,p){if(!isl||!isl.hills)return 0;const dx=p.x-isl.c.x,dz=p.z-isl.c.z,r=Math.hypot(dx,dz);if(r>=isl.r)return 0;
@@ -2100,7 +2107,7 @@ function buildTopic(w,i,z,zone,rng){
   G.collect=[];rimRocks(T,TI_R,ground,[dockAt,at(4,TI_R-1),fishP],rng,44);dock(dockAt,a);flushCollect();
   const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
   stones.forEach((q,k)=>{m4.makeRotationY(rng()*3);m4.setPosition(q.x,.05,q.z);inst.setMatrixAt(k,m4)});inst.receiveShadow=true;G.scene.add(inst);
-  lessonStand(stand,a);
+  lessonStand(stand,a);addSolid(stand.x,stand.z,.8);addSolid(lm.x,lm.z,3.2);addSolid(cave.x,cave.z,2.4);addSolid(npcP.x,npcP.z,.5);addSolid(speedP.x,speedP.z,.4);
   const zl=add(labelSprite(`${z+1}. ${TOPIC_ICON[zone[0]]} ${zone[3]}`));zl.position.set(stand.x,4.4,stand.z);zl.scale.multiplyScalar(.75);
   const big=add(labelSprite(`${TOPIC_ICON[zone[0]]} ${zone[3]}`));big.position.copy(L).setY(7);big.scale.multiplyScalar(1.1);
   G.staticTriggers.push({id:`zl${i}-${z}`,kind:'zlesson',w:i,z,pos:stand,r:2});
@@ -2546,7 +2553,7 @@ function tick(){
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
   const moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position);
   if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42)*shipSpeed():(fast?30:17);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
-    const ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1};
+    const ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1&&(!solidAt(q)||solidAt(prev))};
     let nx=prev.clone().add(mv);
     if(!ok(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=ok(a)?a:ok(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
     const na=areaAt(nx);
@@ -3212,9 +3219,8 @@ function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weath
 const MOVK=()=>({calm:.45,normal:1,lively:1.6})[SET.movement]||1;
 const nearP=(p,r)=>!!(G.P&&Math.hypot(G.P.position.x-p.x,G.P.position.z-p.z)<r);
 function waveAt(v,t,o){const d=G.P?Math.hypot(G.P.position.x-o.position.x,G.P.position.z-o.position.z):99,arm=o.userData.arms&&o.userData.arms[1];
-  if(d<5.5){if(!v.near)v.near=t;const want=Math.atan2(G.P.position.x-o.position.x,G.P.position.z-o.position.z);let dd=want-o.rotation.y;dd=Math.atan2(Math.sin(dd),Math.cos(dd));o.rotation.y+=dd*.1;
-    if(arm)arm.rotation.z=t-v.near<2.5?2.5+Math.sin(t*12)*.35:0;return true}
-  v.near=0;if(arm)arm.rotation.z=0;return false}
+  if(d<4.5&&!v.near&&t>(v.cool||0)){v.near=t;v.cool=t+30}if(d>8)v.near=0;
+  if(arm)arm.rotation.z=v.near&&t-v.near<1.5?2.4+Math.sin(t*12)*.3:0;return false}  // just a quick wave; they keep doing their job
 function buildLife(){const L=G.life={v:[],gulls:[],clouds:[]},S0=G.scene;
   // ☁️ clouds drifting overhead
   const cm=new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true,transparent:true,opacity:.92});
@@ -3230,11 +3236,11 @@ function buildLife(){const L=G.life={v:[],gulls:[],clouds:[]},S0=G.scene;
   const mk=(seed,extra)=>{const o=makeHuman({...playerLook('job'+seed),...extra});o.position.copy(PLZ);S0.add(o);return o};
   // the baker carries bread from the fountain to the shop and back
   {const o=mk(1,{hat:'chef',shirt:'#ffffff',pants:'#5a4636'});const loaf=mesh(CYL(.22,.22,.6,8),mat('#d8a05a'),.42,1.05,.35,false);loaf.rotation.z=Math.PI/2;o.add(loaf);
-    L.v.push({o,kind:'walk',pts:[polar(7.5,Math.PI/8+.3),polar(12.6,Math.PI/8+.08)],i:0,wait:0,sp:1.7})}
+    o.position.copy(polar(7.5,Math.PI/8+.3));L.v.push({o,kind:'walk',pts:[polar(7.5,Math.PI/8+.3),polar(12.6,Math.PI/8+.08)],i:0,wait:0,sp:1.7})}
   // the gardener walks from flower bed to flower bed and waters them
-  {const beds=[];for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;if(Math.abs(a-(Math.PI+.35))<.3)continue;beds.push(polar(25.3,a-.22))}
+  {const beds=[];for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;if(Math.abs(a-(Math.PI+.35))<.3)continue;beds.push(polar(24.4,a-.24))}
     const o=mk(2,{hat:'sunhat',shirt:'#7be0a8',pants:'#3a6f5a'});const can=new THREE.Group();can.position.set(.45,.9,.3);can.add(mesh(CYL(.2,.22,.35,8),mat('#5ec8ff'),0,0,0),mesh(CYL(.04,.05,.4,5),mat('#5ec8ff'),.25,.1,0));can.children[1].rotation.z=-1;o.add(can);
-    const drop=sprite('💧',.5);drop.position.set(.9,.6,.3);drop.visible=false;o.add(drop);L.v.push({o,kind:'walk',pts:beds,i:0,wait:0,sp:1.4,can,drop,loop:true})}
+    const drop=sprite('💧',.5);drop.position.set(.9,.6,.3);drop.visible=false;o.add(drop);o.position.copy(beds[0]);L.v.push({o,kind:'walk',pts:beds,i:0,wait:0,sp:1.4,can,drop,loop:true})}
   // the fisher on the end of a dock
   {const a=homeAng(2),q=polar(HUB_R+9.5,a),o=mk(3,{hat:'bandana',shirt:'#2f6fdc'});o.position.copy(q).setY(.1);o.rotation.y=a;
     const rod=new THREE.Group();rod.position.set(.35,1.2,.3);const st=mesh(CYL(.03,.05,3,5),mat('#5a4636'),0,1.2,.6,false);st.rotation.x=.9;rod.add(st);o.add(rod);
@@ -3257,7 +3263,7 @@ function lifeTick(t){const L=G.life;if(!L||!G.P)return;const m=MOVK(),P=G.P.posi
     if(v.kind==='walk'){let mv=0;const busy=waveAt(v,t,o);
       if(!busy){if(v.wait>0){v.wait-=dt;if(v.can){v.can.rotation.z=-.9;v.drop.visible=true;v.drop.position.y=.6-((t*1.5)%1)*.4}}
         else{if(v.can){v.can.rotation.z=0;v.drop.visible=false}const to=v.pts[v.i],d=to.clone().sub(o.position);d.y=0;
-          if(d.length()<.3){v.i=(v.i+1)%v.pts.length;v.wait=v.can?4:3}else{d.setLength(Math.min(d.length(),v.sp*(m>1?1.2:m<1?.75:1)*dt));o.position.add(d);o.rotation.y=Math.atan2(d.x,d.z);mv=1}}}
+          if(d.length()<.4){v.i=(v.i+1)%v.pts.length;v.wait=v.can?4:3;v.stuck=0}else if(npcStep(o,d,Math.min(d.length(),v.sp*(m>1?1.2:m<1?.75:1)*dt))){mv=1;v.stuck=0}else if((v.stuck=(v.stuck||0)+dt)>3){v.i=(v.i+1)%v.pts.length;v.stuck=0}}}
       animOf(o)(t,mv)}
     else if(v.kind==='fish'){animOf(o)(t,0);waveAt(v,t,o);const ph=t-(v.at||-9);
       if(t>v.next){v.at=t;v.next=t+12+Math.random()*8;v.fish.visible=true}

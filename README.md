@@ -16,15 +16,17 @@ A giant 3D learning world for a whole school year: an open sea full of islands, 
 
 Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run/sail faster), scroll to zoom. On phones and tablets use the joystick. Walk into a glowing spot to start a challenge. Tap the round map (or press M) for the whole sea, then tap a grade to sail straight there. Keys 1–9 and 0 or the 😀 button send emotes (9 = dance).
 
-## Student logins (names + passcodes)
+## Student logins (usernames)
 
-Put your class list in `class.txt`, one name per line, then:
+Put your usernames in `class.txt`, one per line (made-up names like `SunnyOtter` keep real names out of the game), then:
 
 ```bash
-python make-codes.py --roster class.txt --url https://djkdjkm.github.io/school/
+python make-codes.py --passcodes off --roster class.txt --url https://djkdjkm.github.io/school/
 ```
 
-Each student gets a passcode like `maple-otter-42`. Open **`codes-PRIVATE.html`** and print it to get cut-out login cards.
+Students log in by typing just their username (not case-sensitive). Open **`codes-PRIVATE.html`** and print it to get cut-out login cards.
+
+- With `--passcodes off`, anyone who knows a classmate's username could log in as them (and send messages in their name). If that becomes a problem, run `python make-codes.py --passcodes on` to give everyone a passcode like `maple-otter-42` too (then reprint the cards).
 
 | Command | What it does |
 |---|---|
@@ -33,6 +35,7 @@ Each student gets a passcode like `maple-otter-42`. Open **`codes-PRIVATE.html`*
 | `python make-codes.py --remove "Leo Chen"` | remove a student |
 | `python make-codes.py --guest on` | also allow "Play as guest" |
 | `python make-codes.py --list` | show everyone + passcodes |
+| `python make-codes.py --passcodes off` / `on` | username only / username + passcode |
 
 - **`accounts.js`** goes on GitHub. It has **no readable names or passcodes**, only scrambled hashes, so the class list stays private even though the site is public.
 - **`codes-PRIVATE.csv` / `codes-PRIVATE.html` / `class.txt`** stay on your computer. `.gitignore` blocks them from being uploaded.

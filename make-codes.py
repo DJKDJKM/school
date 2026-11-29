@@ -1,4 +1,4 @@
-"""Make student logins for Questlings: real names + easy-to-type passcodes like maple-otter-42.
+"""Make student logins for Questlings: usernames (+ optional easy-to-type passcodes like maple-otter-42).
 
 Writes next to this script:
   accounts.js              PUBLIC: upload to GitHub. Holds only scrambled (hashed) names + passcodes,
@@ -16,6 +16,8 @@ Examples:
   python make-codes.py --guest on                  # also allow "Play as guest"
   python make-codes.py --sync https://script.google.com/macros/s/.../exec   # teacher view + cloud saves
   python make-codes.py --list                      # show everyone + passcodes
+  python make-codes.py --passcodes off             # log in with the username only (no passcodes)
+  python make-codes.py --passcodes on              # give everyone a passcode again
 After adding or removing students, upload the new accounts.js to GitHub.
 """
 import argparse, csv, hashlib, html, json, os, re, secrets, unicodedata
@@ -68,7 +70,7 @@ def new_code(taken):
 
 
 def load():
-    data = {"salt": secrets.token_hex(16), "guest": False, "url": "", "sync": "", "users": {}}
+    data = {"salt": secrets.token_hex(16), "guest": False, "url": "", "sync": "", "nopass": False, "users": {}}
     if os.path.exists(ACC):
         m = re.search(r"/\*JSON\*/(.*)/\*END\*/", open(ACC, encoding="utf-8").read(), re.S)
         if m:
@@ -92,8 +94,8 @@ def save(data, people):
         w.writerows(rows)
     link = html.escape(data.get("url") or "(ask your teacher for the link)")
     cards = "".join(
-        f'<div class="card"><div class="t">🥚 Questlings</div><div class="l">Name</div><div class="v">{html.escape(n)}</div>'
-        f'<div class="l">Passcode</div><div class="v code">{html.escape(c)}</div><div class="u">{link}</div></div>'
+        f'<div class="card"><div class="t">🥚 Questlings</div><div class="l">Username</div><div class="v">{html.escape(n)}</div>'
+        + (f'<div class="l">Passcode</div><div class="v code">{html.escape(c)}</div>' if c else '') + f'<div class="u">{link}</div></div>'
         for n, c in rows)
     with open(CARDS, "w", encoding="utf-8") as f:
         f.write(f"""<!doctype html><meta charset="utf-8"><title>Questlings login cards (PRIVATE)</title>
@@ -116,12 +118,22 @@ def main():
     ap.add_argument("--guest", choices=["on", "off"], help="allow 'Play as guest'")
     ap.add_argument("--sync", help="Google Apps Script web app address (teacher view + cloud saves); \"\" turns it off")
     ap.add_argument("--list", action="store_true", help="print everyone and their passcodes")
+    ap.add_argument("--passcodes", choices=["on", "off"], help="off = log in with the username only")
     a = ap.parse_args()
 
     data, people = load()
     salt = data["salt"]
     taken = {c for _, c in people.values()}
     changed = []
+    if a.passcodes:
+        data["nopass"] = a.passcodes == "off"
+        for key, (n, c) in list(people.items()):  # switch everyone over
+            code = "" if data["nopass"] else (c or new_code(taken))
+            taken.add(code)
+            data["users"][name_id(salt, n)] = code_hash(salt, n, code)
+            people[key] = (n, code)
+            changed.append(key)
+    nopass = data.get("nopass", False)
 
     def split(s):
         return [x.strip() for x in (s or "").split(",") if x.strip()]
@@ -137,7 +149,7 @@ def main():
         elif key == "guest" or name_id(salt, name) in data["users"]:
             print(f"  skipped '{name}': already on the list")
         else:
-            code = new_code(taken)
+            code = "" if nopass else new_code(taken)
             taken.add(code)
             data["users"][name_id(salt, name)] = code_hash(salt, name, code)
             people[key] = (nice(name), code)
@@ -152,7 +164,9 @@ def main():
             print(f"  nobody called '{name}'")
     for name in split(a.newcode):
         nid, key = name_id(salt, name), norm_name(name)
-        if nid in data["users"]:
+        if nid in data["users"] and nopass:
+            print(f"  '{name}': passcodes are off (turn them on with --passcodes on)")
+        elif nid in data["users"]:
             code = new_code(taken)
             taken.add(code)
             data["users"][nid] = code_hash(salt, name, code)
@@ -170,11 +184,11 @@ def main():
     save(data, people)
     show = sorted(people) if a.list else changed
     if show:
-        print(f"\n  {'NAME':<28}PASSCODE")
+        print(f"\n  {'USERNAME':<28}{'' if nopass else 'PASSCODE'}")
         for k in show:
             n, c = people[k]
             print(f"  {n:<28}{c}")
-    print(f"\n  {len(data['users'])} students, guest play {'ON' if data['guest'] else 'OFF'}, "
+    print(f"\n  {len(data['users'])} students, passcodes {'OFF (username only)' if data.get('nopass') else 'ON'}, guest play {'ON' if data['guest'] else 'OFF'}, "
           f"teacher view {'ON' if data.get('sync') else 'OFF'}.")
     print("  Printable cards: codes-PRIVATE.html   List: codes-PRIVATE.csv   (keep both private)")
     print("  Upload the new accounts.js to GitHub so the website knows about the changes.")

@@ -2580,10 +2580,11 @@ async function enterAs(id,name,k){USER=name;KEY='questlings.v4.'+id.slice(0,20);
   const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;
   await cloudLoad();closeModal();start()}
 function showLogin(){
-  openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Questlings</h2><p class="dim">Type your name and the passcode your teacher gave you.</p></div>
+  const np=!!ACCOUNTS.nopass;
+  openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Questlings</h2><p class="dim">${np?'Type the username your teacher gave you.':'Type your username and the passcode your teacher gave you.'}</p></div>
     <form id="login" autocomplete="off">
-      <label class="lbl">Your name<input class="inp" id="lu" spellcheck="false" placeholder="e.g. Mia Rodriguez"></label>
-      <label class="lbl">Passcode<input class="inp" id="lc" autocapitalize="off" spellcheck="false" placeholder="e.g. maple-otter-42"></label>
+      <label class="lbl">Username<input class="inp" id="lu" spellcheck="false" autocapitalize="off" placeholder="e.g. SunnyOtter"></label>
+      <label class="lbl" style="${np?'display:none':''}">Passcode<input class="inp" id="lc" autocapitalize="off" spellcheck="false" placeholder="e.g. maple-otter-42"></label>
       <div class="fb bad" id="lerr" style="display:none"></div>
       <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" type="submit">Enter 🚀</button>
       ${ACCOUNTS.guest?'<button class="btn alt" type="button" id="guest">Play as guest</button>':''}</div></form>`);
@@ -2594,7 +2595,7 @@ function showLogin(){
     const id=await sha256(`${ACCOUNTS.salt}:name:${n}`),h=await sha256(`${ACCOUNTS.salt}:${n}:${normCode($('#lc').value)}`);
     if(n&&ACCOUNTS.users[id]===h){beep(784);enterAs(id,niceName(raw),await sha256(`${ACCOUNTS.salt}:sync:${n}:${normCode($('#lc').value)}`))}
     else{beep(160,.25,'sawtooth',.06);err.style.display='';
-      err.textContent=ACCOUNTS.users[id]?'That passcode isn\'t right. Check for typos!':'Hmm, that name and passcode don\'t match. Type your name the way your teacher wrote it.';
+      err.textContent=ACCOUNTS.users[id]?'That passcode isn\'t right. Check for typos!':np?'Hmm, there\'s no one with that username. Check the spelling on your card.':'Hmm, that username and passcode don\'t match. Type it the way your teacher wrote it.';
       $('.sheet').classList.add('shake');setTimeout(()=>$('.sheet').classList.remove('shake'),400)}};
 }
 $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))return;save(true);USER=null;SYNC=null;setCloud('ok');

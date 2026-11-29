@@ -1084,7 +1084,7 @@ function beep(f,d=.12,type='triangle',v=.12,delay=0){if(!S.sound)return;try{AC=A
 const jingle=ns=>ns.forEach((n,i)=>beep(n,.18,'triangle',.12,i*.09));
 function toast(h){const d=document.createElement('div');d.className='toast';d.innerHTML=h;$('#toasts').appendChild(d);
   const T=$('#toasts');while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.remove(),3200)}
-function confetti(n=40,set=['🎉','✨','⭐','💎','🎊']){if(typeof SET!=='undefined'&&!SET.motion)return;for(let i=0;i<n;i++){const s=document.createElement('div');s.className='conf';s.textContent=pick(set);
+function confetti(n=40,set=['🎉','✨','⭐','💎','🎊']){if(typeof SET!=='undefined'&&!SET.motion)return;n=Math.min(18,Math.ceil(n*.4));for(let i=0;i<n;i++){const s=document.createElement('div');s.className='conf';s.textContent=pick(set);
   s.style.left=Math.random()*100+'vw';s.style.animationDuration=rand(1.6,3)+'s';s.style.animationDelay=rand(0,.5)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
 function rand(a,b){return a+Math.random()*(b-a)}
 
@@ -1966,7 +1966,7 @@ function buildHub(rng){
   // balloons and butterflies
   [Math.PI/8,Math.PI*5/8,Math.PI*11/8].forEach((t,k)=>{const base=polar(17.8,t+.22);[0,1,2].forEach(b=>{const bl=mesh(ICO(.45,1),mat(cols[(k*3+b)%6]),base.x+(b-1)*.5,4.4+b*.3,base.z,false);bl.scale.y=1.2;bl.userData.dyn=1;add(bl);
     const ph=k*2+b;G.anim.push(t=>{bl.position.y=4.4+b*.3+Math.sin(t*1.3+ph)*.25})})});
-  for(let k=0;k<7;k++){const b=sprite('🦋',.8);b.userData.dyn=1;add(b);const r0=8+rng()*12,ph=rng()*6,sp=.2+rng()*.2;G.anim.push(t=>{const a=t*sp+ph;b.position.set(Math.sin(a)*r0,2+Math.sin(t*3+ph)*.6,Math.cos(a*1.3)*r0*.8)})}
+  for(let k=0;k<2;k++){const b=sprite('🦋',.8);b.userData.dyn=1;add(b);const r0=8+rng()*12,ph=rng()*6,sp=.2+rng()*.2;G.anim.push(t=>{const a=t*sp+ph;b.position.set(Math.sin(a)*r0,2+Math.sin(t*3+ph)*.6,Math.cos(a*1.3)*r0*.8)})}
   // townsfolk and pets strolling around so the plaza never feels empty
   const ids=Object.keys(PETSPEC),folk=[];
   for(let k=0;k<5;k++){const o=makeHuman({...playerLook('folk'+k),hat:pick(['none','cap','beanie','flower','cowboy']),back:pick(['none','backpack','scarf'])});o.userData.dyn=1;o.position.copy(polar(8+rng()*12,rng()*6.3));add(o);folk.push({o,human:1,wait:rng()*3,to:null,sp:2.4})}
@@ -1999,9 +1999,10 @@ function buildEvent(rng){
   flushCollect();G.addTo=null;
   const bn=labelSprite(`${EV.icon} ${EV.name}!`,'#ffffffee');bn.position.copy(PLZ).setY(12.5);bn.scale.multiplyScalar(1.2);G.scene.add(bn);
   // falling leaves / snow / petals / hearts around the player
-  if(EV.fx){G.fx=[];for(let j=0;j<40;j++){const sp=sprite(EV.fx[j%EV.fx.length],.55);sp.userData={dy:1.5+Math.random()*1.5,ph:Math.random()*6};G.scene.add(sp);G.fx.push(sp)}
-    G.anim.push(t=>{const P=G.P.position;G.fx.forEach(sp=>{if(sp.position.y<0||sp.position.distanceTo(P)>40)sp.position.set(P.x+(Math.random()-.5)*60,12+Math.random()*10,P.z+(Math.random()-.5)*50);
-      sp.position.y-=sp.userData.dy*.016;sp.position.x+=Math.sin(t+sp.userData.ph)*.02})})}
+  if(EV.fx){G.fx=[];for(let j=0;j<8;j++){const sp=sprite(EV.fx[j%EV.fx.length],.55);sp.userData={dy:1.5+Math.random()*1.5,ph:Math.random()*6};G.scene.add(sp);G.fx.push(sp)}
+    G.anim.push(t=>{const P=G.P.position,onPlaza=Math.hypot(P.x-PLZ.x,P.z-PLZ.z)<HUB_R+10;G.fx.forEach(sp=>{sp.visible=onPlaza&&SET.motion;if(!sp.visible)return;
+      if(sp.position.y<0||sp.position.distanceTo(P)>40)sp.position.set(P.x+(Math.random()-.5)*50,10+Math.random()*8,P.z+(Math.random()-.5)*40);
+      sp.position.y-=sp.userData.dy*.008;sp.position.x+=Math.sin(t*.5+sp.userData.ph)*.01})})}  // only a few, only on the plaza
 }
 // ---------- a grade: a home island (guide + grade boss) with its spawned topic islands scattered in the sea around it ----------
 function stoneLine(a,b,rng){const n=Math.ceil(a.distanceTo(b)/1.7),out=[];for(let s=1;s<n;s++)out.push(a.clone().lerp(b,s/n));return out}
@@ -2039,7 +2040,7 @@ function decorAt(type,q,rng){const n0=G.collect.length;decor(type,q,rng);if(q.y)
 const COLLECT=['🐚','💎','🦴','🪶','🍁','⚙️','⭐','🌸','🔮','🪙','🌰','🍄','🦋','🧭','🗝️','🎈'];
 const colEmoji=(i,z)=>COLLECT[hashStr(tidOf(i,z)+'c'+i)%COLLECT.length];
 function addCollectible(i,z,k,q){const em=colEmoji(i,z),sp=sprite(em,1.3);sp.position.copy(q).setY(q.y+1.2);G.scene.add(sp);const ph=k+i+z;
-  G.anim.push(t=>{if(sp.visible)sp.position.y=q.y+1.2+Math.sin(t*2.4+ph)*.25});
+  G.anim.push(t=>{if(sp.visible)sp.position.y=q.y+1.2+Math.sin(t*1.1+ph)*.12});
   G.collects.push({sp,pos:q,key:`${i}:${tidOf(i,z)}:${k}`,em,i,z})}
 function buildHome(w,i,rng){
   const C=homeC(i),toHub=angTo(C,PLZ);
@@ -2111,7 +2112,7 @@ function buildTopic(w,i,z,zone,rng){
     G.staticTriggers.push({id:`np${i}-${z}`,kind:'adv',adv:'npc',w:i,z,pos:npcP.clone().add(polar(1.6,a)),r:1.9})}
   {const g=new THREE.Group();g.position.copy(bottleP);g.rotation.y=out+1;const b=mesh(CYL(.32,.32,1.1,10),new THREE.MeshLambertMaterial({color:'#5fcf8f',transparent:true,opacity:.85}),0,.32,0);b.rotation.z=Math.PI/2;
     const neck=mesh(CYL(.14,.2,.45,8),mat('#5fcf8f'),.72,.32,0);neck.rotation.z=Math.PI/2;const cork=mesh(CYL(.13,.13,.2,8),mat('#b07a4a'),1.02,.32,0);cork.rotation.z=Math.PI/2;
-    const paper=mesh(BOX(.6,.3,.05),mat('#fff3c4'),0,.32,0);g.add(b,neck,cork,paper);const sp=sprite('✨',1);sp.position.y=1.4;g.add(sp);G.scene.add(g);G.anim.push(t=>{if(g.visible){g.rotation.x=Math.sin(t*1.5)*.15;sp.material.opacity=.5+.5*Math.sin(t*4)}});
+    const paper=mesh(BOX(.6,.3,.05),mat('#fff3c4'),0,.32,0);g.add(b,neck,cork,paper);const sp=sprite('✨',1);sp.position.y=1.4;g.add(sp);G.scene.add(g);G.anim.push(t=>{if(g.visible){g.rotation.x=Math.sin(t*1.5)*.15;sp.material.opacity=.7+.3*Math.sin(t*1.5)}});
     (G.bottles=G.bottles||[]).push({g,key:`${i}:${zone[5]}`});
     G.staticTriggers.push({id:`bt${i}-${z}`,kind:'adv',adv:'bottle',w:i,z,pos:bottleP,r:1.8})}
   // lookout + telescope on the big hill
@@ -2204,7 +2205,7 @@ function buildCave(w,i,z){const C=caveC(i,z),rng=mulberry(hashStr(tidOf(i,z))+7)
 }
 function addChest(i,k,q,rng,z,need){const g=new THREE.Group();g.position.copy(q);g.rotation.y=rng()*6;
   g.add(mesh(new THREE.BoxGeometry(1.4,.9,1),mat('#a0522d'),0,.45,0),mesh(new THREE.BoxGeometry(1.5,.35,1.1),mat('#ffcf3f'),0,1.05,0));
-  const sp=sprite('✨',1.3);sp.position.y=2;g.add(sp);G.anim.push(t=>{if(g.visible)sp.material.opacity=.5+.5*Math.sin(t*4)});G.scene.add(g);G.chests[i].push({g,pos:q,key:`${i}:${k}`,z,need})}
+  const sp=sprite('✨',1.3);sp.position.y=2;g.add(sp);G.anim.push(t=>{if(g.visible)sp.material.opacity=.7+.3*Math.sin(t*1.5)});G.scene.add(g);G.chests[i].push({g,pos:q,key:`${i}:${k}`,z,need})}
 function decor(type,p,rng){const s=.7+rng()*.8,r=rng();
   const tree=(trunk,leaf,h=1,pine)=>{add(mesh(CYL(.2*s,.32*s,1.8*s*h,5),mat(trunk),p.x,.9*s*h,p.z));
     if(pine)[0,1,2].forEach(k=>add(mesh(CONE((1.55-k*.4)*s,1.7*s*h,7),mat(k%2?shade(leaf):leaf),p.x,(1.9+k*1.05)*s*h,p.z)));
@@ -2954,7 +2955,7 @@ function applySet(){const b=document.body;b.classList.toggle('simple',!!SET.simp
   const mini=$('#mini');if(mini)mini.style.display=SET.map?'':'none';const h=$('#help');if(h)h.style.display=SET.help&&!isMobile()?'':'none';
   if(G.R){const pr={low:.75,med:1.25,high:2}[SET.gfx];G.R.setPixelRatio(Math.min(pr,devicePixelRatio||1));G.R.setSize(innerWidth,innerHeight);
     G.sun.castShadow=SET.shadows&&SET.gfx!=='low';const far={low:260,med:430,high:560}[SET.gfx];G.fogFar=far;if(!G.inCave){G.scene.fog.far=far;G.scene.fog.near=far*.35}G.cam.far=far+90;G.cam.updateProjectionMatrix();
-    if(G.fx)G.fx.forEach(sp=>sp.visible=SET.motion)}
+    }
 }
 function openSettings(){panel=null;G.target=null;
   const sel=(k,label,opts)=>`<label class="setrow"><span>${label}</span><select class="inp" data-set="${k}">${opts.map(([v,n])=>`<option value="${v}" ${SET[k]===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
@@ -3171,7 +3172,7 @@ function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).le
   if(!SET.daynight)return{c:c.copy(SKY.day),dark:0};
   if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
   else if(p<.9){c.copy(SKY.night);dark=1}else{const u=(p-.9)/.1;u<.5?L(SKY.night,SKY.dawn,u*2):L(SKY.dawn,SKY.day,u*2-1);dark=1-u}return{c,dark}}
-function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%5)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
+function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%9)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
 function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
   G.scene.background.copy(c);G.scene.fog.color.copy(c);if(G.hemi)G.hemi.intensity=.78-.42*dark-(wx?.1:0);G.sun.intensity=.85-.7*dark-(wx?.25:0);
   // stars and moon at night
@@ -3181,7 +3182,7 @@ function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weath
   const P=G.P.position;G.stars.position.copy(P);G.stars.material.opacity=dark;G.stars.visible=dark>.05&&!wx;G.moon.visible=dark>.3&&!wx;G.moon.position.set(P.x-120,P.y+160,P.z-260);
   // rain / snow around the player
   if(wx!==G.wxKind){G.wxKind=wx;if(G.wx){G.scene.remove(G.wx);G.wx=null}
-    if(wx){const n=SET.gfx==='low'?250:700,pos=new Float32Array(n*3);for(let k=0;k<n;k++)pos.set([(Math.random()-.5)*70,Math.random()*40,(Math.random()-.5)*70],k*3);
+    if(wx){const n=SET.gfx==='low'?100:250,pos=new Float32Array(n*3);for(let k=0;k<n;k++)pos.set([(Math.random()-.5)*70,Math.random()*40,(Math.random()-.5)*70],k*3);
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));G.wx=new THREE.Points(g,new THREE.PointsMaterial({color:wx==='snow'?'#ffffff':'#a9d4ff',size:wx==='snow'?.45:.22,transparent:true,opacity:.85}));G.scene.add(G.wx);
       toast(wx==='snow'?'❄️ It\'s snowing!':'🌧️ It\'s starting to rain!')}}
   if(G.wx){G.wx.position.set(P.x,P.y,P.z);const a=G.wx.geometry.attributes.position,sp=wx==='snow'?.08:.9,t=performance.now()/1000;

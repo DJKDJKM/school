@@ -112,7 +112,7 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'hi' && !me) {
       const real = realFirstName(m.who), acct = real ? String(m.who).trim().toLowerCase() : '';
       // one place per login: if this username is already in the world (another tab or device), that older one leaves
-      if (acct) for (const p of players.values()) if (p.acct === acct) { try { p.ws.close(4001, 'playing somewhere else'); } catch {} players.delete(p.id); broadcast({ t: 'l', id: p.id }); }
+      if (acct) for (const p of players.values()) if (p.acct === acct) { send(p.ws, { t: 'dup' }); try { p.ws.close(4001, 'playing somewhere else'); } catch {} players.delete(p.id); broadcast({ t: 'l', id: p.id }); }
       let nick = real || nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;

@@ -165,7 +165,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 </header>
 <div id="loading">Building the island…</div>
 <div id="world"></div>
-<canvas id="mini" width="360" height="360" title="Map: click an island to travel there (M = bigger map)"></canvas>
+<canvas id="mini" width="360" height="360" title="Map: tap it (or press M) for the whole sea, then tap a grade to sail there"></canvas>
 <div id="fade"></div>
 <div id="hud"><div class="hudc" id="zone"></div><div class="hudc" id="quest"></div><div class="hudc" id="event"></div><div class="hudc" id="team" style="display:none"></div></div>
 <div id="dock">
@@ -182,6 +182,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
+<script src="topics.js"></script>
 <script src="accounts.js"></script>
 <script>
 "use strict";
@@ -232,12 +233,25 @@ const TOPIC_ICON={place:'🔢',addsub:'➕',muldiv:'✖️',measure:'⏰',frac:'
 const TOPIC_KA={place:'place value and rounding',addsub:'addition and subtraction',muldiv:'multiplication and division',measure:'time and measurement',frac:'fractions',
   geo:'area perimeter and angles',dec:'decimals and percents',word:'word problems',ratio:'ratios and rates',alg:'solving equations',compare:'comparing numbers',pattern:'number patterns',money:'counting money',simp:'simplifying fractions',factors:'factors and multiples',mixed:'mixed numbers',volume:'volume',order:'order of operations',expo:'exponents',integers:'negative numbers',stats:'mean median mode',circle:'circumference and area of circles',pct:'percent change',expr:'algebraic expressions',pythag:'pythagorean theorem',slope:'slope'};
 const topicIsland=k=>{const i=WORLDS.findIndex(w=>w.zones.some(z=>z[0]===k));return i<0?0:i};
-// 13 challenge spots per island: 3 per zone (star, star, egg/chest), then the boss
-// per topic island: star, star, egg/chest, then its guardian boss. The grade boss waits on the hub at the end.
-const ZONES=6,PER=4,ZI=[0,1,2,3,4,5];
-const NODES=ZI.flatMap(z=>['q','q',z%2?'chest':'egg','mini']).concat(['boss']);
+// Every grade has a library of topics (topics.js). The teacher spawns some of them as islands; the rest wait in the library.
+// per topic island: star, star, egg/chest, then its guardian. The grade boss waits on the home island at the end.
+const PER=4,BOSS_DONE=25,MAX_SPAWN=10;
+const hashStr=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h};
+WORLDS.forEach(w=>{const L=(window.QUEST_TOPICS||{})[w.grade];w.lib=w.zones.map(z=>[z[0],z[1],z[2],z[3],z[4],z[4]]);w.def=w.lib.map(z=>z[5]);
+  if(L)L.forEach(t=>{if(!w.lib.some(x=>x[5]===t[5]))w.lib.push(t)})});
+function applySpawn(sp){WORLDS.forEach(w=>{let ids=(sp&&Array.isArray(sp[w.grade]))?sp[w.grade]:w.def;
+  ids=ids.filter((id,k,a)=>a.indexOf(id)===k&&w.lib.some(z=>z[5]===id)).slice(0,MAX_SPAWN);if(!ids.length)ids=w.def;w.zones=ids.map(id=>w.lib.find(z=>z[5]===id))})}
+function cachedSpawn(){try{const q=new URLSearchParams(location.search).get('spawn');if(q){const o={};q.split(';').forEach(p=>{const [g,ids]=p.split(':');if(ids)o[g]=ids.split(',')});return o}}catch(e){}
+  try{return JSON.parse(localStorage.getItem('questlings.spawn'))||null}catch(e){return null}}
+let SPAWN=cachedSpawn();applySpawn(SPAWN);
+const nZ=i=>WORLDS[i].zones.length;
+const bossJ=i=>nZ(i)*PER;
+const nodeType=(i,j)=>j>=bossJ(i)?'boss':['q','q',Math.floor(j/PER)%2?'chest':'egg','mini'][j%PER];
 const NODEICON={q:'⭐',egg:'🥚',chest:'🎁'};
-const zoneOfNode=j=>Math.min(ZONES-1,Math.floor(j/PER));
+const zoneOfNode=j=>Math.floor(j/PER);
+const tidOf=(i,z)=>WORLDS[i].zones[z][5];
+// one question for a topic at the student's level (1–5) in its skill family
+const qFor=(z,lv)=>z[6]?z[6](lv<=2?1:lv<=3?2:3):GEN[z[0]](Math.max(z[1],Math.min(z[2],lv)));
 const PETS=[
   ['sealy','🦭','Sealy',0,'common','gems',1],['puffy','🐡','Puffy',0,'common','warm',1],['flora','🦩','Flora',0,'rare','hint',1],
   ['bunbun','🐰','Bunbun',1,'common','gems',1],['buzzle','🐝','Buzzle',1,'common','warm',1],['prickles','🦔','Prickles',1,'rare','shield',1],['foxglove','🦊','Foxglove',1,'epic','hint',2],
@@ -466,16 +480,16 @@ slope:{intro:'Slope measures how steep a line is: how much y changes when x goes
   watch:['Keep the same order on top and bottom.','Watch the signs when subtracting negatives.','y = 2x + 3 has slope 2, not 3.']},
 });
 
-const ISLAND_HOWTO=['You are on the grade hub. Bridges lead from here to 6 topic islands, one per topic. Each has its own look, its own landmark and a numbered sign.',
-  'At the start of every topic island there is a 📖 lesson stand. The lesson opens the first time you arrive, and you can read it again any time.',
-  'Each topic island has 2 star challenges, an egg nest or treasure chest, and at the far end a guardian boss. You can do the islands in any order.',
-  'You need at least 2 of the 3 answers right to clear a spot. Guardians need 3 right answers to beat.',
+const ISLAND_HOWTO=['This is your grade\'s home island. Your topic islands are out in the open sea around it: follow the signposts on the beach, or open the 🗺️ map.',
+  'Walk off any beach and you hop into your boat ⛵. Hold Shift to sail faster. On the big map, tap a grade to sail straight to its home island.',
+  'Every topic island starts with a 📖 lesson stand. The lesson opens the first time you arrive, and you can read it again any time.',
+  'Each topic island has 2 star challenges, an egg nest or treasure chest, and at the far end a guardian. You need at least 2 of 3 right to clear a spot; guardians need 3 right answers.',
+  'Explore! Every island has a 🕳️ hidden cave with a treasure, a 🔭 lookout hill, a 🧩 puzzle bridge to a treasure islet, and 5 collectibles to find.',
   'Questions start at your level and get harder as you improve. Missed questions come back later for review.',
   'Not sure? Press 🤷 I don\'t know: you\'ll see how to solve it. It costs less than a wrong guess, but it never earns gems or rewards.',
   'Your pets help: some give hints, some block a mistake, some earn extra gems.',
-  'When all 6 guardians are beaten, the grade boss waits in the middle of this hub. Get 4 answers right (on a timer) to win a golden egg and open the next grade.',
-  '7 treasure chests are hidden around this grade (one on each topic island and one on the hub). Answer a question to open each one.',
-  'Sometimes your teacher closes an island for a while so the class can focus on one topic. It opens again when your teacher unlocks it.'];
+  'When every guardian is beaten, the grade boss waits in the middle of this island. Get 4 answers right (on a timer) to win a golden egg and open the next grade.',
+  'Your teacher chooses which topics appear as islands. When new topics are spawned, new islands rise out of the sea!'];
 // ================= monthly events (Sep–Jun): a theme, decorations, and a monthly quest with a limited pet + outfit item =================
 const EVENTS={
   school:{months:[8],name:'Back to School',icon:'🍎',fx:null,banner:'#ff5d6c',pet:['bookworm','🐛','Bookworm','xp',60],item:['hat','apple','Apple hat','🍎']},
@@ -883,10 +897,13 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 let KEY='questlings.v4',USER=null;
-function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},
+function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
-function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};return s}
+function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};
+  // older saves counted islands by position ("2-3"); now they're counted by topic id ("2:3-1")
+  const nz={};for(const k in s.zp){const m=/^(\d+)-(\d+)$/.exec(k),w=m&&WORLDS[+m[1]],z=w&&w.lib[+m[2]];if(m){if(z)nz[`${m[1]}:${z[5]}`]=Math.max(nz[`${m[1]}:${z[5]}`]||0,s.zp[k])}else nz[k]=Math.max(nz[k]||0,s.zp[k])}s.zp=nz;
+  return s}
 function loadSave(){S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=fixSave(JSON.parse(raw))}catch(e){}}
 let lastJ='',dirty=false;
 function save(force){if(!USER&&ACCOUNTS)return;
@@ -904,7 +921,7 @@ function setCloud(state,msg){const c=$('#cloud');if(!c)return;c.style.display=sy
 function summary(){const levels={},acc={},help=[];let answered=0,right=0;
   TOPIC_KEYS.forEach(k=>{const s=sk(k);levels[k]=level(k);acc[k]=s.total?Math.round(100*s.right/s.total):null;
     answered+=s.total;right+=s.right;if(s.total>=6&&s.right/s.total<.6)help.push(SKILLS[k])});
-  return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,S.grade||1),bosses:S.progress.filter(p=>p>=NODES.length).length,pets:Object.keys(S.pets).length,
+  return{name:USER,grade:S.grade||null,levels,acc,answered,right,unlocked:Math.max(S.unlocked,S.grade||1),bosses:S.progress.filter(p=>p>=BOSS_DONE).length,pets:Object.keys(S.pets).length,
     playSec:Math.round(S.playSec||0),placed:S.placed,today:daily().c,bestStreak:S.bestStreak,review:S.review.length,help}}
 function cloudPush(force){
   if(!syncOn()||!dirty)return;const now=Date.now();if(!force&&now-lastPush<20000)return;
@@ -913,11 +930,16 @@ function cloudPush(force){
     .then(r=>r.json()).then(o=>setCloud(o.ok?'ok':'err',o.error)).catch(()=>{dirty=true;setCloud('off')});
 }
 setInterval(()=>cloudPush(),20000);
-async function loadTeacherSettings(){
-  // demo / testing: ?closed=1-2,3-0 closes Grade 2's 3rd island and Grade 4's 1st
-  try{const q=new URLSearchParams(location.search).get('closed');if(q){TEACHER.closed={};q.split(',').forEach(k=>TEACHER.closed[k.trim()]=1);render();return}}catch(e){}
-  if(!ACCOUNTS||!ACCOUNTS.sync)return;
-  try{const r=await fetch(`${ACCOUNTS.sync}?type=settings`);const o=await r.json();if(o.ok){TEACHER.closed=o.closed||{};render()}}catch(e){}}
+// The teacher picks which topics are spawned as islands (stored in the class Google Sheet).
+// The last list is remembered on this computer so the world loads instantly; if the teacher changes it, a reload shows the new islands.
+async function fetchSpawn(ms){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(`${ACCOUNTS.sync}?type=settings`,{signal:ctl.signal});const o=await r.json();clearTimeout(to);return o.ok?(o.spawned||{}):null}catch(e){clearTimeout(to);return null}}
+const noSpawnFetch=()=>{try{if(new URLSearchParams(location.search).get('spawn'))return true}catch(e){}return !ACCOUNTS||!ACCOUNTS.sync};
+async function firstSettings(){if(noSpawnFetch())return;if(SPAWN){loadTeacherSettings();return}
+  const sp=await fetchSpawn(3000);if(sp){SPAWN=sp;applySpawn(SPAWN);try{localStorage.setItem('questlings.spawn',JSON.stringify(sp))}catch(e){}}}
+async function loadTeacherSettings(){if(noSpawnFetch())return;const sp=await fetchSpawn(8000);if(!sp)return;
+  if(JSON.stringify(sp)!==JSON.stringify(SPAWN||{})){try{localStorage.setItem('questlings.spawn',JSON.stringify(sp))}catch(e){}
+    if(!G.spawnNote){G.spawnNote=1;toast('🏝️ Your teacher spawned new islands! Reload the page to see them.');const b=$('#reloadBtn');if(b)b.style.display=''}}}
 setInterval(loadTeacherSettings,5*60*1000);
 async function cloudLoad(){
   if(!syncOn())return;setCloud('wait');
@@ -936,15 +958,14 @@ addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
 function daily(){if(S.daily.d!==today())S.daily={d:today(),c:0,claimed:false,ka:0};return S.daily}
 const sk=k=>S.skills[k]||(S.skills[k]={m:0,right:0,total:0});
 const isOpen=i=>i<Math.max(S.unlocked,S.grade||1);
-// teacher can close topic islands for the class (comes from the class Google Sheet)
-let TEACHER={closed:{}};
-const topicOpen=(i,z)=>isOpen(i)&&!TEACHER.closed[`${i}-${z}`];
-// progress: each topic island has its own 0–3 spots done; the boss opens when all 4 are done
-const zp=(i,z)=>(S.zp&&S.zp[`${i}-${z}`])||0;
-const bossDone=i=>S.progress[i]>=NODES.length;
-const zonesDone=i=>ZI.every(z=>zp(i,z)>=PER);
-const spotsDone=i=>ZI.reduce((a,z)=>a+zp(i,z),0)+(bossDone(i)?1:0);
-function nodeState(i,j){if(NODES[j]==='boss'){const d=bossDone(i);return{done:d,cur:!d&&zonesDone(i),ahead:!d&&!zonesDone(i)}}
+let TEACHER={};
+const topicOpen=i=>isOpen(i);
+// progress: each topic island has its own 0–4 spots done (kept by topic id); the grade boss opens when all spawned islands are done
+const zp=(i,z)=>(S.zp&&S.zp[`${i}:${tidOf(i,z)}`])||0;
+const bossDone=i=>S.progress[i]>=BOSS_DONE;
+const zonesDone=i=>WORLDS[i].zones.every((_,z)=>zp(i,z)>=PER);
+const spotsDone=i=>WORLDS[i].zones.reduce((a,_,z)=>a+zp(i,z),0)+(bossDone(i)?1:0);
+function nodeState(i,j){if(nodeType(i,j)==='boss'){const d=bossDone(i);return{done:d,cur:!d&&zonesDone(i),ahead:!d&&!zonesDone(i)}}
   const z=zoneOfNode(j),k=j%PER,p=zp(i,z);return{done:p>k,cur:p===k,ahead:p<k}}
 const topIsland=()=>Math.min(WORLDS.length,Math.max(S.unlocked,S.grade||1))-1;
 const level=k=>Math.min(5,1+Math.floor(sk(k).m/20));
@@ -1045,7 +1066,7 @@ Object.entries(EVENTS).forEach(([k,e])=>{const [slot,id,name,icon]=e.item;WARDRO
 const SWATCH={shirt:['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#2fbf71','#5ee7ff','#4f7bff','#7b5cff','#ff7ac3','#ffffff','#5a5a66','#2b2350'],
   pants:['#3b4a7a','#2b2350','#5a4636','#3a6f5a','#8a8a96','#c0583c','#7b5cff','#e8d5b0'],shoes:['#e84a5f','#2b2350','#5a47c9','#ff9f43','#ffffff','#2fbf71','#ffd166','#8a5a33']};
 const HAIRSTYLES=[['short','Short'],['spiky','Spiky'],['long','Long'],['curly','Curly'],['bun','Bun'],['mohawk','Mohawk'],['none','Bald']];
-function progressCount(need){return need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=NODES.length).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
+function progressCount(need){return need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=BOSS_DONE).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
 function itemState(slot,it){const price=it[3];if(price===0||S.owned[slot+':'+it[0]])return{own:true};
   if(price.need==='event'){const ev=EVENTS[price.ev],now=price.ev===EV.key;return{own:false,locked:true,txt:now?`Win it in this month's ${ev.icon} ${ev.name} quest`:`Only from the ${ev.icon} ${ev.name} event`,have:now?Math.min(evState().c,EVENT_GOAL):0,n:now?EVENT_GOAL:1}}
   if(typeof price==='number')return{own:false,price};const have=progressCount(price.need),n=price.n||1;
@@ -1140,8 +1161,8 @@ function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return
 function updateEmotes(dt){G.emotes=(G.emotes||[]).filter(x=>{x.userData.t+=dt;x.position.y=4.2+x.userData.t*.7;x.material.opacity=Math.max(0,1-Math.max(0,x.userData.t-2));if(x.userData.t>3){x.parent&&x.parent.remove(x);return false}return true})}
 function netTick(t,dt){
   if(!NET.id)return;
-  const now=performance.now(),P=G.P.position,mv=G.lastMoving?1:0,key=`${P.x.toFixed(1)},${P.z.toFixed(1)},${mv}`;
-  if(now-NET.lastSend>(key!==NET.lastPos?125:1000)){NET.lastSend=now;NET.lastPos=key;netSend({t:'p',x:P.x,z:P.z,r:G.P.rotation.y,m:mv})}
+  const now=performance.now(),P=G.P.position,mv=G.lastMoving?1:0,key=`${P.x.toFixed(1)},${P.z.toFixed(1)},${mv},${P.y<-20}`;
+  if(now-NET.lastSend>(key!==NET.lastPos?125:1000)){NET.lastSend=now;NET.lastPos=key;netSend({t:'p',x:P.x,z:P.z,r:G.P.rotation.y,m:mv|(P.y<-20?2:0)})}
   const gk=`${S.grade}|${EV.id}|${evState().c}`;if(S.grade&&gk!==NET.gcKey&&now-(NET.gcT||0)>4000){NET.gcKey=gk;NET.gcT=now;netSend({t:'gc',g:S.grade,id:EV.id,c:evState().c})}
   const lk=JSON.stringify([curLook(),S.team]);if(lk!==NET.lookKey){NET.lookKey=lk;netSend({t:'k',look:curLook(),pets:S.team.slice(0,3)})}
   // only draw the 40 nearest explorers that are close enough to see
@@ -1154,10 +1175,12 @@ function netTick(t,dt){
     o.g.position.x=jump?o.tx:o.g.position.x+(o.tx-o.g.position.x)*f;o.g.position.z=jump?o.tz:o.g.position.z+(o.tz-o.g.position.z)*f;
     let dr=o.tr-o.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.g.rotation.y+=dr*f;
     if(!o.shown)return;if(o.dirty)buildOther(o);
-    animOf(o.model)(t+o.id,o.mv?1:0);if(o.dance&&performance.now()<o.dance)o.model.rotation.y+=dt*12;else o.model.rotation.y=0;
+    const oy=(o.mv&2)?CAVE_Y:groundY(v3(o.g.position.x,0,o.g.position.z)),sea=!(o.mv&2)&&oy<-.5;o.g.position.y=oy;
+    if(sea&&!o.boat){o.boat=makeBoat('#5ec8ff');o.g.add(o.boat)}if(o.boat)o.boat.visible=sea;o.model.position.y=sea?.45:0;
+    animOf(o.model)(t+o.id,(o.mv&1)&&!sea?1:0);if(o.dance&&performance.now()<o.dance)o.model.rotation.y+=dt*12;else o.model.rotation.y=0;
     let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
       if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
-      x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=0;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
+      x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=o.g.position.y;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
     if(o.mv&&o.look.trail&&o.look.trail!=='none')spawnTrail(o,o.look.trail,dt,o.g.position)});
 }
 
@@ -1507,7 +1530,7 @@ const MB_TITLES=['Captain','Professor','Sir','Lady','Doctor','Baron','Duchess','
 const TOPIC_WORD={place:'Digit',addsub:'Sum',muldiv:'Times',measure:'Clock',frac:'Fraction',geo:'Shape',dec:'Decimal',word:'Story',ratio:'Ratio',alg:'Variable',compare:'Compare',pattern:'Pattern',
   money:'Penny',simp:'Simplify',factors:'Factor',mixed:'Mixed',volume:'Cube',order:'Order',expo:'Power',integers:'Minus',stats:'Average',circle:'Circle',pct:'Percent',expr:'Algebra',pythag:'Triangle',slope:'Slope'};
 const MB_HATS=['crown','top','wizard','party','pirate','cap','grad','chef'];
-function miniBossInfo(i,z){const n=i*ZONES+z,b=MB_BASE[(n*7)%MB_BASE.length];
+function miniBossInfo(i,z){const n=hashStr(tidOf(i,z)+':'+i)%9973,b=MB_BASE[(n*7)%MB_BASE.length];
   return{base:b[0],name:`${MB_TITLES[(n*5)%MB_TITLES.length]} ${TOPIC_WORD[WORLDS[i].zones[z][0]]} ${b[1]}`,hat:MB_HATS[n%MB_HATS.length],hue:(n*.137)%1,glasses:n%3===0}}
 function makeMiniBoss(i,z){const info=miniBossInfo(i,z),sp={...PETSPEC[info.base]},rc=c=>c?'#'+new THREE.Color(c).offsetHSL(info.hue,.05,0).getHexString():c;
   sp.c=rc(sp.c);if(sp.belly)sp.belly=rc(sp.belly);if(sp.wingC)sp.wingC=rc(sp.wingC);sp.hat=info.hat;sp.glasses=info.glasses;sp.brow=sp.brow||'#2b2350';return makeCreature(sp)}
@@ -1526,43 +1549,33 @@ function portrait(key,build){if(portraitCache[key])return portraitCache[key];if(
     PR.cam.position.set(c.x,c.y+sz*.35,c.z+sz*1.75);PR.cam.lookAt(c);PR.r.render(PR.sc,PR.cam);const url=PR.r.domElement.toDataURL();PR.sc.remove(o);return portraitCache[key]=url}catch(e){return null}}
 function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return src?`<img class="pimg" src="${src}" width="${size}" height="${size}" alt="${PET[id].n}" draggable="false">`:PET[id].e}
 
-// ================= 3D world: a hub island + 10 topic islands joined by bridges =================
+// ================= 3D world: an open sea. Hatchery Plaza in the middle, every grade's home island far out, its topic islands scattered around it =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
-const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=30,SPOKE=90,STEP=200,TREASURES=7;
+const PLAZA_HUB=8,N=WORLDS.length,HUB_R=30,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=14,HOME_R=820,SEA_LIMIT=1500;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
 const angTo=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 const perpA=a=>v3(Math.cos(a),0,-Math.sin(a));
-// Each grade is a star: a grade hub island in the middle with its own 4 topic islands around it.
-// The grade hubs are linked in a zig-zag chain: main plaza → Grade 1 → Grade 2 → … → Grade 8.
-const RAW=(()=>{const a=[];for(let k=0;k<=WORLDS.length;k++)a.push([k*STEP,0]);const mx=a[a.length-1][0]/2;return a.map(([x,z])=>[x-mx,z])})();
-const PLZ=v3(RAW[0][0],0,RAW[0][1]);                    // the main plaza
-const islC=i=>v3(RAW[i+1][0],0,RAW[i+1][1]);            // grade i's hub island
-const prevC=i=>i?islC(i-1):PLZ.clone();
-const nextC=i=>i<N-1?islC(i+1):null;
-const hubAng=i=>angTo(islC(i),prevC(i));                 // the way you came in
-const exitAng=i=>i<N-1?angTo(islC(i),nextC(i)):null;     // the bridge on to the next grade
-const islAng=i=>angTo(PLZ,islC(i));
-const dirOut=i=>polar(1,islAng(i));
-const perpOf=i=>perpA(islAng(i));
-// the 4 topic islands sit in the free directions around the hub (60° apart, away from the chain bridges)
-const slotAngs=i=>{const e=hubAng(i),out=[];for(let k=1;k<=7;k++)if(k!==4)out.push(e+k*Math.PI/4);return out};
-const tiAng=(i,z)=>slotAngs(i)[z];
-const tiC=(i,z)=>islC(i).add(polar(SPOKE,tiAng(i,z)));
-const tiLanding=(i,z)=>tiC(i,z).add(polar(TI_R-1.6,tiAng(i,z)+Math.PI));
-// challenge spots: 3 on each topic island (star, star, egg/chest); the boss waits in the middle of the grade hub
-const SPOT=[[-14,6],[-4,-6],[6,6],[17,0]];
-const nodePos=(i,j)=>{if(NODES[j]==='boss')return islC(i);const z=zoneOfNode(j),[d,w]=SPOT[j%PER],a=tiAng(i,z);return tiC(i,z).add(polar(d,a)).addScaledVector(perpA(a),w)};
-const standPos=(i,z)=>{const a=tiAng(i,z);return tiC(i,z).add(polar(TI_R-7,a+Math.PI)).addScaledVector(perpA(a),-7)};
-const tiLandmarkPos=(i,z)=>{const a=tiAng(i,z);return tiC(i,z).add(polar(4,a)).addScaledVector(perpA(a),-16)};
-const ZTINT=[1,1.08,.92,1.04,.96,1.12];
-const guidePos=i=>islC(i).add(polar(9,hubAng(i)+.6));
+const PLZ=v3(0,0,0);                                        // the main plaza
+const homeAng=i=>(i+.5)/N*Math.PI*2;
+const homeC=i=>polar(HOME_R,homeAng(i));                    // grade i's home island (guide + grade boss)
+const islC=homeC;
+// Where topic islands can appear: scattered in each grade's own slice of the sea. Always the same places,
+// so when the teacher spawns a new topic it shows up in the next free spot (closest to the home island first).
+const SLOTS=(()=>{const all=[];return WORLDS.map((w,i)=>{const r=mulberry(1000+i*77),c=homeC(i),out=[],half=Math.PI/N*.82;
+  for(let t=0;out.length<MAX_SPAWN&&t<30000;t++){const gap=t<15000?160:135,q=polar(540+r()*680,homeAng(i)+(r()*2-1)*half);
+    if(q.distanceTo(c)<150||all.some(o=>o.distanceTo(q)<gap))continue;out.push(q);all.push(q)}
+  out.sort((a,b)=>a.distanceTo(c)-b.distanceTo(c));return out})})();
+const tiC=(i,z)=>SLOTS[i][z].clone();
+const caveC=(i,z)=>tiC(i,z);                                // each island's cave is a hidden room deep underneath it
+// challenge spots along the island path (distance along the island, sideways)
+const SPOT=[[-24,8],[-8,-10],[8,10],[26,0]];
+const ZTINT=[1,1.08,.92,1.04,.96,1.12,1.02,.94,1.1,.98];
 function spotNear(c,rng,rmin,rmax){const r=Math.sqrt(rmin*rmin+rng()*(rmax*rmax-rmin*rmin));return c.clone().add(polar(r,rng()*Math.PI*2))}
 const tint=(c,f)=>{const col=new THREE.Color(c);if(f<=1)col.multiplyScalar(f);else col.lerp(new THREE.Color('#ffffff'),f-1);return '#'+col.getHexString()};
 const LANDMARKS=['lighthouse','windmill','geode','clocktower','rainbow','pyramid','volcano','book','igloo','castle'];
-// the size of the whole world (for the map)
-const WB=(()=>{let x0=PLZ.x-HUB_R,x1=PLZ.x+HUB_R,z0=PLZ.z-HUB_R,z1=PLZ.z+HUB_R;const grow=(c,r)=>{x0=Math.min(x0,c.x-r);x1=Math.max(x1,c.x+r);z0=Math.min(z0,c.z-r);z1=Math.max(z1,c.z+r)};
-  for(let i=0;i<WORLDS.length;i++){grow(islC(i),GH_R);for(const z of ZI)grow(tiC(i,z),TI_R)}return{cx:(x0+x1)/2,cz:(z0+z1)/2,ext:Math.max(x1-x0,z1-z0)/2+10}})();
+// the size of the whole world (for the big map)
+const WB=(()=>{let m=HUB_R;SLOTS.flat().forEach(q=>m=Math.max(m,q.length()+TI_R+30));return{cx:0,cz:0,ext:m}})();
 const texCache={};
 function emojiTex(e){if(texCache[e])return texCache[e];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.font='96px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,74);
@@ -1594,35 +1607,35 @@ function initWorld(){
   if(!window.THREE){$('#loading').textContent='The 3D world needs an internet connection to load. Check your connection and refresh.';return false}
   const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(R.domElement);
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe3ff');scene.fog=new THREE.Fog('#bfe3ff',140,360);
-  const cam=new THREE.PerspectiveCamera(50,1,.1,1000);
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe3ff');scene.fog=new THREE.Fog('#bfe3ff',150,430);
+  const cam=new THREE.PerspectiveCamera(50,1,.1,520);
   scene.add(new THREE.HemisphereLight('#ffffff','#9ab88a',.78));
   const sun=new THREE.DirectionalLight('#fff4dd',.85);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:170});scene.add(sun,sun.target);
-  Object.assign(G,{R,scene,cam,sun,anim:[],staticTriggers:[],triggers:[],nodes:[],domes:[],chests:[],bridges:[],cs:[],tis:[],clock:new THREE.Clock()});
-  for(let i=0;i<N;i++){G.cs.push(islC(i));G.tis.push(ZI.map(z=>tiC(i,z)))}
+  Object.assign(G,{R,scene,cam,sun,anim:[],staticTriggers:[],triggers:[],nodes:[],domes:[],chests:[],cs:[],tis:[],isls:[],islets:[],caves:[],collects:[],ropes:[],clock:new THREE.Clock()});
+  for(let i=0;i<N;i++){G.cs.push(homeC(i));G.tis.push([]);G.isls.push([])}
   const rng=mulberry(42);
-  // sea + far-off islets
-  const sea=add(mesh(new THREE.CircleGeometry(1500,64),mat('#4fb3ee'),0,-1.7,0,false));sea.rotation.x=-Math.PI/2;
+  // the open sea, with gentle waves around the player and little sandbars to sail past
+  const sea=add(mesh(new THREE.CircleGeometry(SEA_LIMIT+900,64),mat('#4fb3ee'),0,-1.7,0,false));sea.rotation.x=-Math.PI/2;
   const wg=new THREE.PlaneGeometry(320,320,64,64);wg.rotateX(-Math.PI/2);const water=add(new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:'#4cb5f0',flatShading:true})));water.position.y=-1.25;
   const wpos=wg.attributes.position,wbase=Float32Array.from(wpos.array);
-  G.anim.push(t=>{const px=Math.round(G.P.position.x/5)*5,pz=Math.round(G.P.position.z/5)*5;water.position.x=px;water.position.z=pz;
+  G.anim.push(t=>{const px=Math.round(G.P.position.x/5)*5,pz=Math.round(G.P.position.z/5)*5;water.position.x=px;water.position.z=pz;water.visible=G.P.position.y>-20;
     for(let k=0;k<wpos.count;k++){const x=wbase[k*3]+px,z=wbase[k*3+2]+pz;wpos.array[k*3+1]=Math.sin(x*.18+t*1.4)*.22+Math.cos(z*.15+t*1.1)*.2}wpos.needsUpdate=true});
-  for(let k=0;k<22;k++){const p=v3(WB.cx,0,WB.cz).add(polar(WB.ext+40+rng()*110,rng()*Math.PI*2)),s=3+rng()*5;
+  G.collect=[];
+  for(let k=0,tries=0;k<70&&tries<2000;tries++){const p=polar(120+rng()*1250,rng()*Math.PI*2),s=3+rng()*6;
+    if(p.length()<HUB_R+40||G.cs.some(c=>c.distanceTo(p)<GH_R+40)||SLOTS.flat().some(c=>c.distanceTo(p)<TI_R+45))continue;k++;
     add(mesh(new THREE.CylinderGeometry(s,s*1.3,2,9),mat('#f2deb0'),p.x,-1,p.z,false));
-    if(rng()<.7)decor('palm',p.clone().add(v3(0,0,0)),rng)}
+    if(rng()<.6)decor('palm',p.clone(),rng);else if(rng()<.5)add(mesh(new THREE.DodecahedronGeometry(1.5+rng()*2,0),mat('#9aa0a8'),p.x,-.2,p.z))}
+  flushCollect();
   // the main plaza, full of life
   buildHub(rng);
   buildEvent(rng);
-  // bridges: plaza → Grade 1 hub → Grade 2 hub → …, and from every grade hub out to its 4 topic islands
-  G.collect=[];
-  for(let i=0;i<N;i++){const a=prevC(i),b=islC(i),u=b.clone().sub(a).normalize();bridge(a.clone().addScaledVector(u,(i?GH_R:HUB_R)-1.5),b.clone().addScaledVector(u,-(GH_R-1.5)),true);
-    for(const z of ZI){const t=tiAng(i,z);bridge(islC(i).add(polar(GH_R-1.5,t)),tiC(i,z).add(polar(TI_R-1.5,t+Math.PI)),true)}}
-  flushCollect();
-  // grade lands
-  WORLDS.forEach((w,i)=>buildIsland(w,i,rng));
-  // player
+  // every grade: a home island + the topic islands the teacher spawned
+  WORLDS.forEach((w,i)=>buildHome(w,i,rng));
+  G.islAll=[...G.isls.flat(),...G.islets];
+  // player (+ a little sailing boat that appears whenever you're on the water)
   const P=new THREE.Group();G.model=makeHuman(playerLook('guest'));P.add(G.model);P.position.copy(PLZ).add(v3(0,0,8));scene.add(P);G.P=P;
+  G.boat=makeBoat();G.boat.visible=false;P.add(G.boat);
   cam.position.copy(P.position).add(v3(0,16,20));cam.lookAt(P.position);
   G.marker=add(mesh(new THREE.TorusGeometry(.8,.1,5,24),mat('#7b5cff',{emissive:'#7b5cff'}),0,.12,0,false));G.marker.rotation.x=Math.PI/2;G.marker.visible=false;
   G.pets=[];
@@ -1631,10 +1644,10 @@ function initWorld(){
   let down=null;
   R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
   R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>12)return;down=null;
-    v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);
-    if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,.12,hit.z);G.marker.visible=true;G.markerT=1}});
+    v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);plane.constant=-G.P.position.y;
+    if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
-  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
     if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
@@ -1644,6 +1657,14 @@ function initWorld(){
   R.setAnimationLoop(tick);
   return true;
 }
+function makeBoat(c='#e84a5f'){const g=new THREE.Group();
+  const hull=mesh(new THREE.CylinderGeometry(1.5,1.05,1,8),mat('#b07a4a'),0,-.05,0);hull.scale.set(1,1,1.9);g.add(hull);
+  const deck=mesh(new THREE.CylinderGeometry(1.32,1.32,.1,8),mat('#d9a066'),0,.42,0,false);deck.scale.set(1,1,1.9);g.add(deck);
+  const rim=mesh(new THREE.TorusGeometry(1.45,.13,4,8),mat(c),0,.46,0,false);rim.rotation.x=Math.PI/2;rim.scale.set(1,1.9,1);g.add(rim);
+  g.add(mesh(CYL(.08,.08,3.6,5),mat('#5a4636'),0,2.2,1.4));
+  const sail=mesh(new THREE.ConeGeometry(1.2,2.8,3),mat('#fffaf0'),0,2.5,1.2,false);sail.scale.z=.15;g.add(sail);
+  const flag=mesh(BOX(.5,.3,.04),mat(c),.25,4.05,1.4,false);g.add(flag);
+  return g}
 function baseIsland(c,r,color){
   if(color)add(mesh(new THREE.CylinderGeometry(r,r-1,1.2,64),mat(color),c.x,-.6,c.z,false));
   add(mesh(new THREE.CylinderGeometry(r+2.6,r+4.2,1,64),mat('#f2deb0'),c.x,-1.05,c.z,false));
@@ -1685,13 +1706,10 @@ function buildHub(rng){
     const l=add(labelSprite(name));l.position.set(p.x,4.6,p.z);l.scale.multiplyScalar(.7);
     G.staticTriggers.push({id:'hub-'+kind,kind,pos:p.clone().add(PLZ),r:2.8})});
   G.collect=[];
-  const ex=angTo(PLZ,islC(0)),nearGate=a=>Math.abs(Math.atan2(Math.sin(a-ex),Math.cos(a-ex)))<.42;
-  // the gate to Grade 1: lamp posts with bunting, and a big sign
-  {const ends=[-1,1].map(sg=>polar(HUB_R-3,ex+sg*.15));
-    ends.forEach(q=>{add(mesh(CYL(.12,.15,3.4,6),mat('#5a4636'),q.x,1.7,q.z));add(mesh(ICO(.38,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.55,q.z,false))});
-    for(let k=1;k<10;k++){const f=k/10,q=ends[0].clone().lerp(ends[1],f),fl=add(mesh(CONE(.22,.45,3),mat(cols[k%6]),q.x,3.2-Math.sin(f*Math.PI)*.6,q.z,false));fl.rotation.x=Math.PI}
-    const sp=polar(HUB_R-6,ex+.32);add(mesh(CYL(.12,.14,2.6,5),mat('#8a5a33'),sp.x,1.3,sp.z));
-    const sg=add(labelSprite('🗺️ Grades 1 → 8 this way!'));sg.position.set(sp.x,3.1,sp.z);sg.scale.multiplyScalar(.6)}
+  const gates=WORLDS.map((w,i)=>homeAng(i)),nearGate=a=>gates.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<.2);
+  // a dock and a signpost for every grade, pointing out to sea
+  WORLDS.forEach((w,i)=>{const a=gates[i],q=polar(HUB_R-4.5,a);add(mesh(CYL(.12,.14,2.8,5),mat('#8a5a33'),q.x,1.4,q.z));
+    const s=add(labelSprite(`${w.icon} Grade ${w.grade} ⛵`));s.position.set(q.x,3.3+(i%2)*1.1,q.z);s.scale.multiplyScalar(.55);dock(polar(HUB_R-1,a),a)});
   // lamps around the edge
   for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.1;if(nearGate(a))continue;const q=polar(HUB_R-2.2,a);
     add(mesh(CYL(.12,.15,3,6),mat('#5a4636'),q.x,1.5,q.z));add(mesh(ICO(.34,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.15,q.z,false))}
@@ -1744,79 +1762,167 @@ function buildEvent(rng){
     G.anim.push(t=>{const P=G.P.position;G.fx.forEach(sp=>{if(sp.position.y<0||sp.position.distanceTo(P)>40)sp.position.set(P.x+(Math.random()-.5)*60,12+Math.random()*10,P.z+(Math.random()-.5)*50);
       sp.position.y-=sp.userData.dy*.016;sp.position.x+=Math.sin(t+sp.userData.ph)*.02})})}
 }
-// ---------- a grade: hub island in the middle + 4 unique topic islands around it ----------
+// ---------- a grade: a home island (guide + grade boss) with its spawned topic islands scattered in the sea around it ----------
 function stoneLine(a,b,rng){const n=Math.ceil(a.distanceTo(b)/1.7),out=[];for(let s=1;s<n;s++)out.push(a.clone().lerp(b,s/n));return out}
 function rimRocks(c,r,ground,ends,rng,n){for(let k=0;k<n;k++){const q=c.clone().add(polar(r-.3,k/n*Math.PI*2+rng()*.1));if(ends.some(e=>e.distanceTo(q)<7))continue;
   const s=1.3+rng()*1.9,m=add(mesh(new THREE.DodecahedronGeometry(s,0),mat(shade(ground,.72)),q.x,-.7+rng()*.5,q.z));m.scale.set(1,.5+rng()*.4,1);m.rotation.set(rng(),rng()*3,rng())}}
 function lockDome(c,r){const dome=add(mesh(new THREE.SphereGeometry(r+2,28,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:'#a98bff',transparent:true,opacity:.28,depthWrite:false,emissive:'#5b3fd6',emissiveIntensity:.25}),c.x,-.5,c.z,false));
-  const lock=makePadlock();lock.scale.setScalar(r>30?3.4:2.8);lock.position.set(0,r+5,0);dome.add(lock);G.anim.push(t=>{lock.rotation.y=t*.5});dome.userData={label:null,text:'',h:r+10};return dome}
+  const lock=makePadlock();lock.scale.setScalar(r>30?3.4:2.8);lock.position.set(0,r+5,0);dome.add(lock);G.anim.push(t=>{if(dome.visible)lock.rotation.y=t*.5});dome.userData={label:null,text:'',h:r+10};return dome}
 function setDomeLabel(d,text){if(d.userData.text===text)return;d.userData.text=text;if(d.userData.label)d.remove(d.userData.label);const l=labelSprite(text);l.scale.multiplyScalar(1.3);l.position.set(0,d.userData.h,0);d.add(l);d.userData.label=l}
 function lessonStand(p,ang){const g=new THREE.Group();g.position.copy(p);g.rotation.y=ang;
   g.add(mesh(CYL(.5,.7,1.3,6),mat('#8a5a33'),0,.65,0));const b1=mesh(BOX(.8,.08,1.1),mat('#7b2d26'),-.38,1.45,0),b2=mesh(BOX(.8,.08,1.1),mat('#7b2d26'),.38,1.45,0);b1.rotation.z=.25;b2.rotation.z=-.25;g.add(b1,b2);
   const pg=mesh(BOX(1.4,.06,1),mat('#fffaf0'),0,1.52,0);g.add(pg);const ic=sprite('📖',1.2);ic.position.y=2.6;g.add(ic);add(g);G.anim.push(t=>{ic.position.y=2.6+Math.sin(t*2.5+p.x)*.2});return g}
-function buildIsland(w,i,rng){
-  const C=islC(i);G.cs[i]=C;G.tis[i]=ZI.map(z=>tiC(i,z));
-  const ends=G.bridges.flatMap(b=>[b.a,b.b]);
-  // ---- the grade hub ----
+function dock(p,ang){const g=new THREE.Group();g.position.copy(p);g.rotation.y=ang;g.add(mesh(BOX(3,.3,8),mat('#b07a4a'),0,-.25,3));
+  for(const x of[-1.3,1.3])for(const z of[0,3,6])g.add(mesh(CYL(.15,.15,2,5),mat('#8a5a33'),x,-.8,z));add(g)}
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+// terrain: gentle hills, flattened along the paths and around everything you need to reach
+function heightAt(isl,p){if(!isl||!isl.hills)return 0;const dx=p.x-isl.c.x,dz=p.z-isl.c.z,r=Math.hypot(dx,dz);if(r>=isl.r)return 0;
+  let h=0;for(const k of isl.hills){const d2=(p.x-k.x)**2+(p.z-k.z)**2;h+=k.h*Math.exp(-d2/(k.r*k.r))}if(h<.02)return 0;
+  let m=1e9;for(const q of isl.flat){const d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<m)m=d}
+  return h*smooth(3,7,Math.sqrt(m))*smooth(0,7,isl.r-r)}
+function onRope(p){return G.ropes.some(b=>S.puz[b.key]&&segDist(p,b.a,b.b)<1.5)}
+function groundY(p){const a=areaAt(p);if(!a)return p.y;if(a.cave)return CAVE_Y;if(a.sea)return onRope(p)?0:-.95;return a.isl?heightAt(a.isl,p):0}
+function terrainMesh(isl,color){const K=22,Sg=84,pos=[],col=[],idx=[],base=new THREE.Color(color),hi=base.clone().lerp(new THREE.Color('#ffffff'),.25),c=new THREE.Color();
+  for(let k=0;k<=K;k++){const r=isl.r*k/K;for(let s=0;s<(k?Sg:1);s++){const q=isl.c.clone().add(polar(r,s/Sg*Math.PI*2)),h=heightAt(isl,q);pos.push(q.x,h,q.z);c.copy(base).lerp(hi,Math.min(1,h/9));col.push(c.r,c.g,c.b)}}
+  for(let s=0;s<Sg;s++)idx.push(0,1+s,1+(s+1)%Sg);
+  for(let k=1;k<K;k++){const a0=1+(k-1)*Sg,b0=1+k*Sg;for(let s=0;s<Sg;s++){const s1=(s+1)%Sg;idx.push(a0+s,b0+s,b0+s1,a0+s,b0+s1,a0+s1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide}));m.receiveShadow=true;G.scene.add(m);
+  G.scene.add(mesh(new THREE.CylinderGeometry(isl.r,isl.r-1,1.2,64,1,true),mat(color),isl.c.x,-.62,isl.c.z,false))}
+// scenery that knows about hills
+function decorAt(type,q,rng){const n0=G.collect.length;decor(type,q,rng);if(q.y)for(let k=n0;k<G.collect.length;k++)G.collect[k].position.y+=q.y}
+const COLLECT=['🐚','💎','🦴','🪶','🍁','⚙️','⭐','🌸','🔮','🪙','🌰','🍄','🦋','🧭','🗝️','🎈'];
+const colEmoji=(i,z)=>COLLECT[hashStr(tidOf(i,z)+'c'+i)%COLLECT.length];
+function addCollectible(i,z,k,q){const em=colEmoji(i,z),sp=sprite(em,1.3);sp.position.copy(q).setY(q.y+1.2);G.scene.add(sp);const ph=k+i+z;
+  G.anim.push(t=>{if(sp.visible)sp.position.y=q.y+1.2+Math.sin(t*2.4+ph)*.25});
+  G.collects.push({sp,pos:q,key:`${i}:${tidOf(i,z)}:${k}`,em,i,z})}
+function buildHome(w,i,rng){
+  const C=homeC(i),toHub=angTo(C,PLZ);
   baseIsland(C,GH_R,'#efe3c8');
   add(mesh(new THREE.TorusGeometry(GH_R-4,.45,4,48),mat(w.ground),C.x,.05,C.z,false)).rotation.x=Math.PI/2;
   add(mesh(new THREE.TorusGeometry(PLAZA_HUB,.3,4,40),mat('#d9c39a'),C.x,.05,C.z,false)).rotation.x=Math.PI/2;
-  G.collect=[];rimRocks(C,GH_R,'#d8c9ae',ends,rng,26);
-  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;if(ends.some(e=>e.distanceTo(C.clone().add(polar(GH_R-2.5,a)))<5))continue;const q=C.clone().add(polar(GH_R-2.5,a));
+  const dockAt=C.clone().add(polar(GH_R-1,toHub));
+  G.collect=[];rimRocks(C,GH_R,'#d8c9ae',[dockAt],rng,26);
+  for(let k=0;k<12;k++){const q=C.clone().add(polar(GH_R-2.5,k/12*Math.PI*2+.13));
     add(mesh(CYL(.12,.15,3,6),mat('#5a4636'),q.x,1.5,q.z));add(mesh(ICO(.34,1),mat('#fff1a8',{emissive:'#ffd166',emissiveIntensity:.9}),q.x,3.15,q.z,false))}
-  flushCollect();
-  const hubPath=[];const toEdge=a=>stoneLine(C.clone().add(polar(PLAZA_HUB,a)),C.clone().add(polar(GH_R-1.5,a)),rng);
-  hubPath.push(...toEdge(hubAng(i)));if(i<N-1)hubPath.push(...toEdge(exitAng(i)));for(const z of ZI)hubPath.push(...toEdge(tiAng(i,z)));
-  const gSign=add(labelSprite(`${w.icon} ${w.title}`));gSign.position.copy(C.clone().add(polar(GH_R-5,hubAng(i)))).setY(6.5);gSign.scale.multiplyScalar(1.1);
-  if(i<N-1){const ns=add(labelSprite(`Next: Grade ${WORLDS[i+1].grade} →`));ns.position.copy(C.clone().add(polar(GH_R-5,exitAng(i)))).setY(5);ns.scale.multiplyScalar(.8)}
-  w.zones.forEach((z,k)=>{const q=C.clone().add(polar(GH_R-5,tiAng(i,k)));const l=add(labelSprite(`${k+1}. ${TOPIC_ICON[z[0]]} ${z[3]}`));l.position.set(q.x,3.6,q.z);l.scale.multiplyScalar(.6)});
-  const gp=guidePos(i);add(mesh(new THREE.CylinderGeometry(1.3,1.5,.5,10),mat('#ffffff'),gp.x,.25,gp.z));
-  const gs=add(GUIDES[OLD_IDX[i]]());gs.position.set(gp.x,.5,gp.z);gs.rotation.y=hubAng(i);
+  dock(dockAt,toHub);flushCollect();
+  const gSign=add(labelSprite(`${w.icon} ${w.title}`));gSign.position.copy(C.clone().add(polar(GH_R-6,toHub))).setY(6.5);gSign.scale.multiplyScalar(1.2);
+  const hl=add(labelSprite('🏠 Plaza this way'));hl.position.copy(C.clone().add(polar(GH_R-2,toHub))).setY(3.2);hl.scale.multiplyScalar(.5);
+  const gp=C.clone().add(polar(9,toHub+.6));G.guides=G.guides||[];G.guides[i]=gp;add(mesh(new THREE.CylinderGeometry(1.3,1.5,.5,10),mat('#ffffff'),gp.x,.25,gp.z));
+  const gs=add(GUIDES[OLD_IDX[i]]());gs.position.set(gp.x,.5,gp.z);gs.rotation.y=toHub;
   G.anim.push(t=>{animOf(gs)(t+i,0);const dx=G.P.position.x-gp.x,dz=G.P.position.z-gp.z;if(dx*dx+dz*dz<160){let d=Math.atan2(dx,dz)-gs.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));gs.rotation.y+=d*.06}});
   const bub=add(sprite('💬',1.4));bub.position.set(gp.x+1.2,4,gp.z);G.anim.push(t=>{bub.position.y=4+Math.sin(t*3+i)*.2});
   const gl=add(labelSprite('📖 Lesson'));gl.scale.multiplyScalar(.6);gl.position.set(gp.x,5.2,gp.z);
   G.staticTriggers.push({id:'guide'+i,kind:'guide',w:i,pos:gp,r:2.2});
-  // ---- the 4 topic islands, each with its own look ----
-  const stones=[...hubPath];G.chests[i]=[];G.domes[i]={hub:null,ti:[]};
-  w.zones.forEach((zone,z)=>{const T=tiC(i,z),a=tiAng(i,z),ground=tint(w.ground,ZTINT[z]);
-    baseIsland(T,TI_R,ground);
-    G.collect=[];rimRocks(T,TI_R,ground,ends,rng,30);flushCollect();
-    const L=tiLanding(i,z),spots=[0,1,2,3].map(k=>nodePos(i,z*PER+k)),path=[L,...spots];
-    for(let k=0;k<path.length-1;k++)stones.push(...stoneLine(path[k],path[k+1],rng));
-    const sp=standPos(i,z);lessonStand(sp,a+Math.PI);
-    const zl=add(labelSprite(`${z+1}. ${TOPIC_ICON[zone[0]]} ${zone[3]}`));zl.position.set(sp.x,4.4,sp.z);zl.scale.multiplyScalar(.75);
-    G.staticTriggers.push({id:`zl${i}-${z}`,kind:'zlesson',w:i,z,pos:sp,r:2});
-    const lm=tiLandmarkPos(i,z);landmark(LANDMARKS[(i*3+z*2+1)%LANDMARKS.length],lm,i*4+z);
-    const avoid=[...path,sp,lm,...stones.filter((_,k)=>k%2===0)];
-    // one hidden treasure chest per topic island
-    for(let tries=0;tries<200;tries++){const q=spotNear(T,rng,6,TI_R-5);if(avoid.some(o=>o.distanceTo(q)<(o===lm?10:5)))continue;avoid.push(q);addChest(i,z,q,rng);break}
-    G.collect=[];for(let k=0;k<60;k++){const q=spotNear(T,rng,2,TI_R-3);if(avoid.some(o=>o.distanceTo(q)<(o===lm?9:3.4)))continue;decor(w.deco,q,rng)}flushCollect();
-    if(['tree','forest','cloud','cactus','shapes','crystal'].includes(w.deco)){const n=320,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color(),m4=new THREE.Matrix4();let k=0;
-      for(let tries=0;k<n&&tries<n*3;tries++){const q=spotNear(T,rng,.5,TI_R-2);if(path.some(o=>o.distanceTo(q)<1.6))continue;m4.makeRotationY(rng()*3);m4.setPosition(q.x,.22,q.z);gi.setMatrixAt(k,m4);col.set(shade(ground,.68+rng()*.25));gi.setColorAt(k,col);k++}
-      gi.count=k;gi.receiveShadow=true;add(gi)}
-    G.domes[i].ti[z]=lockDome(T,TI_R)});
-  // a treasure on the hub too
-  for(let tries=0;tries<200;tries++){const q=spotNear(C,rng,PLAZA_HUB+3,GH_R-4);if(stones.some(o=>o.distanceTo(q)<3)||q.distanceTo(gp)<4)continue;addChest(i,6,q,rng);break}
-  const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
-  stones.forEach((q,k)=>{m4.makeRotationY(rng()*3);m4.setPosition(q.x,.05,q.z);inst.setMatrixAt(k,m4)});inst.receiveShadow=true;add(inst);
-  // challenge spots
-  G.nodes[i]=NODES.map((t,j)=>{const q=nodePos(i,j),boss=t==='boss',g=new THREE.Group();g.position.copy(q);
-    const mini=t==='mini';
-    g.add(mesh(new THREE.CylinderGeometry(boss?2.8:mini?2.1:1.5,boss?3.2:mini?2.4:1.8,boss?1.6:mini?1:.6,10),mat(mini?'#f3e9d2':'#ffffff'),0,boss?.8:mini?.5:.3,0));
-    const ring=mesh(new THREE.TorusGeometry(boss?3.3:mini?2.6:1.9,.18,6,28),new THREE.MeshLambertMaterial({color:'#ffd166',emissive:'#ffb627',emissiveIntensity:.6}),0,.15,0,false);ring.rotation.x=Math.PI/2;g.add(ring);
-    const zz=zoneOfNode(j),sp=boss?BOSSES[OLD_IDX[i]]():mini?makeMiniBoss(i,zz):t==='egg'?makeEgg():t==='chest'?makeGift():makeStar(),base=boss?2.4:mini?1.7:t==='q'?1.1:1;sp.scale.setScalar(base);sp.position.y=boss?1.6:mini?1:t==='q'?1.9:.6;
-    if(boss)sp.rotation.y=hubAng(i);if(mini)sp.rotation.y=tiAng(i,zz)+Math.PI;g.add(sp);
-    const tick=sprite('✅',1);tick.position.set(boss?2.5:1,boss?8.8:3.6,0);g.add(tick);
-    if(boss){const l=labelSprite('Boss: '+w.boss[1]);l.position.y=9.6;g.add(l)}
-    if(mini){const l=labelSprite('Guardian: '+miniBossInfo(i,zz).name);l.position.y=5.6;l.scale.multiplyScalar(.75);g.add(l);tick.position.set(1.8,4.8,0)}
-    add(g);const node={g,ring,sp,tick,t,i,j,boss,mini,base,pos:q,phase:rng()*6};
-    G.anim.push(tt=>{const ph=node.phase;if(boss||mini)animOf(sp)(tt+ph,0);else if(t==='q'){sp.rotation.y=tt*1.5+ph;sp.position.y=1.9+Math.sin(tt*2+ph)*.2}else if(t==='egg')sp.rotation.z=Math.sin(tt*3+ph)*.1;else{sp.position.y=.6+Math.abs(Math.sin(tt*2+ph))*.25;sp.rotation.y=Math.sin(tt+ph)*.3}if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
-    return node});
+  // signposts on the beach pointing at each topic island
+  w.zones.forEach((z,k)=>{const a=angTo(C,tiC(i,k)),q=C.clone().add(polar(GH_R-4.5,a));add(mesh(CYL(.1,.12,2.4,5),mat('#8a5a33'),q.x,1.2,q.z));
+    const l=add(labelSprite(`${k+1}. ${TOPIC_ICON[z[0]]} ${z[3]} →`));l.position.set(q.x,3+(k%2)*1.1,q.z);l.scale.multiplyScalar(.5)});
+  G.chests[i]=[];G.domes[i]={hub:null,ti:[]};
+  for(let tries=0;tries<200;tries++){const q=spotNear(C,rng,PLAZA_HUB+3,GH_R-4);if(q.distanceTo(gp)<4||q.distanceTo(dockAt)<6)continue;addChest(i,'home',q,rng,-1);break}
+  // the grade boss waits in the middle
+  const g=new THREE.Group();g.position.copy(C);g.add(mesh(new THREE.CylinderGeometry(2.8,3.2,1.6,10),mat('#ffffff'),0,.8,0));
+  const ring=mesh(new THREE.TorusGeometry(3.3,.18,6,28),new THREE.MeshLambertMaterial({color:'#ffd166',emissive:'#ffb627',emissiveIntensity:.6}),0,.15,0,false);ring.rotation.x=Math.PI/2;g.add(ring);
+  const sp=BOSSES[OLD_IDX[i]]();sp.scale.setScalar(2.4);sp.position.y=1.6;sp.rotation.y=toHub;g.add(sp);const tick=sprite('✅',1);tick.position.set(2.5,8.8,0);g.add(tick);
+  const l=labelSprite('Boss: '+w.boss[1]);l.position.y=9.6;g.add(l);add(g);
+  const node={g,ring,sp,tick,t:'boss',i,j:bossJ(i),boss:true,base:2.4,pos:C.clone(),phase:rng()*6};
+  G.anim.push(tt=>{animOf(sp)(tt+node.phase,0);if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
+  G.nodes[i]=[node];
   G.domes[i].hub=lockDome(C,GH_R);
+  w.zones.forEach((zone,z)=>buildTopic(w,i,z,zone,mulberry(hashStr(zone[5])+i*31)));
 }
-function addChest(i,k,q,rng){const g=new THREE.Group();g.position.copy(q);g.rotation.y=rng()*6;
+function buildTopic(w,i,z,zone,rng){
+  const T=tiC(i,z),a=angTo(T,homeC(i)),out=a+Math.PI,pp=perpA(out),ground=tint(w.ground,ZTINT[z%ZTINT.length]);
+  const at=(d,l)=>T.clone().add(polar(d,out)).addScaledVector(pp,l);
+  const isl={c:T,r:TI_R,i,z,hills:[],flat:[]};G.isls[i][z]=isl;G.tis[i][z]=T;
+  // the path: from the dock across the island, past 3 challenge spots, to the guardian
+  const L=T.clone().add(polar(TI_R-1.6,a)),spots=SPOT.map(([d,l])=>at(d,l)),path=[L,...spots];
+  const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at(4,TI_R-7),islet=at(4,TI_R+15),hill=at(28,-24);
+  const stones=[];for(let k=0;k<path.length-1;k++)stones.push(...stoneLine(path[k],path[k+1],rng));
+  isl.flat.push(...stones,...path,stand,lm,cave,pz,at(4,TI_R-2));
+  // one big hill with a lookout on top, plus a few smaller ones to climb
+  isl.hills.push({x:hill.x,z:hill.z,r:11,h:8.5});
+  for(let k=0,tries=0;k<5&&tries<80;tries++){const q=spotNear(T,rng,8,TI_R-9);if(stones.some(o=>o.distanceTo(q)<9)||[cave,lm,stand,pz,hill].some(o=>o.distanceTo(q)<11))continue;isl.hills.push({x:q.x,z:q.z,r:5+rng()*5,h:2+rng()*3.5});k++}
+  baseIsland(T,TI_R,null);terrainMesh(isl,ground);
+  const dockAt=T.clone().add(polar(TI_R-1,a));
+  G.collect=[];rimRocks(T,TI_R,ground,[dockAt,at(4,TI_R-1)],rng,44);dock(dockAt,a);flushCollect();
+  const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
+  stones.forEach((q,k)=>{m4.makeRotationY(rng()*3);m4.setPosition(q.x,.05,q.z);inst.setMatrixAt(k,m4)});inst.receiveShadow=true;G.scene.add(inst);
+  lessonStand(stand,a);
+  const zl=add(labelSprite(`${z+1}. ${TOPIC_ICON[zone[0]]} ${zone[3]}`));zl.position.set(stand.x,4.4,stand.z);zl.scale.multiplyScalar(.75);
+  const big=add(labelSprite(`${TOPIC_ICON[zone[0]]} ${zone[3]}`));big.position.copy(L).setY(7);big.scale.multiplyScalar(1.1);
+  G.staticTriggers.push({id:`zl${i}-${z}`,kind:'zlesson',w:i,z,pos:stand,r:2});
+  landmark(LANDMARKS[hashStr(zone[5]+i)%LANDMARKS.length],lm,i*10+z);
+  // lookout + telescope on the big hill
+  const top=hill.clone();top.y=heightAt(isl,top);
+  add(mesh(CYL(2.2,2.5,.4,8),mat('#c9b38f'),top.x,top.y-.05,top.z));
+  const tg=new THREE.Group();tg.position.copy(top);const tube=mesh(CYL(.14,.22,1.3,8),mat('#d4a017'),0,1.55,.25);tube.rotation.x=1.1;tg.add(mesh(CYL(.06,.06,1.4,5),mat('#5a4636'),0,.7,0),tube);add(tg);
+  const ll=add(labelSprite('🔭 Lookout'));ll.position.copy(top).setY(top.y+3.4);ll.scale.multiplyScalar(.5);
+  G.staticTriggers.push({id:`lk${i}-${z}`,kind:'lookout',w:i,z,pos:top,r:2.2});
+  // the hidden cave: a rocky entrance outside, a glowing room deep below
+  const ce=new THREE.Group();ce.position.copy(cave);ce.rotation.y=a;
+  [[-2.4,1.6,0,2],[2.4,1.6,0,2],[0,3.6,0,2.4],[-1.4,.9,-2,2.2],[1.4,.9,-2,2.2],[0,2.6,-2.6,2.6]].forEach(([x,y,zz,s])=>{const r=mesh(new THREE.DodecahedronGeometry(s,0),mat('#7d7a86'),x,y,zz);r.rotation.set(x,y,zz);ce.add(r)});
+  ce.add(mesh(new THREE.CircleGeometry(1.8,12),new THREE.MeshBasicMaterial({color:'#120d1c'}),0,1.4,1.3,false));add(ce);
+  const cl=add(labelSprite('🕳️ Cave'));cl.position.copy(cave).setY(6.6);cl.scale.multiplyScalar(.55);
+  G.staticTriggers.push({id:`cv${i}-${z}`,kind:'cave',w:i,z,pos:cave.clone().add(polar(2.2,a)),out:cave.clone().add(polar(5.5,a)),r:1.8});
+  buildCave(w,i,z);
+  // the puzzle: solve the riddles and a rope bridge appears to a little island with treasure
+  const sg=new THREE.Group();sg.position.copy(pz);sg.rotation.y=out+Math.PI/2;sg.add(mesh(CYL(.1,.12,2.2,5),mat('#8a5a33'),0,1.1,0),mesh(BOX(1.6,1,.12),mat('#e8c46a'),0,2.2,0));add(sg);
+  const sl=add(labelSprite('🧩 Puzzle bridge'));sl.position.copy(pz).setY(3.6);sl.scale.multiplyScalar(.55);
+  const pkey=`${i}:${zone[5]}`;
+  G.staticTriggers.push({id:`pz${i}-${z}`,kind:'puzzle',w:i,z,key:pkey,pos:pz,r:2});
+  G.islets.push({c:islet,r:10,i,z,islet:true});
+  G.collect=[];add(mesh(new THREE.CylinderGeometry(10,9,1.2,24),mat(ground),islet.x,-.6,islet.z,false),mesh(new THREE.CylinderGeometry(12,13,1,24),mat('#f2deb0'),islet.x,-1.05,islet.z,false));
+  decor('palm',islet.clone().add(v3(4,0,-3)),rng);decor('palm',islet.clone().add(v3(-5,0,1)),rng);flushCollect();
+  const b0=at(4,TI_R-1.5),b1=at(4,TI_R+6.5),bg=new THREE.Group();G.scene.add(bg);
+  {const d=b1.clone().sub(b0),len=d.length(),ang=Math.atan2(d.x,d.z),n=Math.round(len/.9),side=perpA(ang);
+    for(let k=0;k<n;k++){const q=b0.clone().addScaledVector(d,(k+.5)/n),pl=mesh(BOX(2.4,.18,.7),mat(k%2?'#b07a4a':'#c98d57'),q.x,-.12-Math.sin((k+.5)/n*Math.PI)*.3,q.z);pl.rotation.y=ang;bg.add(pl)}
+    [-1,1].forEach(s=>{const off=side.clone().multiplyScalar(s*1.2);[b0,b1].forEach(e=>bg.add(mesh(CYL(.12,.14,2,5),mat('#8a5a33'),e.x+off.x,.6,e.z+off.z)));
+      const rope=mesh(BOX(.07,.07,len),mat('#e8d3a0'),(b0.x+b1.x)/2+off.x,1.2,(b0.z+b1.z)/2+off.z,false);rope.rotation.y=ang;bg.add(rope)})}
+  G.ropes.push({a:b0,b:b1,key:pkey,g:bg});
+  addChest(i,zone[5]+':p',islet.clone().add(v3(-2,0,2)),rng,z,pkey);
+  // 5 collectibles: hilltop, cave, islet, and 2 hidden around the island
+  {const q=top.clone().add(v3(1.6,0,1.6));q.y=heightAt(isl,q);addCollectible(i,z,0,q)}
+  addCollectible(i,z,1,caveC(i,z).add(v3(5,CAVE_Y,-4)));
+  addCollectible(i,z,2,islet.clone().add(v3(3,0,3)));
+  const avoid=[...path,stand,lm,cave,pz,top];
+  for(let k=3;k<5;k++)for(let tries=0;tries<100;tries++){const q=spotNear(T,rng,14,TI_R-4);if(avoid.some(o=>o.distanceTo(q)<(o===lm?10:6)))continue;q.y=heightAt(isl,q);addCollectible(i,z,k,q);avoid.push(q);break}
+  // scenery
+  G.collect=[];for(let k=0;k<110;k++){const q=spotNear(T,rng,3,TI_R-3);if(avoid.some(o=>o.distanceTo(q)<(o===lm?9:o===top?4:3.6))||stones.some((o,s)=>s%2===0&&o.distanceTo(q)<2.4))continue;q.y=heightAt(isl,q);decorAt(w.deco,q,rng)}flushCollect();
+  if(['tree','forest','cloud','cactus','shapes','crystal','palm'].includes(w.deco)){const n=480,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color();let k=0;
+    for(let tries=0;k<n&&tries<n*3;tries++){const q=spotNear(T,rng,.5,TI_R-2);if(stones.some(o=>o.distanceTo(q)<1.4))continue;m4.makeRotationY(rng()*3);m4.setPosition(q.x,heightAt(isl,q)+.22,q.z);gi.setMatrixAt(k,m4);col.set(shade(ground,.68+rng()*.25));gi.setColorAt(k,col);k++}
+    gi.count=k;gi.receiveShadow=true;G.scene.add(gi)}
+  // challenge spots + the island's guardian
+  [0,1,2,3].forEach(k=>{const j=z*PER+k,t=nodeType(i,j),q=spots[k].clone(),mini=t==='mini',g=new THREE.Group();g.position.copy(q);
+    g.add(mesh(new THREE.CylinderGeometry(mini?2.1:1.5,mini?2.4:1.8,mini?1:.6,10),mat(mini?'#f3e9d2':'#ffffff'),0,mini?.5:.3,0));
+    const ring=mesh(new THREE.TorusGeometry(mini?2.6:1.9,.18,6,28),new THREE.MeshLambertMaterial({color:'#ffd166',emissive:'#ffb627',emissiveIntensity:.6}),0,.15,0,false);ring.rotation.x=Math.PI/2;g.add(ring);
+    const sp=mini?makeMiniBoss(i,z):t==='egg'?makeEgg():t==='chest'?makeGift():makeStar(),base=mini?1.7:t==='q'?1.1:1;sp.scale.setScalar(base);sp.position.y=mini?1:t==='q'?1.9:.6;if(mini)sp.rotation.y=a;g.add(sp);
+    const tick=sprite('✅',1);tick.position.set(mini?1.8:1,mini?4.8:3.6,0);g.add(tick);
+    if(mini){const l=labelSprite('Guardian: '+miniBossInfo(i,z).name);l.position.y=5.6;l.scale.multiplyScalar(.75);g.add(l)}
+    add(g);const node={g,ring,sp,tick,t,i,j,mini,base,pos:q,phase:rng()*6};
+    G.anim.push(tt=>{if(!g.visible)return;const ph=node.phase;if(mini)animOf(sp)(tt+ph,0);else if(t==='q'){sp.rotation.y=tt*1.5+ph;sp.position.y=1.9+Math.sin(tt*2+ph)*.2}else if(t==='egg')sp.rotation.z=Math.sin(tt*3+ph)*.1;else{sp.position.y=.6+Math.abs(Math.sin(tt*2+ph))*.25;sp.rotation.y=Math.sin(tt+ph)*.3}if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
+    G.nodes[i].push(node)});
+  G.domes[i].ti[z]=lockDome(T,TI_R+9);
+}
+// caves: a glowing room deep under the island. Walk into the entrance to go down, step into the gold ring to come back up.
+function buildCave(w,i,z){const C=caveC(i,z),rng=mulberry(hashStr(tidOf(i,z))+7);G.caves.push({c:C,i,z});
+  const cg=new THREE.Group();cg.position.set(C.x,CAVE_Y,C.z);G.scene.add(cg);cg.updateMatrixWorld(true);G.addTo=cg;G.collect=[];
+  add(mesh(new THREE.CylinderGeometry(CAVE_R+1,CAVE_R+1,.6,28),mat('#3b3446'),0,-.3,0,false));
+  for(let k=0;k<12;k++){const q=polar(CAVE_R-1-rng()*1.5,rng()*6.3);const s=add(mesh(CONE(.4+rng()*.3,1.2+rng()*1.2,5),mat('#5d5470'),q.x,6.5,q.z));s.rotation.x=Math.PI}
+  for(let k=0;k<18;k++){const q=polar(CAVE_R+.4,k/18*Math.PI*2),s=1.6+rng()*1.4,r=add(mesh(new THREE.DodecahedronGeometry(s,0),mat(k%2?'#4a4258':'#564c66'),q.x,s*.6,q.z));r.scale.y=1.6+rng()*1.4;r.rotation.set(rng(),rng()*3,rng())}
+  for(let k=0;k<10;k++){const q=polar(CAVE_R-1.8-rng()*2,k/10*Math.PI*2+.3);const c=add(mesh(new THREE.OctahedronGeometry(.6+rng()*.6),mat(['#8f7dff','#5ee7ff','#ff7ac3','#7be0a8'][k%4],{emissive:['#6b4fff','#2fc6e0','#ff5d8f','#2ec27e'][k%4],emissiveIntensity:.7}),q.x,.9,q.z));c.scale.y=2}
+  add(mesh(new THREE.CylinderGeometry(3,3.4,.2,16),mat('#2f86c9',{emissive:'#1f5fa0',emissiveIntensity:.4}),-5,.02,4,false));
+  flushCollect();
+  const ex=v3(0,0,CAVE_R-3);const pr=add(mesh(new THREE.TorusGeometry(1.4,.2,8,24),mat('#ffd166',{emissive:'#ffd166',emissiveIntensity:1}),ex.x,1.6,ex.z,false));G.anim.push(t=>{pr.rotation.y=t});
+  const el=add(labelSprite('⬆️ Way out'));el.position.set(ex.x,3.8,ex.z);el.scale.multiplyScalar(.55);
+  const nl=add(labelSprite(`🕳️ ${w.zones[z][3]} cave`));nl.position.set(0,7,0);nl.scale.multiplyScalar(.7);
+  const glow=new THREE.PointLight('#b9a6ff',1.1,40);glow.position.set(0,6,0);cg.add(glow);
+  G.addTo=null;
+  G.staticTriggers.push({id:`cx${i}-${z}`,kind:'caveExit',w:i,z,pos:C.clone().add(v3(ex.x,CAVE_Y,ex.z)),r:1.7});
+  addChest(i,tidOf(i,z)+':c',C.clone().add(v3(-5,CAVE_Y,-3)),rng,z);
+}
+function addChest(i,k,q,rng,z,need){const g=new THREE.Group();g.position.copy(q);g.rotation.y=rng()*6;
   g.add(mesh(new THREE.BoxGeometry(1.4,.9,1),mat('#a0522d'),0,.45,0),mesh(new THREE.BoxGeometry(1.5,.35,1.1),mat('#ffcf3f'),0,1.05,0));
-  const sp=sprite('✨',1.3);sp.position.y=2;g.add(sp);G.anim.push(t=>{sp.material.opacity=.5+.5*Math.sin(t*4+k)});add(g);G.chests[i].push({g,pos:q,key:`${i}-${k}`,z:k<ZONES?k:-1})}
+  const sp=sprite('✨',1.3);sp.position.y=2;g.add(sp);G.anim.push(t=>{if(g.visible)sp.material.opacity=.5+.5*Math.sin(t*4)});G.scene.add(g);G.chests[i].push({g,pos:q,key:`${i}:${k}`,z,need})}
 function decor(type,p,rng){const s=.7+rng()*.8,r=rng();
   const tree=(trunk,leaf,h=1,pine)=>{add(mesh(CYL(.2*s,.32*s,1.8*s*h,5),mat(trunk),p.x,.9*s*h,p.z));
     if(pine)[0,1,2].forEach(k=>add(mesh(CONE((1.55-k*.4)*s,1.7*s*h,7),mat(k%2?shade(leaf):leaf),p.x,(1.9+k*1.05)*s*h,p.z)));
@@ -1877,41 +1983,52 @@ function landmark(type,p,i){
 }
 const modalOpen=()=>!$('#modal').classList.contains('hidden');
 function segDist(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)}
-function areaAt(p){if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
-  for(let i=0;i<N;i++){const c=G.cs[i];if(Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i};
-    for(const z of ZI){const t=G.tis[i][z];if(Math.hypot(p.x-t.x,p.z-t.z)<TI_R-.8)return{i,z,key:`t${i}-${z}`}}}return null}
-function islandAt(p){const a=areaAt(p);return !a?-2:a.plaza?-1:a.i}
-const areaOpen=a=>!a||a.plaza||(a.z<0?isOpen(a.i):topicOpen(a.i,a.z));
-const lockMsg=a=>!isOpen(a.i)?`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`:`🔒 "${WORLDS[a.i].zones[a.z][3]}" is closed for now. Your teacher will open it soon!`;
-function walkable(p){if(islandAt(p)!==-2)return true;return G.bridges.some(b=>segDist(p,b.a,b.b)<1.6)}
+// where is a point? plaza, a grade's home island, a topic island, a treasure islet, a cave, or the open sea
+function areaAt(p){
+  if(p.y<CAVE_Y/2){for(const c of G.caves)if(Math.hypot(p.x-c.c.x,p.z-c.c.z)<CAVE_R-.6)return{cave:1,i:c.i,z:c.z,key:`c${c.i}-${c.z}`};return null}
+  if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
+  for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
+  for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
+  return{sea:1,key:'sea'}}
+const areaOpen=a=>!a||a.plaza||a.sea||a.cave||isOpen(a.i);
+const lockTxt=i=>`Grade ${WORLDS[i].grade}: beat the ${WORLDS[i-1].boss[1]} to open`;
+const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
   if(!G.R)return;
-  G.triggers=G.staticTriggers.filter(t=>t.kind!=='zlesson'||topicOpen(t.w,t.z));
-  WORLDS.forEach((w,i)=>{const open=isOpen(i),D=G.domes[i];D.hub.visible=!open;if(!open)setDomeLabel(D.hub,`Grade ${w.grade}: beat the ${WORLDS[i-1].boss[1]} to open`);
-    D.ti.forEach((d,z)=>{const o=topicOpen(i,z);d.visible=!o;if(!o)setDomeLabel(d,!open?`Grade ${w.grade}: beat the ${WORLDS[i-1].boss[1]} to open`:'Opens when your teacher unlocks it')});
-    G.nodes[i].forEach(n=>{const st=nodeState(i,n.j),reach=n.boss?open:topicOpen(i,zoneOfNode(n.j));n.cur=st.cur&&reach;
+  G.triggers=G.staticTriggers.filter(t=>t.w===undefined||isOpen(t.w));
+  WORLDS.forEach((w,i)=>{const open=isOpen(i),D=G.domes[i];D.hub.visible=!open;if(!open)setDomeLabel(D.hub,lockTxt(i));
+    D.ti.forEach(d=>{d.visible=!open;if(!open)setDomeLabel(d,lockTxt(i))});
+    G.nodes[i].forEach(n=>{const st=nodeState(i,n.j);n.cur=st.cur&&open;
       n.tick.visible=st.done;n.ring.visible=st.cur||st.done;n.ring.material.color.set(st.cur?'#ffd166':'#7be0a8');n.ring.material.emissive.set(st.cur?'#ffb627':'#2ec27e');if(!st.cur)n.ring.scale.set(1,1,1);
-      n.sp.scale.setScalar(n.base*(st.ahead?.6:1));n.g.visible=reach;
-      if(reach&&!st.ahead&&!(n.boss&&st.done))G.triggers.push({id:`n${i}-${n.j}`,kind:'node',pos:n.pos,r:n.boss?3.2:n.mini?2.7:2.1,w:i,node:n.j})});
-    G.chests[i].forEach(c=>{const o=c.z<0?open:topicOpen(i,c.z),found=!!S.found[c.key];c.g.visible=o&&!found;if(o&&!found)G.triggers.push({id:'t'+c.key,kind:'treasure',pos:c.pos,r:1.9,w:i,key:c.key})})});
+      n.sp.scale.setScalar(n.base*(st.ahead?.6:1));n.g.visible=open;
+      if(open&&!st.ahead&&!(n.boss&&st.done))G.triggers.push({id:`n${i}-${n.j}`,kind:'node',pos:n.pos,r:n.boss?3.2:n.mini?2.7:2.1,w:i,node:n.j})});
+    G.chests[i].forEach(c=>{const o=open&&(!c.need||S.puz[c.need]),found=!!S.found[c.key];c.g.visible=o&&!found;if(o&&!found)G.triggers.push({id:'t'+c.key,kind:'treasure',pos:c.pos,r:1.9,w:i,key:c.key})})});
+  G.ropes.forEach(r=>r.g.visible=!!S.puz[r.key]);
+  G.collects.forEach(c=>c.sp.visible=!S.col[c.key]);
   const key=S.team.join();if(key!==G.teamKey){G.teamKey=key;G.pets.forEach(p=>G.scene.remove(p));
-    G.pets=S.team.map((id,k)=>{const s=makePet(id);s.position.copy(G.P.position).add(v3(0,0,2+k*1.8));s.position.y=0;G.scene.add(s);return s})}
+    G.pets=S.team.map((id,k)=>{const s=makePet(id);s.position.copy(G.P.position).add(v3(0,0,2+k*1.8));G.scene.add(s);return s})}
   if(USER&&G.nameFor!==USER){G.nameFor=USER;if(G.name)G.P.remove(G.name);G.name=labelSprite(USER==='guest'?'Guest':USER);G.name.position.y=3.2;G.name.scale.multiplyScalar(.6);G.P.add(G.name)}
   const lk=JSON.stringify(curLook());if(lk!==G.lookKey){G.lookKey=lk;G.P.remove(G.model);G.model=makeHuman(curLook());G.P.add(G.model)}
-  drawMinimap();
+  G.zone='';drawMinimap();
 }
+const colCount=(i,z)=>[0,1,2,3,4].filter(k=>S.col[`${i}:${tidOf(i,z)}:${k}`]).length;
 function renderZone(force){
-  if(!G.P)return;const a=areaAt(G.P.position);if(!a)return; // keep the last name while on a bridge
+  if(!G.P)return;const a=areaAt(G.P.position);if(!a)return;
   if(!force&&a.key===G.zone)return;G.zone=a.key;
-  if(a.plaza){$('#zone').innerHTML='🏠 Hatchery Plaza <span class="dim">· the bridge leads to Grade 1, then on to every grade</span>';return}
-  const i=a.i,w=WORLDS[i],found=G.chests[i].filter(c=>S.found[c.key]).length;
-  if(a.z<0){$('#zone').innerHTML=`${w.icon} <b>${w.title}</b> · grade hub<br><span class="dim">⭐ ${spotsDone(i)}/${NODES.length} · 🗝️ ${found}/${TREASURES} · ${zonesDone(i)?`${w.boss[0]} boss is ready!`:`bridges lead to ${ZONES} topic islands`}</span> <button class="btn alt" id="lessonBtn" style="padding:3px 10px;margin-left:4px">📖 Lesson</button>`;
+  const Z=$('#zone');
+  if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
+  if(a.sea){Z.innerHTML='⛵ <b>Sailing the open sea</b><br><span class="dim">hold Shift to sail faster · open the 🗺️ map (M) to find your way</span>';return}
+  const i=a.i,w=WORLDS[i];
+  if(a.cave){const z=w.zones[a.z];Z.innerHTML=`🕳️ <b>Hidden cave</b> under ${TOPIC_ICON[z[0]]} ${z[3]}<br><span class="dim">look for the ${colEmoji(i,a.z)} and a treasure chest · the gold ring takes you back up</span>`;return}
+  if(a.islet){const z=w.zones[a.z];Z.innerHTML=`🏝️ <b>Treasure islet</b> · ${z[3]}<br><span class="dim">${S.puz[`${i}:${z[5]}`]?'the puzzle is solved: open the chest!':'solve the 🧩 puzzle on the big island to open the chest here'}</span>`;return}
+  const found=G.chests[i].filter(c=>S.found[c.key]).length;
+  if(a.z<0){Z.innerHTML=`${w.icon} <b>${w.title}</b> · home island<br><span class="dim">⭐ ${spotsDone(i)}/${nZ(i)*PER+1} · 🗝️ ${found}/${G.chests[i].length} · ${zonesDone(i)?`${w.boss[0]} boss is ready!`:`${nZ(i)} topic islands to sail to`}</span> <button class="btn alt" id="lessonBtn" style="padding:3px 10px;margin-left:4px">📖 Lesson</button>`;
     $('#lessonBtn').onclick=()=>openLesson(i,0);
     if(!S.lessonSeen[i]&&!modalOpen()){S.lessonSeen[i]=1;save();setTimeout(()=>{if(!modalOpen())openLesson(i,0)},400)}return}
   const z=w.zones[a.z];
-  $('#zone').innerHTML=`${w.icon} <b>${w.title}</b><br><span class="dim">${a.z+1}. ${TOPIC_ICON[z[0]]} ${z[3]} · ⭐ ${zp(i,a.z)}/${PER} · 🏅 ${zp(i,a.z)>=PER?'guardian beaten':miniBossInfo(i,a.z).name}</span> <button class="btn alt" id="lessonBtn" style="padding:3px 10px;margin-left:4px">📖 Lesson</button>`;
+  Z.innerHTML=`${w.icon} <b>${w.title}</b><br><span class="dim">${a.z+1}. ${TOPIC_ICON[z[0]]} ${z[3]} · ⭐ ${zp(i,a.z)}/${PER} · 🏅 ${zp(i,a.z)>=PER?'guardian beaten':miniBossInfo(i,a.z).name} · ${colEmoji(i,a.z)} ${colCount(i,a.z)}/5 · 🧩 ${S.puz[`${i}:${z[5]}`]?'✓':'?'}</span> <button class="btn alt" id="lessonBtn" style="padding:3px 10px;margin-left:4px">📖 Lesson</button>`;
   $('#lessonBtn').onclick=()=>openLesson(i,a.z+1);
-  const lk=`${i}-${a.z}`;if(!S.lessonSeen[lk]&&!modalOpen()){S.lessonSeen[lk]=1;save();setTimeout(()=>{if(!modalOpen())openLesson(i,a.z+1)},400)}
+  const lk=`${i}:${z[5]}`;if(!S.lessonSeen[lk]&&!modalOpen()){S.lessonSeen[lk]=1;save();setTimeout(()=>{if(!modalOpen())openLesson(i,a.z+1)},400)}
 }
 function fire(t){
   G.target=null;G.marker.visible=false;
@@ -1920,95 +2037,151 @@ function fire(t){
   else if(t.kind==='guide')openLesson(t.w,0);
   else if(t.kind==='zlesson')openLesson(t.w,t.z+1);
   else if(t.kind==='place')startQuiz({placement:true});
+  else if(t.kind==='cave')warp(caveC(t.w,t.z).add(v3(0,CAVE_Y,-(CAVE_R-4))),'🕳️ You climbed down into a hidden cave!');
+  else if(t.kind==='caveExit'){const c=G.staticTriggers.find(s=>s.id===`cv${t.w}-${t.z}`);warp(c.out.clone().setY(0),'☀️ Back in the sunshine!')}
+  else if(t.kind==='puzzle')openPuzzle(t);
+  else if(t.kind==='lookout'){G.lookUntil=performance.now()+7000;beep(660,.12);beep(880,.15,'triangle',.1,.12);
+    const left=5-colCount(t.w,t.z),em=colEmoji(t.w,t.z);toast(`🔭 What a view! ${left?`${left} ${em} still hidden on this island (one is in the cave!)`:`You found every ${em} here!`}`)}
   else openPanel(t.kind);
 }
+function collect(c){S.col[c.key]=1;c.sp.visible=false;const n=colCount(c.i,c.z),zn=WORLDS[c.i].zones[c.z][3];beep(988,.1);beep(1319,.12,'triangle',.1,.08);
+  if(n>=5){S.gems+=15;toast(`${c.em} Set complete on <b>${zn}</b>! +15 💎`);confetti(30,[c.em,'✨'])}else toast(`${c.em} Found one! ${n}/5 on ${zn}`);
+  save();renderHeader();G.zone=''}
+// math riddles that build the puzzle bridges. They get harder in higher grades.
+function riddle(i){const g=i+1,t=ri(0,2);
+  const R=(text,ans,explain,hint,ds)=>({text,ans,choices:mc(ans,ds||[ans+1,ans-1,ans+2,ans+10,ans-2],()=>ans+ri(-9,9)),explain,hint});
+  if(g<=2){if(t===0){const a=ri(2,9+g*4),b=ri(1,9),ans=a+b;return R(`I am ${b} more than ${a}. What number am I?`,ans,`${a} + ${b} = ${ans}.`,'Start at the first number and count on.')}
+    if(t===1){const tn=ri(1,9),on=ri(0,9),ans=tn*10+on;return R(`I have ${tn} tens and ${on} ones. What number am I?`,ans,`${tn} tens = ${tn*10}, plus ${on} ones = ${ans}.`,'Tens are worth 10 each.',[on*10+tn,ans+10,ans-1,tn+on].filter(x=>x>=0))}
+    const ans=ri(6,18),b=ri(1,5);return R(`Take ${b} away from me and you get ${ans-b}. What number am I?`,ans,`Undo taking away by adding back: ${ans-b} + ${b} = ${ans}.`,'Do the opposite: add it back.',[ans-b-b,ans-b,ans+1,ans-1])}
+  if(g<=4){if(t===0){const n=ri(3,9),ans=n*ri(2,9),lo=ans-ri(1,n-1),hi=ans+ri(1,n-1);return R(`I am in the ${n} times table. I am bigger than ${lo} and smaller than ${hi}. What am I?`,ans,`The ${n} times table goes ${ans-n}, ${ans}, ${ans+n}… Only ${ans} is between ${lo} and ${hi}.`,`List the ${n} times table near those numbers.`,[ans+n,ans-n,lo+1,hi-1].filter(x=>x>lo&&x<hi&&x!==ans).concat([ans+n,ans-n]))}
+    if(t===1){const ans=ri(2,12),m=ri(2,5),c=ri(1,9);return R(`Multiply me by ${m}, then add ${c}. You get ${ans*m+c}. What number am I?`,ans,`Work backwards: ${ans*m+c} − ${c} = ${ans*m}, then ${ans*m} ÷ ${m} = ${ans}.`,'Work backwards: undo the last step first.',[ans+1,ans-1,ans*m,ans+c])}
+    let a,b,ops;do{a=ri(3,9);b=ri(2,a-1);const all=[['+',a+b],['−',a-b],['×',a*b],['÷',a/b]];ops=all.filter(o=>Number.isInteger(o[1])&&all.filter(x=>x[1]===o[1]).length===1)}while(!ops.length);const [op,r]=pick(ops);
+    return{text:`Which sign makes this true?  ${a} ☐ ${b} = ${r}`,ans:op,choices:shuffle(['+','−','×','÷']),explain:`${a} ${op} ${b} = ${r}.`,hint:'Try each sign and check.'}}
+  if(g<=6){if(t===0){const ans=ri(4,25),m=ri(3,9),c=ri(2,20);return R(`Multiply me by ${m}, then subtract ${c}. You get ${ans*m-c}. What am I?`,ans,`Backwards: ${ans*m-c} + ${c} = ${ans*m}, then ÷ ${m} = ${ans}.`,'Undo each step in reverse order.',[ans+1,ans-1,ans*m,ans+m])}
+    if(t===1){const d=ri(2,12),s=ri(10,40)*2+d%2*0,small=ri(5,40),big=small+d;return R(`Two numbers add up to ${small+big}. One is ${d} more than the other. What is the bigger number?`,big,`Take away the difference: ${small+big} − ${d} = ${small*2}. Half of that is ${small}, so the numbers are ${small} and ${big}.`,'Try a pair that adds to the total and check the difference.',[small,big+1,big-1,(small+big)/2|0])}
+    const ans=ri(3,20)*2,c=ri(3,15);return R(`Half of me, plus ${c}, is ${ans/2+c}. What am I?`,ans,`${ans/2+c} − ${c} = ${ans/2}. Double it: ${ans}.`,'Undo the + first, then undo the half.',[ans/2,ans+2,ans-2,ans/2+c])}
+  if(t===0){const ans=ri(3,12),c=ri(2,30);return R(`Square me, then subtract ${c}. You get ${ans*ans-c}. What positive number am I?`,ans,`${ans*ans-c} + ${c} = ${ans*ans}, and √${ans*ans} = ${ans}.`,'Undo the subtraction, then take the square root.',[ans+1,ans-1,ans*2,ans*ans])}
+  if(t===1){const x=ri(2,12),a=ri(2,4),b=ri(1,9),c=a*x+b-x;return R(`${a} times me plus ${b} is the same as me plus ${c}. What am I?`,x,`${a}x + ${b} = x + ${c} → ${a-1}x = ${c-b} → x = ${x}.`,'Write it as an equation and get x on one side.',[x+1,x-1,c-b,x+2])}
+  const ans=ri(-9,-1),c=ri(2,9);return{text:`Add ${c} to me and you get ${ans+c}. What number am I?`,ans,choices:mc(ans,[ans+1,ans-1,-ans,ans+c],()=>ans+ri(-5,5),true),explain:`${ans+c} − ${c} = ${ans}.`,hint:'Subtract to undo adding. Negative numbers are fine!'}}
+function openPuzzle(t){if(S.puz[t.key]){toast('🌉 The bridge is already built. Cross it and open the treasure!');return}
+  const st={need:2,got:0};
+  const show=()=>{const q=riddle(t.w);
+    openModal(`<div class="center"><div class="big">🧩</div><h2 style="margin:0">Puzzle bridge</h2><p class="dim">Solve ${st.need} riddles to build a rope bridge to the treasure islet. Solved: <b>${st.got}/${st.need}</b></p></div>
+      <div class="card"><div style="font-size:19px"><b>${q.text}</b></div><div class="choices" style="margin-top:10px">${q.choices.map((c,k)=>`<button class="ch" data-pc="${k}">${c}</button>`).join('')}</div>
+      <p class="dim" style="margin:8px 0 0">💡 ${q.hint}</p><div id="pfb"></div></div>
+      <div class="center" style="margin-top:8px"><button class="btn alt" id="pclose">Leave it for now</button></div>`);
+    $('#pclose').onclick=()=>closeModal();
+    document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.pc]===String(q.ans);
+      document.querySelectorAll('[data-pc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.pc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
+      if(ok){st.got++;beep(880,.12)}else beep(200,.15,'sawtooth',.06);
+      if(st.got>=st.need){S.puz[t.key]=1;S.gems+=10;save(true);renderHeader();refreshWorld();confetti(25,['🌉','✨','🧩']);jingle([523,659,784,1047]);
+        $('#pfb').innerHTML=`<div class="fb good">✅ ${q.explain}</div><p class="center">🌉 <b>The rope bridge is built!</b> +10 💎<br>Cross it to open the treasure chest.</p><div class="center"><button class="btn" id="pdone">Let's go!</button></div>`;$('#pdone').onclick=()=>closeModal()}
+      else{$('#pfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'✅ Yes! ':'Not quite. '}${q.explain}</div><div class="center" style="margin-top:6px"><button class="btn" id="pnext">Next riddle →</button></div>`;$('#pnext').onclick=show}})};
+  show()}
 // The guide's lesson: an overview of the island plus a full lesson for each of its 4 zones.
 function exampleHtml(q){return `${q.story?`<div class="story" style="font-size:17px;margin:4px 0">${q.story}</div>`:''}<div><b>${q.prompt}</b> ${q.text&&q.text.length<40?`<span class="ex">${q.text}</span>`:''}</div>
   ${q.svg?`<div class="center">${q.svg}</div>`:''}${q.visual?`<div class="fracbar" style="max-width:240px;margin:6px 0">${Array.from({length:q.visual.d},(_,k)=>`<span class="${k<q.visual.n?'on':''}" style="height:26px"></span>`).join('')}</div>`:''}`}
 function openLesson(i,tab=0){
-  const w=WORLDS[i],gp=GUIDES_NAME[OLD_IDX[i]],found=G.chests[i].filter(c=>S.found[c.key]).length;
+  const w=WORLDS[i],gp=GUIDES_NAME[OLD_IDX[i]],found=G.chests[i].filter(c=>S.found[c.key]).length,ZN=nZ(i);
   const tabs=['🗺️ Overview',...w.zones.map(z=>`${TOPIC_ICON[z[0]]} ${z[3]}`)];
   let body='';
-  if(tab===0){body=`<p>Hi, I'm <b>${gp}</b>, your guide for <b>${w.title}</b>! Around this hub are <b>${ZONES} topic islands</b>, one for each topic you'll practise in Grade ${w.grade}:</p>
-      <ol class="zl">${w.zones.map((z,k)=>`<li><b>${TOPIC_ICON[z[0]]} ${z[3]}</b> <span class="dim">(${SKILLS[z[0]]}) · ${zp(i,k)}/${PER} done${topicOpen(i,k)?'':' · 🔒 closed for now'}</span></li>`).join('')}</ol>
+  if(tab===0){body=`<p>Hi, I'm <b>${gp}</b>, your guide for <b>${w.title}</b>! Out in the sea around my island are <b>${ZN} topic islands</b> your teacher picked for Grade ${w.grade}. Sail to them in any order:</p>
+      <ol class="zl">${w.zones.map((z,k)=>`<li><b>${TOPIC_ICON[z[0]]} ${z[3]}</b> <span class="dim">(${SKILLS[z[0]]}) · ${zp(i,k)}/${PER} done · ${colEmoji(i,k)} ${colCount(i,k)}/5 · 🧩 ${S.puz[`${i}:${z[5]}`]?'✓':'?'}</span></li>`).join('')}</ol>
       <h4>How this grade works</h4><ul>${ISLAND_HOWTO.map(t=>`<li>${t}</li>`).join('')}</ul>
-      <p class="center">⭐ Challenges done: <b>${spotsDone(i)}/${NODES.length}</b> · 🗝️ Treasures found: <b>${found}/${TREASURES}</b></p>
+      <p class="center">⭐ Challenges done: <b>${spotsDone(i)}/${ZN*PER+1}</b> · 🗝️ Treasures found: <b>${found}/${G.chests[i].length}</b></p>
       <p class="dim">Tap a zone above to read its full lesson before you start. You can come back to me any time (walk to me, or press 📖 Lesson at the top).</p>`}
-  else{const z=w.zones[tab-1],[skill,lo,hi,name]=z,L=LESSONS[z[4]]||LESSONS[`${w.grade}-${tab-1}`]||{intro:'',words:[],steps:[],watch:[]};
-    const ex=[GEN[skill](lo),GEN[skill](hi)];
-    body=`<h3 style="margin:0 0 4px">${TOPIC_ICON[skill]} ${name}</h3><p class="dim" style="margin-top:0">Island ${tab} of ${ZONES} · ${SKILLS[skill]} · questions from level ${lo}${hi>lo?` to ${hi}`:''}</p>
+  else{const z=w.zones[tab-1],[skill,lo,hi,name]=z,L=z[6]?{intro:z[7],words:[],steps:[],watch:[]}:LESSONS[z[4]]||{intro:'',words:[],steps:[],watch:[]};
+    const ex=[qFor(z,1),qFor(z,5)];
+    body=`<h3 style="margin:0 0 4px">${TOPIC_ICON[skill]} ${name}</h3><p class="dim" style="margin-top:0">Island ${tab} of ${ZN} · ${SKILLS[skill]}${z[6]?'':` · questions from level ${lo}${hi>lo?` to ${hi}`:''}`}</p>
       <p>${L.intro}</p>
-      <h4>🔑 Key words</h4><table class="kw">${L.words.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table>
-      <h4>🪜 How to do it, step by step</h4><ol>${L.steps.map(t=>`<li>${t}</li>`).join('')}</ol>
+      ${L.words.length?`<h4>🔑 Key words</h4><table class="kw">${L.words.map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table>`:''}
+      ${L.steps.length?`<h4>🪜 How to do it, step by step</h4><ol>${L.steps.map(t=>`<li>${t}</li>`).join('')}</ol>`:`<h4>🪜 How to do it</h4><ol><li>${ex[0].hint}</li><li>Work it out, then check your answer makes sense.</li><li>Stuck? Press 🤷 I don't know in a challenge to see the full solution.</li></ol>`}
       <h4>✏️ Worked examples</h4>${ex.map((q,k)=>`<div class="card exm"><div class="dim" style="font-size:13px">Example ${k+1}</div>${exampleHtml(q)}<div class="fb info" style="margin-top:6px">Answer: <b>${q.ans}</b>. ${q.explain}</div></div>`).join('')}
-      <h4>⚠️ Watch out for</h4><ul>${L.watch.map(t=>`<li>${t}</li>`).join('')}</ul>
+      ${L.watch.length?`<h4>⚠️ Watch out for</h4><ul>${L.watch.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}
       <h4>🎯 Try one (just practice, no score)</h4><div id="tryq"></div>
-      <p><a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(TOPIC_KA[skill])}" target="_blank" rel="noopener">More videos & practice on Khan Academy ↗</a></p>`}
+      <p><a href="https://www.khanacademy.org/search?page_search_query=${encodeURIComponent(z[6]?name.replace(/[^\w\s]/g,' '):TOPIC_KA[skill])}" target="_blank" rel="noopener">More videos & practice on Khan Academy ↗</a></p>`}
   openModal(`<div class="panelhead"><h2 style="font-size:20px">📖 ${w.icon} ${w.title}</h2><button class="x" id="lx" title="Close">✕</button></div>
     <div class="wtabs" style="margin-bottom:10px">${tabs.map((t,k)=>`<button class="pillb ${k===tab?'on':''}" data-lt="${k}">${t}</button>`).join('')}</div>
     <div class="lesson">${body}</div>
     <div class="row" style="justify-content:space-between;margin-top:12px">${tab>0?`<button class="btn alt" data-lt="${tab-1}">← Back</button>`:'<span></span>'}
-      ${tab<ZONES?`<button class="btn" data-lt="${tab+1}">${tab===0?'Start the lessons':'Next zone'} →</button>`:'<button class="btn" id="lgo">Let\'s go! 🚀</button>'}</div>`);
+      ${tab<ZN?`<button class="btn" data-lt="${tab+1}">${tab===0?'Start the lessons':'Next zone'} →</button>`:'<button class="btn" id="lgo">Let\'s go! 🚀</button>'}</div>`);
   $('.sheet').classList.add('wide');
   document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{openLesson(i,+b.dataset.lt);$('.sheet').scrollTop=0});
   $('#lx').onclick=()=>closeModal();const go=$('#lgo');if(go)go.onclick=()=>closeModal();
-  if(tab>0){const [skill,lo,hi]=w.zones[tab-1];const tryOne=()=>{const q=GEN[skill](ri(lo,hi)),box=$('#tryq');if(!box)return;
+  if(tab>0){const z=w.zones[tab-1];const tryOne=()=>{const q=qFor(z,ri(1,5)),box=$('#tryq');if(!box)return;
       box.innerHTML=`<div class="card">${exampleHtml(q)}<div class="choices" style="margin-top:8px">${q.choices.map((c,k)=>`<button class="ch" data-tc="${k}" style="font-size:18px;padding:10px">${c}</button>`).join('')}</div><div id="tryfb"></div></div>`;
       box.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.tc]===String(q.ans);
         box.querySelectorAll('[data-tc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.tc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
         beep(ok?880:200,.12);$('#tryfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'✅ Yes! ':'Not quite. '}The answer is <b>${q.ans}</b>. ${q.explain}</div><button class="btn alt" id="tryn" style="margin-top:8px">Another one</button>`;$('#tryn').onclick=tryOne})};
     tryOne()}
 }
-function travel(where){
+function warp(p,msg){
   const f=$('#fade');f.classList.add('on');beep(523,.12);beep(784,.15,'triangle',.1,.1);
-  setTimeout(()=>{const p=where<0?PLZ.clone().add(v3(0,0,8)):islC(where).add(polar(GH_R-4,hubAng(where)));G.P.position.copy(p);G.target=null;G.marker.visible=false;
-    G.pets.forEach(s=>s.position.set(p.x,0,p.z+2));G.inside='travel';G.cam.position.copy(p).add(v3(0,12.5,17).multiplyScalar(G.zoom));f.classList.remove('on')},350);
+  setTimeout(()=>{G.P.position.copy(p);G.target=null;G.marker.visible=false;
+    G.pets.forEach((s,k)=>s.position.set(p.x,p.y,p.z+2+k*1.5));G.inside='travel';G.cam.position.copy(p).add(v3(0,12.5,17).multiplyScalar(G.zoom));f.classList.remove('on');if(msg)toast(msg)},350);
 }
-// minimap: click a grade to fast-travel to its hub
-function initMinimap(){const c=$('#mini');c.onclick=e=>{const r=c.getBoundingClientRect(),sc=WB.ext/(r.width/2);
-  const p=v3(WB.cx+(e.clientX-r.left-r.width/2)*sc,0,WB.cz+(e.clientY-r.top-r.height/2)*sc);
-  if(p.distanceTo(PLZ)<HUB_R+8){travel(-1);return}
-  for(let i=0;i<N;i++)if(p.distanceTo(G.cs[i])<SPOKE+TI_R){if(!isOpen(i)){toast(`🔒 ${WORLDS[i].title} is still locked`);return}travel(i);return}};
+function travel(where){warp(where<0?PLZ.clone().add(v3(0,0,8)):homeC(where).add(polar(GH_R-5,angTo(homeC(where),PLZ))))}
+// map: the small one follows you; tap it (or press M) for the whole sea, then tap a grade to sail there
+const mapView=big=>big?WB:{cx:G.P.position.x,cz:G.P.position.z,ext:280};
+function initMinimap(){const c=$('#mini');c.onclick=e=>{const big=c.classList.contains('big');if(!big){c.classList.add('big');drawMinimap();return}
+  const r=c.getBoundingClientRect(),V=mapView(true),sc=V.ext/(r.width/2),p=v3(V.cx+(e.clientX-r.left-r.width/2)*sc,0,V.cz+(e.clientY-r.top-r.height/2)*sc);
+  c.classList.remove('big');
+  if(p.distanceTo(PLZ)<HUB_R+60){travel(-1);return}
+  let best=-1,bd=1e9;for(let i=0;i<N;i++){const d=Math.min(G.cs[i].distanceTo(p),...G.tis[i].map(t=>t.distanceTo(p)));if(d<bd){bd=d;best=i}}
+  if(best>=0&&bd<170){if(!isOpen(best)){toast(`🔒 ${WORLDS[best].title} is still locked`);return}travel(best)}};
   setInterval(drawMinimap,250)}
-function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const W=c.width,x=c.getContext('2d'),sc=(W/2)/WB.ext,o=W/2,P=q=>[o+(q.x-WB.cx)*sc,o+(q.z-WB.cz)*sc];
-  x.clearRect(0,0,W,W);x.fillStyle='#5fc0f5';x.beginPath();x.arc(o,o,W/2,0,7);x.fill();
-  x.strokeStyle='#b07a4a';x.lineWidth=Math.max(1.5,4*sc);G.bridges.forEach(b=>{x.beginPath();x.moveTo(...P(b.a));x.lineTo(...P(b.b));x.stroke()});
-  const [hx,hy]=P(PLZ);x.fillStyle='#f6e7c8';x.beginPath();x.arc(hx,hy,HUB_R*sc,0,7);x.fill();x.textAlign='center';x.textBaseline='middle';
+function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classList.contains('big'),V=mapView(big),W=c.width,x=c.getContext('2d'),sc=(W/2)/V.ext,o=W/2,P=q=>[o+(q.x-V.cx)*sc,o+(q.z-V.cz)*sc];
+  const R=(q,r,col)=>{const [a,b]=P(q);x.fillStyle=col;x.beginPath();x.arc(a,b,Math.max(big?2.5:1.5,r*sc),0,7);x.fill()};
+  x.clearRect(0,0,W,W);x.save();x.beginPath();x.arc(o,o,W/2,0,7);x.clip();x.fillStyle='#5fc0f5';x.fillRect(0,0,W,W);
+  x.strokeStyle='#ffffff55';x.lineWidth=1;for(let r=300;r<=1500;r+=300){const [a,b]=P(PLZ);x.beginPath();x.arc(a,b,r*sc,0,7);x.stroke()}
+  R(PLZ,HUB_R,'#f6e7c8');x.textAlign='center';x.textBaseline='middle';
   WORLDS.forEach((w,i)=>{const open=isOpen(i);
-    G.tis[i].forEach((t,z)=>{const [tx,ty]=P(t),o2=topicOpen(i,z);x.fillStyle=o2?tint(w.ground,ZTINT[z]):'#b7b1c6';x.beginPath();x.arc(tx,ty,TI_R*sc,0,7);x.fill();
-      if(zp(i,z)>=PER){x.fillStyle='#2ec27e';x.beginPath();x.arc(tx,ty,3,0,7);x.fill()}});
-    const [cx,cy]=P(G.cs[i]);x.fillStyle=open?'#efe3c8':'#b7b1c6';x.beginPath();x.arc(cx,cy,GH_R*sc,0,7);x.fill();
-    x.font=`700 ${Math.max(9,Math.round(GH_R*sc*1.1))}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(open?w.grade:'🔒',cx,cy)});
-  const [px,py]=P(G.P.position);x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(px,py,5,0,7);x.fill();x.stroke();
+    G.tis[i].forEach((t,z)=>{R(t,TI_R,open?tint(w.ground,ZTINT[z%ZTINT.length]):'#b7b1c6');if(zp(i,z)>=PER){const [a,b]=P(t);x.fillStyle='#2ec27e';x.beginPath();x.arc(a,b,big?3:4,0,7);x.fill()}
+      if(!big&&open){const [a,b]=P(t);x.font='700 15px Fredoka,sans-serif';x.fillStyle='#2b2350';x.fillText(z+1,a,b)}});
+    R(G.cs[i],GH_R,open?'#efe3c8':'#b7b1c6');const [cx,cy]=P(G.cs[i]);
+    x.font=`700 ${big?15:13}px Fredoka,sans-serif`;x.fillStyle='#2b2350';x.fillText(open?(big?w.grade:'G'+w.grade):'🔒',cx,cy)});
+  const [px,py]=P(G.P.position),h=G.P.rotation.y;x.fillStyle='#ff3d8b';x.strokeStyle='#fff';x.lineWidth=2;
+  x.beginPath();x.moveTo(px+Math.sin(h)*8,py+Math.cos(h)*8);x.lineTo(px+Math.sin(h+2.5)*6,py+Math.cos(h+2.5)*6);x.lineTo(px+Math.sin(h-2.5)*6,py+Math.cos(h-2.5)*6);x.closePath();x.fill();x.stroke();
+  x.restore();
 }
 function tick(){
   const dt=Math.min(.1,G.clock.getDelta()),t=G.clock.elapsedTime,P=G.P;
   const busy=modalOpen();
   let mv=v3(0,0,0);const k=G.keys;
-  if(!busy){if(k.w||k.arrowup)mv.z-=1;if(k.s||k.arrowdown)mv.z+=1;if(k.a||k.arrowleft)mv.x-=1;if(k.d||k.arrowright)mv.x+=1;}
+  if(!busy){if(k.w||k.arrowup)mv.z-=1;if(k.s||k.arrowdown)mv.z+=1;if(k.a||k.arrowleft)mv.x-=1;if(k.d||k.arrowright)mv.x+=1;if(G.joy)mv.add(G.joy)}
   if(mv.lengthSq())G.target=null,G.marker.visible=false;
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
-  const moving=mv.lengthSq()>0;
-  if(moving){const speed=k.shift?30:17;mv.normalize().multiplyScalar(speed*dt);const prev=P.position.clone();
+  const moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position);
+  if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42):(fast?30:17);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
+    const ok=q=>{const a=areaAt(q);return !!a&&!(a.sea&&Math.hypot(q.x,q.z)>SEA_LIMIT)};
     let nx=prev.clone().add(mv);
-    if(!walkable(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=walkable(a)?a:walkable(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
-    const na=areaAt(nx),pa=areaAt(prev);
+    if(!ok(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=ok(a)?a:ok(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
+    const na=areaAt(nx);
     if(na&&!areaOpen(na)&&(!pa||pa.key!==na.key)){nx=prev;G.target=null;G.marker.visible=false;
       if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(lockMsg(na))}}
     P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
-  P.position.y=0;animOf(G.model)(t,moving?1:0);if(G.dance&&performance.now()<G.dance){G.model.rotation.y+=dt*12;G.model.position.y=Math.abs(Math.sin(t*10))*.3}else{G.model.rotation.y=0;G.model.position.y=0}trailTick(t,dt,moving);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
+  const gy=groundY(P.position);P.position.y+=Math.abs(gy-P.position.y)>6?gy-P.position.y:(gy-P.position.y)*Math.min(1,dt*14);
+  const boat=(areaAt(P.position)||{}).sea&&!onRope(P.position);G.boat.visible=!!boat;
+  if(boat){G.boat.position.y=Math.sin(t*2.2)*.08;G.boat.rotation.z=Math.sin(t*1.7)*.04}
+  const base=boat?.45:0;
+  animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance){G.model.rotation.y+=dt*12;G.model.position.y=base+Math.abs(Math.sin(t*10))*.3}else{G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
+  trailTick(t,dt,moving&&!boat);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   let lead=P.position;G.pets.forEach((s,i)=>{const want=v3(0,0,0).subVectors(s.position,lead);want.y=0;let go=0;
     if(want.length()>1.9){const ox=s.position.x,oz=s.position.z;want.setLength(1.9);s.position.x=lead.x+want.x;s.position.z=lead.z+want.z;
       const dx=s.position.x-ox,dz=s.position.z-oz;if(dx*dx+dz*dz>1e-6){s.rotation.y=Math.atan2(dx,dz);go=1}}
-    s.userData.mv=(s.userData.mv||0)*.85+go*.15;s.position.y=0;animOf(s)(t+i*.7,s.userData.mv);lead=s.position});
-  if(!busy){let inside=null;for(const tr of G.triggers){if(Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
-    if(inside&&G.inside!==inside.id){G.inside=inside.id;fire(inside)}else if(!inside)G.inside=null;}
+    s.userData.mv=(s.userData.mv||0)*.85+go*.15;const sy=groundY(s.position);s.position.y=Math.abs(sy-s.position.y)>6?sy:s.position.y+(sy-s.position.y)*Math.min(1,dt*12);
+    if(sy<-.5&&sy>-2)s.position.y=sy+Math.sin(t*3+i)*.1;animOf(s)(t+i*.7,s.userData.mv);lead=s.position});
+  if(!busy){let inside=null;for(const tr of G.triggers){if(Math.abs(P.position.y-(tr.pos.y||0))<20&&Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
+    if(inside&&G.inside!==inside.id){G.inside=inside.id;fire(inside)}else if(!inside)G.inside=null;
+    for(const c of G.collects){if(!c.sp.visible)continue;const dx=P.position.x-c.pos.x,dz=P.position.z-c.pos.z;if(dx*dx+dz*dz<3.2&&Math.abs(P.position.y-c.pos.y)<3.5){collect(c);break}}}
   renderZone();
+  const cave=P.position.y<-20;if(cave!==G.inCave){G.inCave=cave;const c=cave?'#120d1c':'#bfe3ff';G.scene.background.set(c);G.scene.fog.color.set(c);G.scene.fog.near=cave?25:150;G.scene.fog.far=cave?75:430}
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
-  const want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(G.zoom));
-  G.cam.position.lerp(want,1-Math.exp(-5*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
-  G.sun.position.set(P.position.x+25,55,P.position.z+20);G.sun.target.position.copy(P.position);
+  const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
+  const want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));
+  G.cam.position.lerp(want,1-Math.exp(-(look?2:5)*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
+  G.sun.position.set(P.position.x+25,P.position.y+55,P.position.z+20);G.sun.target.position.copy(P.position);
   G.R.render(G.scene,G.cam);
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -2106,7 +2279,7 @@ function startQuiz({w,node,practice,placement,treasure,skill}){
   panel=null;G.target=null;
   if(treasure){Q={w,type:'treasure',tkey:treasure,boss:false,i:0,total:1,right:0,gems:0,hp:0,shields:team('shield'),hints:team('hint'),since:0,q:null};nextQ();return}
   if(placement){Q={w:0,type:'placement',boss:false,i:0,total:99,right:0,gems:0,hp:0,shields:0,hints:0,since:0,q:null,pi:0,step:0,res:{}};nextQ();return}
-  const type=practice?'practice':NODES[node],boss=type==='boss',mini=type==='mini';
+  const type=practice?'practice':nodeType(w,node),boss=type==='boss',mini=type==='mini';
   if(practice){skill=skill||WORLDS[w??0].zones[0][0];w=w??topicIsland(skill)}
   const bname=boss?WORLDS[w].boss[1]:mini?miniBossInfo(w,zoneOfNode(node)).name:'';
   Q={w,node,type,boss,mini,battle:boss||mini,bname,zone:mini?zoneOfNode(node):-1,skill,i:0,total:boss?6:mini?5:practice?5:3,right:0,gems:0,hp:boss?4:mini?3:0,maxhp:boss?4:mini?3:0,
@@ -2127,7 +2300,7 @@ function makeQ(){
   if(S.review.length&&Q.since>=2&&Math.random()<.3){Q.since=0;const r=S.review.shift();return{...r,review:true}}
   if(Q.type==='practice')return{...GEN[Q.skill](level(Q.skill)),skill:Q.skill};
   const zs=WORLDS[Q.w].zones,z=(Q.boss||Q.type==='treasure')?pick(zs):zs[zoneOfNode(Q.node)],[skill,lo,hi]=z;
-  return{...GEN[skill](Math.max(lo,Math.min(hi,level(skill)))),skill,zone:z[3]};
+  return{...qFor(z,level(skill)),skill,zone:z[3]};
 }
 function nextQ(){
   if(Q.type==='placement'&&Q.pi>=TOPIC_KEYS.length){finish();return}
@@ -2232,7 +2405,7 @@ function finishTreasure(){
   const ok=Q.right>0,W=WORLDS[Q.w];let extra='';
   if(ok){S.found[Q.tkey]=true;const g=25+ri(0,15);S.gems+=g;Q.gems+=g;extra=`<p>+${g} 💎</p>`;
     if(Math.random()<.35){addEgg(Q.w,false);extra+='<p>…and a 🥚 egg was inside!</p>'}
-    const n=Object.keys(S.found).length;extra+=`<p class="dim">Treasures found: ${n}/${WORLDS.length*TREASURES}</p>`;confetti(25,['💰','💎','✨']);jingle([784,988,1175])}
+    const n=Object.keys(S.found).length;extra+=`<p class="dim">Treasures found: ${n}/${G.chests.reduce((a,c)=>a+c.length,0)}</p>`;confetti(25,['💰','💎','✨']);jingle([784,988,1175])}
   openModal(`<div class="center"><div class="big">${ok?'💰':'🔒'}</div><h2 style="margin:0">${ok?'Treasure unlocked!':'Still locked…'}</h2>
     ${ok?extra:`<p>The chest needs a right answer to open. Walk away and come back to try again!</p>`}
     <button class="btn" id="done">Continue</button></div>`);
@@ -2240,14 +2413,14 @@ function finishTreasure(){
 }
 function finish(){
   clearInterval(timerI);if(Q.type==='placement'){finishPlacement();return}if(Q.type==='treasure'){finishTreasure();return}const W=WORLDS[Q.w],acc=Q.i?Q.right/Q.i:0,stars=acc>=.99?3:acc>=.6?2:1;let extra='',win=true;
-  const first=Q.type!=='practice'&&nodeState(Q.w,Q.node).cur,zkey=`${Q.w}-${zoneOfNode(Q.node)}`;
+  const first=Q.type!=='practice'&&nodeState(Q.w,Q.node).cur,zkey=Q.type==='practice'||Q.boss?'':`${Q.w}:${tidOf(Q.w,zoneOfNode(Q.node))}`;
   if(Q.boss){win=Q.hp<=0;
-    if(win){if(first){S.progress[Q.w]=NODES.length;if(Q.w+1<WORLDS.length){const was=isOpen(Q.w+1);S.unlocked=Math.max(S.unlocked,Q.w+2);if(!was)extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].title}</b> is now open!</p>`}
+    if(win){if(first){S.progress[Q.w]=BOSS_DONE;if(Q.w+1<WORLDS.length){const was=isOpen(Q.w+1);S.unlocked=Math.max(S.unlocked,Q.w+2);if(!was)extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].title}</b> is now open!</p>`}
         else extra+='<p>🏆 You beat every grade island! Keep training to max out your skills and pets.</p>'}
       addEgg(Q.w,true);extra=`<p>🥚✨ You got a <b>Golden egg</b>! (rare or better)</p>`+extra;confetti(80);jingle([523,659,784,1047,1319,1568])}
     else{extra=`<p>The ${W.boss[1]} is still standing… You need 4 right answers to win. Try again! Your pets believe in you.</p>`}}
   else if(Q.mini){win=Q.hp<=0;
-    if(win){if(first){S.zp[zkey]=zp(Q.w,Q.zone)+1;if(zonesDone(Q.w)&&!bossDone(Q.w))extra+=`<p>🏁 All ${ZONES} topic islands done! The <b>${W.boss[1]}</b> is waiting for you in the middle of the grade hub.</p>`}
+    if(win){if(first){S.zp[zkey]=zp(Q.w,Q.zone)+1;if(zonesDone(Q.w)&&!bossDone(Q.w))extra+=`<p>🏁 All ${nZ(Q.w)} topic islands done! The <b>${W.boss[1]}</b> is waiting for you in the middle of your home island.</p>`}
       const g=first?40:15;S.gems+=g;Q.gems+=g;extra=`<p>🏅 You beat <b>${Q.bname}</b>! +${g} 💎</p><p class="dim">${bossLine('win')}</p>`+extra;
       if(first&&Math.random()<.4){addEgg(Q.w,false);extra+='<p>…and the guardian left you an egg! 🥚</p>'}confetti(50);jingle([523,659,784,1047,1319])}
     else extra=`<p>${bossLine('lose')}</p><p>You need 3 right answers to win.</p>`}
@@ -2255,7 +2428,7 @@ function finish(){
     // a spot only counts (and only pays out) with at least 2 of 3 real right answers. "I don't know" never earns rewards.
     const need=Math.ceil(Q.total*.6);win=Q.right>=need;
     if(!win){extra=`<p>You need <b>${need} of ${Q.total}</b> right to clear this spot. Read the 📖 lesson for this zone, then try again. You can do it!</p>`}
-    else{if(first){S.zp[zkey]=zp(Q.w,zoneOfNode(Q.node))+1;if(zonesDone(Q.w)&&!bossDone(Q.w))extra+=`<p>🏁 All ${ZONES} topic islands done! The <b>${W.boss[1]}</b> is waiting for you in the middle of the grade hub.</p>`}
+    else{if(first){S.zp[zkey]=zp(Q.w,zoneOfNode(Q.node))+1;if(zonesDone(Q.w)&&!bossDone(Q.w))extra+=`<p>🏁 All ${nZ(Q.w)} topic islands done! The <b>${W.boss[1]}</b> is waiting for you in the middle of your home island.</p>`}
       if(Q.type==='egg'){if(first){addEgg(Q.w,false);extra+=`<p>🥚 You found an egg!</p>`}else{S.gems+=10;Q.gems+=10;extra='<p>The nest is empty now, but you found +10 💎.</p>'}}
       if(Q.type==='chest'){const g=Math.round(ri(30,60)*(Q.right/Q.total)*(1+team('luck')/100)*(first?1:.4));S.gems+=g;Q.gems+=g;extra+=`<p>🎁 Treasure! +${g} 💎</p>`;if(first&&Q.right===Q.total&&Math.random()<.5){addEgg(Q.w,false);extra+='<p>…and an egg was hiding inside! 🥚</p>'}}
       if(stars===3)confetti(30)}
@@ -2305,9 +2478,6 @@ $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))ret
   try{localStorage.removeItem('questlings.user')}catch(e){}$('#who').style.display='none';showLogin()};
 
 // ================= boot =================
-initWorld();
-loadTeacherSettings();
-setTimeout(netConnect,300);
 $('#emoteRow').innerHTML=EMOTE_LIST.map((e,k)=>`<button data-em="${k}" title="Key ${k+1}">${e}</button>`).join('');
 $('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');
 document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.dataset.em));
@@ -2326,9 +2496,10 @@ function askGrade(first){
     const i=S.grade-1;toast(`${WORLDS[i].icon} Your island is ${WORLDS[i].title}!`);if(first)travel(i)});
 }
 
+(async()=>{await firstSettings();initWorld();setTimeout(netConnect,300);
 if(ACCOUNTS){let last=null;try{last=JSON.parse(localStorage.getItem('questlings.user'))}catch(e){}
   if(last&&((last.id==='guest'&&ACCOUNTS.guest)||ACCOUNTS.users[last.id]))enterAs(last.id,last.name,last.k);else{render();showLogin()}}
-else{loadSave();start()}
+else{loadSave();start()}})();
 setInterval(save,15000);
 </script>
 </body>

@@ -41,13 +41,16 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const d = JSON.parse(e.postData.contents);
-    // teacher.html: which topic islands are open for the class this week
+    // teacher.html: which topics are spawned as islands for each grade (up to 10 per grade)
     if (d.type === 'settings') {
       if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
-      const closed = {};
-      Object.keys(d.closed || {}).forEach(k => { if (/^[0-7]-[0-5]$/.test(k)) closed[k] = 1; });
-      PropertiesService.getScriptProperties().setProperty('closed', JSON.stringify(closed));
-      return out_({ ok: true, closed });
+      const spawned = {};
+      Object.keys(d.spawned || {}).forEach(g => {
+        if (!/^[1-8]$/.test(g) || !Array.isArray(d.spawned[g])) return;
+        spawned[g] = d.spawned[g].filter(id => typeof id === 'string' && /^[\w-]{1,24}$/.test(id)).slice(0, 10);
+      });
+      PropertiesService.getScriptProperties().setProperty('spawned', JSON.stringify(spawned));
+      return out_({ ok: true, spawned });
     }
     if (!HEX64.test(d.id || '') || !HEX64.test(d.k || '')) return out_({ ok: false, error: 'bad request' });
     const save = JSON.stringify(d.save || {});
@@ -97,9 +100,9 @@ function doGet(e) {
     return out_({ ok: true, save: JSON.parse(v[4] || 'null') });
   }
   if (p.type === 'settings') {
-    let closed = {};
-    try { closed = JSON.parse(PropertiesService.getScriptProperties().getProperty('closed') || '{}'); } catch (err) {}
-    return out_({ ok: true, closed });
+    let spawned = {};
+    try { spawned = JSON.parse(PropertiesService.getScriptProperties().getProperty('spawned') || '{}'); } catch (err) {}
+    return out_({ ok: true, spawned });
   }
   if (p.type === 'class') {
     if (TEACHER_KEY === 'CHANGE-ME') return out_({ ok: false, error: 'Set TEACHER_KEY in the Apps Script first.' });

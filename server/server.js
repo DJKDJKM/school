@@ -12,7 +12,7 @@ const MAX_PLAYERS = +(process.env.MAX_PLAYERS || 400);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://djkdjkm.github.io,http://localhost,http://127.0.0.1')
   .split(',').map(s => s.trim()).filter(Boolean);
 const TICK_MS = 100;           // send positions 10× a second
-const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 1100); // players can't be further than this from the centre
+const WORLD_LIMIT = +(process.env.WORLD_LIMIT || 1600); // players can't be further than this from the centre
 
 const ADJ = ['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];
@@ -101,7 +101,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (!me) return;
-    if (m.t === 'p') { me.x = num(m.x, WORLD_LIMIT); me.z = num(m.z, WORLD_LIMIT); me.r = num(m.r, 7); me.mv = m.m ? 1 : 0; me.moved = true; }
+    if (m.t === 'p') { me.x = num(m.x, WORLD_LIMIT); me.z = num(m.z, WORLD_LIMIT); me.r = num(m.r, 7); me.mv = (m.m | 0) & 3; /* bit 1: walking, bit 2: inside a cave */ me.moved = true; }
     else if (m.t === 'gc') { setContrib(me.seedHash, m); }
     else if (m.t === 'k') { me.look = cleanLook(m.look); me.pets = cleanPets(m.pets); broadcast({ t: 'k', id: me.id, look: me.look, pets: me.pets }, ws); }
     else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOTES) {

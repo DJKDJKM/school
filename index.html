@@ -517,6 +517,7 @@ const ISLAND_HOWTO=['This is your grade\'s home island. Your topic islands are o
   'Every topic island starts with a 📖 lesson stand. The lesson opens the first time you arrive, and you can read it again any time.',
   'Each topic island has 2 star challenges, an egg nest or treasure chest, and at the far end a guardian. You need at least 2 of 3 right to clear a spot; guardians need 3 right answers.',
   'Explore! Every island has a 🕳️ hidden cave with a treasure, a 🔭 lookout hill, a 🧩 puzzle bridge to a treasure islet, and 5 collectibles to find.',
+  'Adventures: help the islander with the ❗, race the ⏱️ speed-run clock (60 seconds, beat your best!), and look for a 🍾 message in a bottle on the beach (a new one every day).',
   'Questions start at your level and get harder as you improve. Missed questions come back later for review.',
   'Not sure? Press 🤷 I don\'t know: you\'ll see how to solve it. It costs less than a wrong guess, but it never earns gems or rewards.',
   'Your pets help: some give hints, some block a mistake, some earn extra gems.',
@@ -929,10 +930,10 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 let KEY='questlings.v4',USER=null;
-function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},
+function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
-function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};
+function fixSave(o){const s=Object.assign(fresh(),o||{});if(!s.zp)s.zp={};if(!s.col)s.col={};if(!s.puz)s.puz={};if(!s.adv)s.adv={};
   // older saves counted islands by position ("2-3"); now they're counted by topic id ("2:3-1")
   const nz={};for(const k in s.zp){const m=/^(\d+)-(\d+)$/.exec(k),w=m&&WORLDS[+m[1]],z=w&&w.lib[+m[2]];if(m){if(z)nz[`${m[1]}:${z[5]}`]=Math.max(nz[`${m[1]}:${z[5]}`]||0,s.zp[k])}else nz[k]=Math.max(nz[k]||0,s.zp[k])}s.zp=nz;
   return s}
@@ -1888,7 +1889,8 @@ function buildTopic(w,i,z,zone,rng){
   const L=T.clone().add(polar(TI_R-1.6,a)),spots=SPOT.map(([d,l])=>at(d,l)),path=[L,...spots];
   const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at(4,TI_R-7),islet=at(4,TI_R+15),hill=at(28,-24);
   const stones=[];for(let k=0;k<path.length-1;k++)stones.push(...stoneLine(path[k],path[k+1],rng));
-  isl.flat.push(...stones,...path,stand,lm,cave,pz,at(4,TI_R-2));
+  const speedP=at(-27,21),npcP=at(15,-13),bottleP=T.clone().add(polar(TI_R-4.5,out+2.3));
+  isl.flat.push(...stones,...path,stand,lm,cave,pz,at(4,TI_R-2),speedP,npcP,bottleP);
   // one big hill with a lookout on top, plus a few smaller ones to climb
   isl.hills.push({x:hill.x,z:hill.z,r:11,h:8.5});
   for(let k=0,tries=0;k<5&&tries<80;tries++){const q=spotNear(T,rng,8,TI_R-9);if(stones.some(o=>o.distanceTo(q)<9)||[cave,lm,stand,pz,hill].some(o=>o.distanceTo(q)<11))continue;isl.hills.push({x:q.x,z:q.z,r:5+rng()*5,h:2+rng()*3.5});k++}
@@ -1902,6 +1904,22 @@ function buildTopic(w,i,z,zone,rng){
   const big=add(labelSprite(`${TOPIC_ICON[zone[0]]} ${zone[3]}`));big.position.copy(L).setY(7);big.scale.multiplyScalar(1.1);
   G.staticTriggers.push({id:`zl${i}-${z}`,kind:'zlesson',w:i,z,pos:stand,r:2});
   landmark(LANDMARKS[hashStr(zone[5]+i)%LANDMARKS.length],lm,i*10+z);
+  // adventures: a speed-run post, an islander who needs help, and a message in a bottle on the beach
+  {const g=new THREE.Group();g.position.copy(speedP);g.rotation.y=a;g.add(mesh(CYL(.14,.18,2.6,6),mat('#5a4636'),0,1.3,0));
+    const face=mesh(CYL(1.1,1.1,.25,20),mat('#fffbe8'),0,3,0);face.rotation.x=Math.PI/2;g.add(face,mesh(new THREE.TorusGeometry(1.1,.14,6,20),mat('#e84a5f'),0,3,0),mesh(CYL(.25,.25,.3,8),mat('#e84a5f'),0,4.25,0));
+    const hand=new THREE.Group();hand.position.set(0,3,.16);hand.add(mesh(BOX(.12,.8,.06),mat('#2b2350'),0,.35,0));g.add(hand);add(g);G.anim.push(t=>{if(g.visible)hand.rotation.z=-t*2});
+    const l=add(labelSprite('⏱️ Speed run'));l.position.copy(speedP).setY(5.4);l.scale.multiplyScalar(.55);
+    G.staticTriggers.push({id:`sp${i}-${z}`,kind:'adv',adv:'speed',w:i,z,pos:speedP,r:1.9})}
+  {const nm=islanderOf(i,z),o=makeHuman({...playerLook(nm),hat:pick(['cowboy','sunhat','pirate','chef','beanie','bandana','tophat']),back:pick(['none','backpack','scarf']),hand:pick(['none','lantern','telescope','book','flag'])});
+    o.position.copy(npcP);o.rotation.y=a;add(o);G.anim.push(t=>{if(!o.visible)return;animOf(o)(t+i+z,0);const dx=G.P.position.x-npcP.x,dz=G.P.position.z-npcP.z;if(dx*dx+dz*dz<200){let d=Math.atan2(dx,dz)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*.08}});
+    const bang=sprite('❗',1.3);bang.position.copy(npcP).setY(4.1);G.scene.add(bang);const ph=i+z;G.anim.push(t=>{if(bang.visible)bang.position.y=4.1+Math.abs(Math.sin(t*3+ph))*.35});
+    const l=add(labelSprite(nm));l.position.copy(npcP).setY(3.3);l.scale.multiplyScalar(.5);(G.npcs=G.npcs||[]).push({bang,key:`${i}:${zone[5]}`});
+    G.staticTriggers.push({id:`np${i}-${z}`,kind:'adv',adv:'npc',w:i,z,pos:npcP.clone().add(polar(1.6,a)),r:1.9})}
+  {const g=new THREE.Group();g.position.copy(bottleP);g.rotation.y=out+1;const b=mesh(CYL(.32,.32,1.1,10),new THREE.MeshLambertMaterial({color:'#5fcf8f',transparent:true,opacity:.85}),0,.32,0);b.rotation.z=Math.PI/2;
+    const neck=mesh(CYL(.14,.2,.45,8),mat('#5fcf8f'),.72,.32,0);neck.rotation.z=Math.PI/2;const cork=mesh(CYL(.13,.13,.2,8),mat('#b07a4a'),1.02,.32,0);cork.rotation.z=Math.PI/2;
+    const paper=mesh(BOX(.6,.3,.05),mat('#fff3c4'),0,.32,0);g.add(b,neck,cork,paper);const sp=sprite('✨',1);sp.position.y=1.4;g.add(sp);G.scene.add(g);G.anim.push(t=>{if(g.visible){g.rotation.x=Math.sin(t*1.5)*.15;sp.material.opacity=.5+.5*Math.sin(t*4)}});
+    (G.bottles=G.bottles||[]).push({g,key:`${i}:${zone[5]}`});
+    G.staticTriggers.push({id:`bt${i}-${z}`,kind:'adv',adv:'bottle',w:i,z,pos:bottleP,r:1.8})}
   // lookout + telescope on the big hill
   const top=hill.clone();top.y=heightAt(isl,top);
   add(mesh(CYL(2.2,2.5,.4,8),mat('#c9b38f'),top.x,top.y-.05,top.z));
@@ -1934,7 +1952,7 @@ function buildTopic(w,i,z,zone,rng){
   {const q=top.clone().add(v3(1.6,0,1.6));q.y=heightAt(isl,q);addCollectible(i,z,0,q)}
   addCollectible(i,z,1,caveC(i,z).add(v3(5,CAVE_Y,-4)));
   addCollectible(i,z,2,islet.clone().add(v3(3,0,3)));
-  const avoid=[...path,stand,lm,cave,pz,top];
+  const avoid=[...path,stand,lm,cave,pz,top,speedP,npcP,bottleP];
   for(let k=3;k<5;k++)for(let tries=0;tries<100;tries++){const q=spotNear(T,rng,14,TI_R-4);if(avoid.some(o=>o.distanceTo(q)<(o===lm?10:6)))continue;q.y=heightAt(isl,q);addCollectible(i,z,k,q);avoid.push(q);break}
   // scenery
   G.collect=[];for(let k=0;k<110;k++){const q=spotNear(T,rng,3,TI_R-3);if(avoid.some(o=>o.distanceTo(q)<(o===lm?9:o===top?4:3.6))||stones.some((o,s)=>s%2===0&&o.distanceTo(q)<2.4))continue;q.y=heightAt(isl,q);decorAt(w.deco,q,rng)}flushCollect();
@@ -2054,6 +2072,8 @@ function refreshWorld(){
       if(open&&!st.ahead&&!(n.boss&&st.done))G.triggers.push({id:`n${i}-${n.j}`,kind:'node',pos:n.pos,r:n.boss?3.2:n.mini?2.7:2.1,w:i,node:n.j})});
     G.chests[i].forEach(c=>{const o=open&&(!c.need||S.puz[c.need]),found=!!S.found[c.key];c.g.visible=o&&!found;if(o&&!found)G.triggers.push({id:'t'+c.key,kind:'treasure',pos:c.pos,r:1.9,w:i,key:c.key})})});
   G.ropes.forEach(r=>r.g.visible=!!S.puz[r.key]);
+  const td=today();(G.bottles||[]).forEach(b=>b.g.visible=S.adv[b.key+':b']!==td);(G.npcs||[]).forEach(n=>n.bang.visible=!S.adv[n.key+':n']);
+  G.triggers=G.triggers.filter(t=>!(t.adv==='bottle'&&S.adv[advKey(t.w,t.z)+':b']===td));
   G.collects.forEach(c=>c.sp.visible=!S.col[c.key]);
   const key=S.team.join();if(key!==G.teamKey){G.teamKey=key;G.pets.forEach(p=>G.scene.remove(p));
     G.pets=S.team.map((id,k)=>{const s=makePet(id);s.position.copy(G.P.position).add(v3(0,0,2+k*1.8));G.scene.add(s);return s})}
@@ -2090,6 +2110,7 @@ function fire(t){
   else if(t.kind==='cave')warp(caveC(t.w,t.z).add(v3(0,CAVE_Y,-(CAVE_R-4))),'🕳️ You climbed down into a hidden cave!');
   else if(t.kind==='caveExit'){const c=G.staticTriggers.find(s=>s.id===`cv${t.w}-${t.z}`);warp(c.out.clone().setY(0),'☀️ Back in the sunshine!')}
   else if(t.kind==='puzzle')openPuzzle(t);
+  else if(t.kind==='adv')startAdv(t);
   else if(t.kind==='lookout'){G.lookUntil=performance.now()+7000;beep(660,.12);beep(880,.15,'triangle',.1,.12);
     const left=5-colCount(t.w,t.z),em=colEmoji(t.w,t.z);toast(`🔭 What a view! ${left?`${left} ${em} still hidden on this island (one is in the cave!)`:`You found every ${em} here!`}`)}
   else openPanel(t.kind);
@@ -2364,6 +2385,7 @@ function makeQ(){
   return{...qFor(z,level(skill)),skill,zone:z[3]};
 }
 function nextQ(){
+  if(Q.type==='adv'&&Q.end&&Date.now()>Q.end){finish();return}
   if(Q.type==='placement'&&Q.pi>=TOPIC_KEYS.length){finish();return}
   if(Q.i>=Q.total||(Q.battle&&Q.hp<=0)||(Q.battle&&Q.hp>Q.total-Q.i)){finish();return}
   Q.q=makeQ();Q.locked=false;Q.t0=Date.now();drawQ();
@@ -2373,9 +2395,9 @@ function nextQ(){
 }
 function drawQ(){
   const W=WORLDS[Q.w],q=Q.q;
-  const pl=Q.type==='placement',title=pl?`🧭 Level check: ${SKILLS[TOPIC_KEYS[Q.pi]]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[Q.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.title}${q.zone?` · ${q.zone}`:''}`;
-  let h=`<div class="qtop"><span>${title}</span><span class="dim">${pl?`topic ${Q.pi+1}/${TOPIC_KEYS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
-    <div class="prog"><i style="width:${(pl?Q.pi/TOPIC_KEYS.length:Q.i/Q.total)*100}%"></i></div>`;
+  const pl=Q.type==='placement',title=Q.type==='adv'?(Q.adv.kind==='speed'?`⏱️ Speed run · ${q.zone||''}`:Q.adv.kind==='bottle'?'🍾 Message in a bottle':`🧑‍🌾 Helping ${Q.adv.name}`):pl?`🧭 Level check: ${SKILLS[TOPIC_KEYS[Q.pi]]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[Q.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.title}${q.zone?` · ${q.zone}`:''}`;
+  let h=`<div class="qtop"><span>${title}</span><span class="dim">${Q.end?`⏱️ <b id="spd">${Math.max(0,Math.ceil((Q.end-Date.now())/1000))}</b>s · ✅ ${Q.right}`:pl?`topic ${Q.pi+1}/${TOPIC_KEYS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
+    <div class="prog"><i style="width:${(Q.end?Math.min(1,Q.right/12):pl?Q.pi/TOPIC_KEYS.length:Q.i/Q.total)*100}%"></i></div>`;
   if(Q.battle){const img=Q.boss?portrait('gb'+Q.w,BOSSES[OLD_IDX[Q.w]]):portrait(`mb${Q.w}-${Q.zone}`,()=>makeMiniBoss(Q.w,Q.zone));
     h+=`<div class="battle"><div class="bimg"><img id="bossE" src="${img||''}" width="120" height="120" alt=""><span id="pow"></span></div><div><b>${Q.bname}</b><div class="hp" id="hp">${'❤️'.repeat(Q.hp)}${'🤍'.repeat(Q.maxhp-Q.hp)}</div><div class="bline" id="bline">${Q.line||''}</div></div></div>${Q.boss?'<div class="prog timer"><i id="tbar" style="width:100%"></i></div>':''}`}
   if(q.review)h+=`<div class="center"><span class="chip" style="display:inline-flex">🔁 Review: you missed this one before</span></div>`;
@@ -2473,7 +2495,7 @@ function finishTreasure(){
   $('#done').onclick=()=>{closeModal();Q=null;render()};save(true);renderHeader();
 }
 function finish(){
-  clearInterval(timerI);if(Q.type==='placement'){finishPlacement();return}if(Q.type==='treasure'){finishTreasure();return}const W=WORLDS[Q.w],acc=Q.i?Q.right/Q.i:0,stars=acc>=.99?3:acc>=.6?2:1;let extra='',win=true;
+  clearInterval(timerI);if(Q.type==='placement'){finishPlacement();return}if(Q.type==='treasure'){finishTreasure();return}if(Q.type==='adv'){finishAdv();return}const W=WORLDS[Q.w],acc=Q.i?Q.right/Q.i:0,stars=acc>=.99?3:acc>=.6?2:1;let extra='',win=true;
   const first=Q.type!=='practice'&&nodeState(Q.w,Q.node).cur,zkey=Q.type==='practice'||Q.boss?'':`${Q.w}:${tidOf(Q.w,zoneOfNode(Q.node))}`;
   if(Q.boss){win=Q.hp<=0;
     if(win){if(first){S.progress[Q.w]=BOSS_DONE;if(Q.w+1<WORLDS.length){const was=isOpen(Q.w+1);S.unlocked=Math.max(S.unlocked,Q.w+2);if(!was)extra+=`<p>🗺️ <b>${WORLDS[Q.w+1].title}</b> is now open!</p>`}
@@ -2596,6 +2618,39 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   $('#mailBtn').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
   $('#zone').addEventListener('click',e=>{if(isMobile()&&!e.target.closest('button'))document.body.classList.toggle('hudopen')});
   applySet()}
+
+// ================= island adventures: an islander who needs help, a message in a bottle (daily), a 60-second speed run =================
+const ISLANDERS=['Captain Kiki','Old Mo','Farmer Fig','Pip the Pirate','Nana Nora','Ranger Rui','Chef Tomás','Sailor Suki','Professor Pao','Auntie Ama','Grandpa Gus','Lighthouse Lena','Fisher Finn','Baker Bea','Miner Max','Doctor Dot'];
+const ISL_TROUBLE=['the storm scrambled all my notes','my parrot mixed up my shopping list','I dropped my recipe book in the sea','the wind blew my maps all over the island','my goats ate half of my homework','I lost count of my treasure','my lighthouse logbook got soaked','the crabs rearranged my numbers'];
+const BOTTLE_MSGS=['"Whoever finds this: the best treasure is a brain that keeps learning!" — a sailor long ago','"Ahoy! If you can read this, you\'re smarter than my parrot." — Captain Kiki','"The secret to every puzzle: try, check, try again." — an old explorer',
+  '"Count the stars tonight. I got to 1,000 and fell asleep." — a sleepy pirate','"Mistakes are just steps on the way to getting it right." — a wise turtle','"I hid my gold under… wait, I forgot. Good luck!" — a forgetful pirate',
+  '"Maths is the language the whole universe speaks." — a stargazer','"Keep going! Every island you finish makes you stronger." — your guide'];
+const islanderOf=(i,z)=>ISLANDERS[hashStr(tidOf(i,z)+'npc'+i)%ISLANDERS.length];
+const advKey=(i,z)=>`${i}:${tidOf(i,z)}`;
+function startAdv(t){const i=t.w,z=t.z,kind=t.adv,key=advKey(i,z),zn=WORLDS[i].zones[z][3],name=islanderOf(i,z);G.target=null;
+  const go=()=>{Q={w:i,node:z*PER,type:'adv',adv:{kind,key,name,t},boss:false,i:0,total:kind==='speed'?99:kind==='bottle'?3:5,right:0,gems:0,hp:0,
+    shields:team('shield'),hints:team('hint'),since:0,q:null,end:kind==='speed'?Date.now()+60000:0};nextQ()};
+  const intro=kind==='speed'?`<div class="big">⏱️</div><h2 style="margin:0">Speed run: ${zn}</h2><p>Answer as many <b>${zn}</b> questions as you can in <b>60 seconds</b>.</p><p>🥉 5 right · 🥈 8 right · 🥇 12 right${S.adv[key+':s']?` · your best: <b>${S.adv[key+':s']}</b>`:''}</p>`
+    :kind==='bottle'?`<div class="big">🍾</div><h2 style="margin:0">A message in a bottle!</h2><p>It washed up on the beach, but the writing is smudged. Solve <b>3 questions</b> (2 right) to read it.</p><p class="dim">A new bottle washes up every day.</p>`
+    :`<div class="big">🧑‍🌾</div><h2 style="margin:0">${name}</h2><p>"Oh, hello! Can you help me? ${(x=>x[0].toUpperCase()+x.slice(1))(pick(ISL_TROUBLE))}, and now I need someone who knows <b>${zn}</b>."</p><p>Answer <b>5 questions</b> (4 right) to help ${name.split(' ').pop()}.${S.adv[key+':n']?' <span class="dim">(You helped before. Islanders always have more jobs!)</span>':''}</p>`;
+  openModal(`<div class="center">${intro}<div class="row" style="justify-content:center"><button class="btn" id="advGo">${kind==='speed'?'Ready… go! 🏁':kind==='bottle'?'Read it 🔍':'I\'ll help! 🤝'}</button><button class="btn alt" id="advNo">Not now</button></div></div>`);
+  $('#advGo').onclick=go;$('#advNo').onclick=()=>closeModal()}
+setInterval(()=>{const e=$('#spd');if(e&&Q&&Q.end)e.textContent=Math.max(0,Math.ceil((Q.end-Date.now())/1000))},250);
+function finishAdv(){const A=Q.adv,k=A.key;let h='',win=false;
+  if(A.kind==='speed'){const sc=Q.right,best=S.adv[k+':s']||0,medal=sc>=12?'🥇':sc>=8?'🥈':sc>=5?'🥉':'',bonus=Math.min(30,sc*2);S.gems+=bonus;Q.gems+=bonus;win=true;
+    if(sc>best)S.adv[k+':s']=sc;
+    h=`<div class="big">${medal||'⏱️'}</div><h2 style="margin:0">Speed run: ${sc} right!</h2><p>${sc>best&&best?'🎉 <b>New personal best!</b> ':''}Best: <b>${Math.max(sc,best)}</b> · 🥉 5 · 🥈 8 · 🥇 12</p><p>Speed bonus: +${bonus} 💎</p>`;if(medal)confetti(30);jingle([523,659,784])}
+  else if(A.kind==='bottle'){win=Q.right>=2;
+    if(win){S.adv[k+':b']=today();S.gems+=15;Q.gems+=15;let egg='';if(Math.random()<.3){addEgg(Q.w,false);egg='<p>…and a tiny 🥚 egg was rolled up inside!</p>'}
+      h=`<div class="big">📜</div><h2 style="margin:0">Message decoded!</h2><p style="font-size:18px">${pick(BOTTLE_MSGS)}</p><p>+15 💎</p>${egg}<p class="dim">A new bottle washes up here tomorrow.</p>`;jingle([659,784,988])}
+    else h=`<div class="big">🍾</div><h2 style="margin:0">Still too smudged…</h2><p>You need 2 of 3 right to read the message. Try again!</p>`}
+  else{win=Q.right>=4;const first=!S.adv[k+':n'];
+    if(win){S.adv[k+':n']=(S.adv[k+':n']||0)+1;const g=first?30:10;S.gems+=g;Q.gems+=g;
+      h=`<div class="big">🤝</div><h2 style="margin:0">${A.name}: "Thank you so much!"</h2><p>${first?`You helped ${A.name}! +${g} 💎`:`${A.name} is happy to see you again! +${g} 💎`}</p>`;confetti(25);jingle([523,659,784,1047])}
+    else h=`<div class="big">🤔</div><h2 style="margin:0">${A.name}: "So close!"</h2><p>I need 4 of 5 right. Want to try again?</p>`}
+  openModal(`<div class="center">${h}<p><b>${Q.right}/${Q.i}</b> right · +${Q.gems} 💎 in all</p><div class="row" style="justify-content:center"><button class="btn" id="done">Continue</button>${!win||A.kind==='speed'?'<button class="btn alt" id="again">Try again</button>':''}</div></div>`);
+  const t=A.t;$('#done').onclick=()=>{closeModal();Q=null;render()};const ag=$('#again');if(ag)ag.onclick=()=>startAdv(t);
+  save(true);renderHeader()}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

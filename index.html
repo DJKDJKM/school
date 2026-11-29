@@ -40,6 +40,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #boo.dark{background:#000}#boo.red{animation:redflash .12s 6 alternate;background:#2a0000}@keyframes redflash{to{background:#b30000}}
 #boo .monster{width:min(95vw,95vh);height:min(95vw,95vh);animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1);filter:drop-shadow(0 0 40px #ff0000)}@keyframes lunge2{from{transform:scale(.05)}70%{transform:scale(1.25)}}
 #boo.booshake .monster{animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1),booshake .08s .45s 14}#boo.booshake .booface{animation:boozoom .35s cubic-bezier(.2,2,.4,1),booshake .25s .35s 4}@keyframes booshake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
+#useBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #talkBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #raceBar .rsvg svg{max-height:110px;width:auto;height:auto}#raceBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:#fffffff2;border-radius:16px;padding:8px 16px;box-shadow:0 6px 20px #2b235033;text-align:center;max-width:min(560px,92vw)}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
@@ -1523,8 +1524,10 @@ function makeHuman(o={}){
     const covered=['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(o.hat);
     const hs=covered&&['spiky','mohawk'].includes(o.hairStyle)?'short':o.hairStyle;
     if(hs==='short'||hs==='long'||hs==='bun'){M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);if(hs==='long')M(H,BOX(.66,.6,.2),hc,0,-.25,-.22);if(hs==='bun'&&!covered)M(H,ICO(.16,1),hc,0,.38,-.22)}
+    if(hs==='spiky'||hs==='curly')M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.78,1);
+    if(hs==='mohawk')M(H,ICO(.38,1),shade(hc,.75),0,.08,-.05).scale.set(1,.7,1);
     if(hs==='spiky')for(let k=0;k<7;k++){const a=k/7*Math.PI*2;const c=M(H,CONE(.1,.3,4),hc,Math.sin(a)*.22,.3,Math.cos(a)*.22-.05);c.rotation.set(Math.cos(a)*.6,0,-Math.sin(a)*.6)}
-    if(hs==='curly')for(let k=0;k<9;k++){const a=k/9*Math.PI*2;M(H,ICO(.13,0),hc,Math.sin(a)*.3,.18+(k%2)*.08,Math.cos(a)*.25-.08)}
+    if(hs==='curly'){for(let k=0;k<10;k++){const a=k/10*Math.PI*2;if(Math.cos(a)>.75)continue;M(H,ICO(.14,0),hc,Math.sin(a)*.33,.16+(k%2)*.07,Math.cos(a)*.3-.08)}for(let k=0;k<6;k++){const a=k/6*Math.PI*2;M(H,ICO(.13,0),hc,Math.sin(a)*.17,.38,Math.cos(a)*.15-.06)}M(H,ICO(.14,0),hc,0,.44,-.05)}
     if(['afro','pigtails','ponytail'].includes(hs)){if(hs==='afro'){const af=M(H,ICO(.52,1),hc,0,covered?.04:.2,-.17);af.scale.set(...(covered?[.95,.62,.8]:[1.05,.95,.82]))}else{M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);
       if(hs==='pigtails')[-1,1].forEach(k=>M(H,ICO(.16,1),hc,k*.42,-.02,-.05));else{const t=M(H,CONE(.13,.6,6),hc,0,-.05,-.45);t.rotation.x=-2.5}}}
     if(hs==='mohawk')for(let k=0;k<5;k++){const c=M(H,CONE(.09,.34,4),hc,0,.34-Math.abs(k-2)*.02,.22-k*.13);c.rotation.x=-.3+k*.15}
@@ -1824,7 +1827,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();G.anim.push(villageTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();G.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -3405,7 +3408,8 @@ function buildVillage(){const S0=G.scene;G.rooms=[];G.village=[];
     const pic=sprite(v.icon,1.4);pic.position.set(0,3.4,-RD/2+.3);R.add(pic);
     {const n0=R.children.length;roomProps(v.id,R,RM);roomProps2(v.id,R,RM);for(let j=n0;j<R.children.length;j++){const ch=R.children[j];ch.position.x*=1.75;ch.position.z*=1.75}R.children[n0].scale.set(2.4,1,2.4);homeBasics(v,R,RW,RD)}
     const rl=labelSprite(`🚪 Back outside`);rl.position.set(0,1.6,RD/2-.6);rl.scale.multiplyScalar(.5);R.add(rl);
-    G.rooms.push({k:i,g:R,x:rc.x,z:rc.z,w:RW,d:RD,v,door,exit:v3(rc.x,ROOM_Y,rc.z+RD/2-1)});
+    const use=(USES[v.id]||[]).map(([name,icon,x,z,kind])=>({name,icon,kind,x:rc.x+x*1.75,z:rc.z+z*1.75})).concat([{name:'Bed',icon:'🛏️',kind:'nap',x:rc.x-RW/2+2.4,z:rc.z+1.5},{name:'Table',icon:'🍽️',kind:'snack',x:rc.x+RW/2-4,z:rc.z+3}]);
+    G.rooms.push({k:i,g:R,use,x:rc.x,z:rc.z,w:RW,d:RD,v,door,exit:v3(rc.x,ROOM_Y,rc.z+RD/2-1)});
     G.staticTriggers.push({id:'hexit'+i,kind:'houseExit',k:i,pos:v3(rc.x,ROOM_Y,rc.z+RD/2-.7),r:1.1});
     // the villager: some have a walking job already (baker, gardener, fisher); the others potter about in front of their house
     if(!['baker','gardener','fisher'].includes(v.id)){const o=makeHuman({...playerLook('vil'+v.id),...v.look});o.position.copy(c).add(polar(D/2+2.6,a+Math.PI));o.rotation.y=a+Math.PI;S0.add(o);
@@ -3609,6 +3613,54 @@ function villageFun(){[1,3,5,8].forEach((i,k)=>makeBounceAt(polar(58,homeAng(i)+
   const len=A.distanceTo(B),cab=mesh(CYL(.05,.05,len,4),mat('#3a3a44'),0,0,0,false);cab.position.copy(A).add(B).multiplyScalar(.5);cab.lookAt(B);cab.rotateX(Math.PI/2);G.scene.add(cab);
   const l=labelSprite('🚡 Big zipline');l.position.copy(base).setY(14);l.scale.multiplyScalar(.7);G.scene.add(l);addSolid(base.x,base.z,1.9);addSolid(land.x,land.z,.4);
   G.staticTriggers.push({id:'vzip',kind:'zip',pos:base.clone().add(polar(2.6,a+Math.PI)),r:1.5,from:A,to:B})}
+// ================= ✋ things to use inside every house and shop =================
+// [name, icon, x, z (room layout before it was made bigger), what happens]
+const USES={baker:[['Oven','🔥',-4.5,-3.6,'bake'],['Bread counter','🥖',2,-3.5,'taste']],gardener:[['Flower pots','🌷',-3.8,-2.5,'water'],['Watering can','🚿',3,-3.5,'water']],
+  fisher:[['Aquarium','🐠',-3.5,-4,'fish'],['Fishing rods','🎣',3.6,-4.6,'fact']],smith:[['Anvil','⚒️',-3,-3,'clang'],['Forge','🔥',3.5,-3.8,'clang']],
+  library:[['Bookshelf','📚',-4.5,-4.4,'read'],['Bookshelf','📚',4.5,-4.4,'read'],['Reading chair','🪑',0,1,'read']],bees:[['Honey jars','🍯',-4,-4.3,'honey'],['Beehive','🐝',3.5,-3.5,'buzz']],
+  music:[['Piano','🎹',-3.5,-3.8,'piano'],['Drums','🥁',3,-3.5,'drum']],inventor:[['Workbench','⚙️',-3,-3.8,'tinker'],['Robot','🤖',3.5,-3,'robot']],
+  doctor:[['Patient bed','🩺',-4,-2.8,'checkup'],['Medicine cabinet','💊',3.5,-4.4,'checkup']],farmer:[['Hay bales','🌾',-4,-4,'farm'],['Milk churns','🥛',3.5,-4,'milk']],
+  chef:[['Stove','🍲',-3,-4,'cook'],['Plates','🍽️',3.2,-3.6,'taste']],painter:[['Easels','🎨',-1,-4,'paint'],['Paint table','🖌️',3.5,-1,'paint']],
+  tailor:[['Mannequins','🧵',-2,-4,'sew'],['Button jars','🔘',3.5,-3.6,'sew']],stars:[['Telescope','🔭',-3,-3.5,'stars'],['Globe','🌍',3,-3.5,'fact']],
+  toys:[['Toy blocks','🧱',-4.2,-3.8,'play'],['Wind-up robot','🤖',3,-3.5,'robot']],carpenter:[['Workbench','🪚',-3,-3.8,'saw'],['Chair','🪑',3,-3.5,'saw']],
+  potter:[['Potter\'s wheel','🏺',-3,-3.5,'pot'],['Pot shelf','🏺',3.1,-4.3,'pot']],ranger:[['Campfire','🔥',-3.5,-4,'camp'],['Map','🗺️',0,-4.6,'fact']]};
+const JOKES=['Why was 6 afraid of 7? Because 7 8 9!','Why did the student eat their homework? The teacher said it was a piece of cake!','What do you call a number that can\'t keep still? A roamin\' numeral!',
+  'Why is the obtuse triangle always upset? It\'s never right!','What\'s a maths teacher\'s favourite dessert? Pi!','Why did the two 4s skip lunch? They already 8!','How do you make 7 even? Take away the S!'];
+const SPACE=['The Moon has no wind, so footprints there last for millions of years.','Jupiter is so big that 1,300 Earths could fit inside it.','A day on Mars is 24 hours and 37 minutes. Almost like ours!','There are more stars in the universe than grains of sand on all the beaches on Earth.','Saturn would float in a giant bathtub: it\'s lighter than water!'];
+const useDaily=k=>{const u=S.uses||(S.uses={});if(u[k]===today())return false;u[k]=today();return true};
+function doUse(R,it){const k=R.k+':'+it.name,V=R.v,once=(f,already)=>{if(useDaily(k)){f()}else toast(already||'✅ You already did that today. Come back tomorrow!')};
+  const add=(id,n=1)=>{bag()[id]=(bag()[id]||0)+n};
+  switch(it.kind){
+    case'bake':once(()=>{add('bread');jingle([523,659,784]);toast('🔥 You baked fresh bread with Bella! 🥖 +1 in your bag')});break;
+    case'cook':once(()=>{add('soup');jingle([523,659,784]);toast('🍲 You stirred the pot! Hot soup +1 in your bag')});break;
+    case'honey':once(()=>{add('honey');jingle([659,784]);toast('🍯 Hana lets you fill a jar! Honey +1 in your bag')});break;
+    case'milk':once(()=>{add('milk');jingle([659,784]);toast('🥛 You helped with the milking! Milk +1 in your bag')});break;
+    case'taste':once(()=>{petsXP(5);toast('😋 Yum, a little taste! Your pets got +5 XP')});break;
+    case'water':once(()=>{S.gems+=5;renderHeader();toast('💧 You watered the plants. They look so happy! +5 💎')});break;
+    case'checkup':once(()=>{petsXP(10);toast(`🩺 ${V.name} says you and your pets are super healthy! Pets +10 XP`)});break;
+    case'clang':[1200,1150,1250].forEach((f,j)=>beep(f,.06,'square',.12,j*.18));toast('⚒️ CLANG! CLANG! You hammered a horseshoe.');break;
+    case'buzz':for(let j=0;j<6;j++)beep(220+j%2*15,.1,'sawtooth',.04,j*.08);toast('🐝 Bzzzz! The bees say hi.');break;
+    case'piano':jingle([523,587,659,698,784,880,988,1047]);toast('🎹 You played a scale: do, re, mi, fa, so, la, ti, do!');break;
+    case'drum':[0,.25,.5,.62,.75].forEach(d=>beep(90,.12,'sine',.2,d));toast('🥁 Boom, boom, ba-da-boom!');break;
+    case'robot':beep(880,.06,'square',.06);beep(660,.06,'square',.06,.08);openModal(`<div class="center"><div class="big">🤖</div><p style="font-size:18px">"Beep boop! Here is a joke:"</p><p style="font-size:20px"><b>${pick(JOKES)}</b></p><button class="btn" id="uOk">Haha!</button></div>`);$('#uOk').onclick=()=>closeModal();break;
+    case'stars':openModal(`<div class="center"><div class="big">🔭</div><p style="font-size:19px">You look through the telescope…</p><p style="font-size:18px"><b>${pick(SPACE)}</b></p><button class="btn" id="uOk">Wow!</button></div>`);$('#uOk').onclick=()=>closeModal();break;
+    case'read':case'fact':case'fish':openModal(`<div class="center"><div class="big">${it.icon}</div><p style="font-size:17px">${it.kind==='read'?'You open a book and read:':'Did you know?'}</p><p style="font-size:19px"><b>${pick(FUN_FACTS)}</b></p><button class="btn" id="uOk">Cool!</button></div>`);$('#uOk').onclick=()=>closeModal();break;
+    case'tinker':beep(440,.05,'square',.06);beep(880,.05,'square',.06,.1);toast('⚙️ You built a tiny gadget! It spins, beeps and… falls over.');break;
+    case'farm':toast('🌾 You fed the animals. The cow says MOO!');beep(150,.5,'sawtooth',.05);break;
+    case'paint':toast(`🎨 You painted ${pick(['a sunset 🌅','a rainbow 🌈','your pet 🐾','a volcano 🌋','a spaceship 🚀'])}! A masterpiece.`);break;
+    case'sew':toast('🧵 You sewed a button back on. Snip snip!');break;
+    case'play':toast('🧱 You built a tower 10 blocks tall. It wobbles… and stays up!');break;
+    case'saw':toast('🪚 You measured twice and sawed a plank exactly in half!');break;
+    case'pot':toast('🏺 You made a pot! It\'s a little wobbly, but it\'s yours.');break;
+    case'camp':toast('🔥 Cosy! You roast a marshmallow. It\'s perfect.');break;
+    case'nap':once(()=>{warm(2);toast('😴 You took a little nap… Your eggs got +2 warmth')},'😴 You already had a nap today.');break;
+    case'snack':once(()=>{petsXP(5);warm(1);toast('🍽️ You had a snack at the table. Pets +5 XP, eggs +1 warmth')});break}
+  save();renderHeader()}
+function useTick(){if(!G.rooms||!G.P)return;const P=G.P.position;let best=null,bd=2.6;
+  if(P.y<ROOM_Y/2&&!modalOpen()){const a=areaAt(P);const R=a&&a.r;if(R)R.use.forEach(it=>{const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<bd){bd=d;best={R,it}}})}
+  let b=$('#useBtn');if(best){if(!b){b=document.createElement('button');b.id='useBtn';b.className='btn gold';document.body.appendChild(b)}const key=best.R.k+best.it.name;
+    if(b.dataset.k!==key){b.dataset.k=key;b.textContent=`✋ Use: ${best.it.icon} ${best.it.name}`;b.onclick=()=>doUse(best.R,best.it)}}else if(b)b.remove()}
+
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();

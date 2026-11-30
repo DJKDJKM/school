@@ -9,3 +9,8 @@ server/node_modules/
 # printout with student names (private)
 Ms-Mueller-setup.pdf
 *.pdf
+
+# Tooling
+node_modules/
+test-results/
+playwright-report/

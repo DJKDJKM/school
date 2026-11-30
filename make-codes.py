@@ -1,4 +1,4 @@
-"""Make student logins for Questlings: usernames (+ optional easy-to-type passcodes like maple-otter-42).
+"""Make student logins for Hatchlands: usernames (+ optional easy-to-type passcodes like maple-otter-42).
 
 Writes next to this script:
   accounts.js              PUBLIC: upload to GitHub. Holds only scrambled (hashed) names + passcodes,
@@ -98,11 +98,11 @@ def save(data, people):
         w.writerows(rows)
     link = html.escape(data.get("url") or "(ask your teacher for the link)")
     cards = "".join(
-        f'<div class="card"><div class="t">🥚 Questlings</div><div class="l">Username</div><div class="v">{html.escape(n)}</div>'
+        f'<div class="card"><div class="t">🥚 Hatchlands</div><div class="l">Username</div><div class="v">{html.escape(n)}</div>'
         + (f'<div class="l">Passcode</div><div class="v code">{html.escape(c)}</div>' if c else '') + f'<div class="u">{link}</div></div>'
         for n, c in rows)
     with open(CARDS, "w", encoding="utf-8") as f:
-        f.write(f"""<!doctype html><meta charset="utf-8"><title>Questlings login cards (PRIVATE)</title>
+        f.write(f"""<!doctype html><meta charset="utf-8"><title>Hatchlands login cards (PRIVATE)</title>
 <style>body{{font-family:system-ui,sans-serif;margin:16px}}.grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:0}}
 .card{{border:1px dashed #999;padding:14px;break-inside:avoid}}.t{{font-weight:700;color:#7b5cff;font-size:18px;margin-bottom:6px}}
 .l{{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:1px}}.v{{font-size:18px;font-weight:600;margin-bottom:6px}}
@@ -113,7 +113,7 @@ def save(data, people):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Make student logins for Questlings.")
+    ap = argparse.ArgumentParser(description="Make student logins for Hatchlands.")
     ap.add_argument("--roster", help="text file with one student name per line")
     ap.add_argument("--names", help="comma-separated student names")
     ap.add_argument("--remove", help="comma-separated names to remove")

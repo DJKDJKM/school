@@ -1,4 +1,4 @@
-# Questlings: the big move (plan)
+# Hatchlands: the big move (plan)
 
 *Written 30 Nov 2026, from `questlings-guide.md`, at commit `908f3ef`.*
 
@@ -104,7 +104,7 @@ The backend is one Node server: it serves the site, the API and multiplayer on p
 
 1. **Dad** does the one-time setup from section 3 of the guide:
    - the DNS record;
-   - the `questlings` user with rootless Docker;
+   - the `hatchlands` user with rootless Docker;
    - the Caddy block to `127.0.0.1:8201`;
    - the deploy timer every 5 minutes, which deploys only commits that passed `ci`;
    - nightly backups.
@@ -132,6 +132,6 @@ Do these in order:
 
 ## Decisions still needed
 
-- **The address:** `questlings.vajra.nexus` or another name (with Dad).
+- **The address:** `hatchlands.vajra.nexus` or another name (with Dad).
 - **Permission:** whether the school agrees to student progress being stored on the family server (Ms Mueller asks the school, with Dad). Until then, saves stay on each computer.
 - **Until phase 3, the old public logins still work by name alone.** Turning passcodes on (`python make-codes.py --passcodes on` and new cards) would close that gap now. It is one command, if you want it before the move.

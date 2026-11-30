@@ -1,4 +1,4 @@
-// Questlings multiplayer server: one big shared world.
+// Hatchlands multiplayer server: one big shared world.
 // Safety first, because players are kids and the world is public:
 //  - No chat. Players can only send emotes from a fixed list.
 //  - No full names. Logged-in class members show only their FIRST name, and only after the server has checked the
@@ -93,7 +93,7 @@ const publicInfo = p => ({ id: p.id, nick: p.nick, look: p.look, pets: p.pets, x
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*' });
-  res.end(`Questlings server is running. Explorers online: ${players.size}\n`);
+  res.end(`Hatchlands server is running. Explorers online: ${players.size}\n`);
 });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
 
@@ -167,4 +167,4 @@ setInterval(() => { if (players.size) broadcast({ t: 'gt', tot: teamTotals() });
 // drop dead connections
 setInterval(() => { for (const ws of wss.clients) { if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); } }, 20000);
 
-server.listen(PORT, () => console.log(`Questlings server on port ${PORT}. Allowed origins: ${ORIGINS.join(', ')}`));
+server.listen(PORT, () => console.log(`Hatchlands server on port ${PORT}. Allowed origins: ${ORIGINS.join(', ')}`));

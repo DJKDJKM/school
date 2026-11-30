@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Questlings</title>
+<title>Hatchlands</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -223,7 +223,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
 </head>
 <body>
 <header>
-  <div class="logo">🥚 Questlings</div>
+  <div class="logo">🥚 Hatchlands</div>
   <button class="chip" id="who" title="Switch player" style="display:none;border:0">👤 <span></span></button>
   <div class="chip" title="Gems">💎 <span id="gems">0</span></div>
   <div class="chip" title="Answer streak">🔥 <span id="streak">0</span></div>
@@ -1271,7 +1271,7 @@ function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)ret
   ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),who:SET.myname&&USER&&USER!=='guest'?normName(USER):'',look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z,gc:S.grade?{g:S.grade,id:EV.id,c:evState().c}:null}));NET.gcKey=''};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netMsg(m)};
   ws.onclose=e=>{NET.ws=null;NET.id=0;NET.others.forEach(removeOther);NET.others.clear();setOnline(null);
-    if(NET.away||(e&&e.code===4001)){NET.away=true;toast('🌍 You opened Questlings in another tab or on another computer, so this one left the shared world. Reload this page to come back here.');return}
+    if(NET.away||(e&&e.code===4001)){NET.away=true;toast('🌍 You opened Hatchlands in another tab or on another computer, so this one left the shared world. Reload this page to come back here.');return}
     {const c=$('#online');if(c){c.style.display='';c.textContent='🌍 …';c.title='Waking up the shared world. This can take up to a minute.'}}
     if(!NET.woke){NET.woke=1;try{fetch(serverURL().replace(/^ws/,'http'),{mode:'no-cors'}).catch(()=>{})}catch(x){}}
     setTimeout(netConnect,NET.retry);NET.retry=Math.min(15000,NET.retry*2)};
@@ -3674,7 +3674,7 @@ async function enterAs(id,name,k){USER=name;KEY='questlings.v4.'+id.slice(0,20);
   await cloudLoad();const lg=lockedGrade();if(lg&&S.grade!==lg){S.grade=lg;S.seen=1;save(true)}closeModal();start()}
 function showLogin(){
   const np=!!ACCOUNTS.nopass;
-  openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Questlings</h2><p class="dim">${np?'Type the username your teacher gave you.':'Type your username and the passcode your teacher gave you.'}</p></div>
+  openModal(`<div class="center"><div class="big">🥚</div><h2 style="margin:0">Hatchlands</h2><p class="dim">${np?'Type the username your teacher gave you.':'Type your username and the passcode your teacher gave you.'}</p></div>
     <form id="login" autocomplete="off">
       <label class="lbl">Username<input class="inp" id="lu" spellcheck="false" autocapitalize="off" placeholder="e.g. first.last"></label>
       <label class="lbl" style="${np?'display:none':''}">Passcode<input class="inp" id="lc" autocapitalize="off" spellcheck="false" placeholder="e.g. maple-otter-42"></label>
@@ -3706,7 +3706,7 @@ function start(){
   storyNews();checkLogin();weekState();if(syncOn())setTimeout(leadFetch,4000);if(cloudOn())setTimeout(gkFetch,2000);
 }
 function askGrade(first){
-  openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>
+  openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Hatchlands${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>
     ${first?'<p>Explore a giant world of islands, answer questions, hatch pets that help you, and meet explorers from everywhere.</p>':''}
     <p><b>What grade are you in?</b> Your grade's island (and every grade below it) opens right away. Beat an island's boss to open the next grade up.</p></div>
     <div class="grades">${GRADE_ORDER.map(w=>`<button class="gbtn ${S.grade===w.grade?'on':''}" data-g="${w.grade}" style="background:linear-gradient(${w.c1},${w.c2})"><b>${w.k?'Kinder&shy;garten':gName(w.grade)}</b><small>${w.icon} ${w.name}</small></button>`).join('')}</div>

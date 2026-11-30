@@ -1,4 +1,4 @@
-// Questlings stories: the weekly saga (one chapter a week, all school year), Captain Marlow’s logbook
+// Hatchlands stories: the weekly saga (one chapter a week, all school year), Captain Marlow’s logbook
 // (one page in every message in a bottle) and the islanders' own 5-chapter stories.
 // Task types: right (right answers), help (help islanders), bottle (bottles read), speed (speed runs with a medal),
 // guard (guardians beaten), col (collectibles), puz (puzzle bridges), treasure (hidden treasures).

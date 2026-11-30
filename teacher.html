@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Questlings Teacher View</title>
+<title>Hatchlands Teacher View</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +54,7 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 </style>
 </head>
 <body>
-<header><h1>🥚 Questlings · Teacher View</h1><span class="dim" id="hi"></span><span class="dim" id="when"></span>
+<header><h1>🥚 Hatchlands · Teacher View</h1><span class="dim" id="hi"></span><span class="dim" id="when"></span>
   <a class="btn alt" href="./" style="text-decoration:none">🎮 Back to the game</a>
   <button class="btn alt" id="refresh" style="display:none">↻ Refresh</button>
   <button class="btn alt" id="csv" style="display:none">⬇ Download CSV</button>
@@ -193,7 +193,7 @@ function csv(){
   const lines=[head.map(q).join(',')].concat(DATA.map(s=>[s.name,(s.grade?gShort(s.grade):''),s.updated?new Date(s.updated).toLocaleString():'',Math.round((s.playSec||0)/60),s.answered||0,
     s.answered?pct(s.right,s.answered):'',...TOPICS.map(t=>s.levels?.[t[0]]??''),...TOPICS.map(t=>s.acc?.[t[0]]??''),s.unlocked||1,s.bosses||0,s.pets||0,(s.help||[]).join('; ')].map(q).join(',')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
-  a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  a.download='hatchlands-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
 $('#anG').innerHTML=(GRADE_LIST.length>1?'<option value="0">📢 All grades</option>':'')+GRADE_LIST.map(g=>`<option value="${g}">📢 ${gName(g)}</option>`).join('');
 function gkStatus(g){const m=$('#gkMsg');if(!m)return;m.textContent=g&&g.code?`🟢 Live now: code ${g.code} for ${gName(g.grade)} until ${new Date(g.until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`:'No Gimkit game shared right now.'}

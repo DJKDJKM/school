@@ -981,6 +981,7 @@ const GEN={
 // ================= state =================
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
+async function freshAccounts(){try{const t=await (await fetch('accounts.js?t='+Date.now(),{cache:'no-store'})).text();const d=JSON.parse(t.split('/*JSON*/')[1].split('/*END*/')[0]);if(d&&d.salt){Object.keys(ACCOUNTS).forEach(k=>delete ACCOUNTS[k]);Object.assign(ACCOUNTS,d);return true}}catch(e){}return false}
 let KEY='questlings.v4',USER=null;
 function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},fish:{},vip:0,saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
@@ -3687,12 +3688,13 @@ function showLogin(){
       ${ACCOUNTS.guest?'<button class="btn alt" type="button" id="guest">Play as guest</button>':''}</div></form>`);
   $('#lu').focus();
   const g=$('#guest');if(g)g.onclick=()=>enterAs('guest','guest');
-  $('#login').onsubmit=async e=>{e.preventDefault();const err=$('#lerr'),raw=$('#lu').value,n=normName(raw);
+  $('#login').onsubmit=async(e,retried)=>{if(e)e.preventDefault();const err=$('#lerr'),raw=$('#lu').value,n=normName(raw);
     if(!window.crypto||!crypto.subtle){err.style.display='';err.textContent='Open the game from its https:// link (GitHub Pages) to log in.';return}
     const id=await sha256(`${ACCOUNTS.salt}:name:${n}`),h=await sha256(`${ACCOUNTS.salt}:${n}:${normCode($('#lc').value)}`);
     if(n&&(ACCOUNTS.teachers||[]).includes(id)&&(np||ACCOUNTS.users[id]===h)){beep(784);try{if(ACCOUNTS.sync&&!localStorage.getItem('qt.url'))localStorage.setItem('qt.url',ACCOUNTS.sync);localStorage.setItem('qt.teacher',niceName(raw))}catch(e){}
       err.className='fb info';err.style.display='';err.textContent='👩‍🏫 Hi, teacher! Opening the teacher view…';setTimeout(()=>location.href='teacher.html',600);return}
     if(n&&ACCOUNTS.users[id]===h){beep(784);enterAs(id,niceName(raw),await sha256(`${ACCOUNTS.salt}:sync:${n}:${normCode($('#lc').value)}`))}
+    else if(!retried&&await freshAccounts())return $('#login').onsubmit(null,true);   // maybe this browser has an old copy of the login list
     else{beep(160,.25,'sawtooth',.06);err.style.display='';
       err.textContent=ACCOUNTS.users[id]?'That passcode isn\'t right. Check for typos!':np?'Hmm, there\'s no one with that username. Check the spelling on your card.':'Hmm, that username and passcode don\'t match. Type it the way your teacher wrote it.';
       $('.sheet').classList.add('shake');setTimeout(()=>$('.sheet').classList.remove('shake'),400)}};
@@ -3720,7 +3722,7 @@ const cleanNick=n=>String(n||'').trim().replace(/\s+/g,' ');
 function askNick(first,then){let cur=S.nick||(pick(NICK_ADJ)+' '+pick(NICK_ANIMAL));
   const chips=(list,k)=>list.map(w=>`<button class="nchip" data-${k}="${w}">${w}</button>`).join('');
   openModal(`<div class="center"><div class="big">🏷️</div><h2 style="margin:0">${first?'Choose a nickname':'Change your nickname'}</h2>
-    <p class="dim">Other explorers see this name above your head. <b>Don't use your real name.</b></p>
+    <p class="dim">Other explorers see this name above your head.</p>
     <div class="nprev" id="nprev"></div></div>
     <label class="lbl">✏️ Type a nickname<input class="inp" id="ntype" maxlength="16" spellcheck="false" autocomplete="off"></label>
     <div class="fb bad" id="nerr" style="display:none"></div>

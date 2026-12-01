@@ -1304,6 +1304,7 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
+  else if(m.t==='j'){const o=NET.others.get(m.id);if(o){if(m.f){o.jv=11.5;o.flip=1}else if(!o.jy){o.jv=12;o.jy=.001}}}
   else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8){o.dance=performance.now()+3400;o.danceSt=pick(DANCES)}}}
   else if(m.t==='gt'){const arr=(m.tot||{})[EV.id];const v=arr&&S.grade?arr[S.grade-1]:0;if(v!==TEAM_TOTAL){TEAM_TOTAL=v||0;renderHUD()}}
   else if(m.t==='full'){toast('🌍 The world is full right now. You can still play on your own!')}}
@@ -1337,6 +1338,7 @@ function netTick(t,dt){
     const oy=(o.mv&2)?CAVE_Y:groundY(v3(o.g.position.x,0,o.g.position.z)),sea=!(o.mv&2)&&oy<-.5;o.g.position.y=oy;
     const want=(o.look&&o.look.ship)||'dinghy';if(sea&&(!o.boat||o.boat.userData.ship!==want)){if(o.boat)o.g.remove(o.boat);o.boat=makeShip(want,'#5ec8ff');o.g.add(o.boat)}if(o.boat)o.boat.visible=sea;o.model.position.y=sea?(want==='speed'?.55:.68):0;
     animOf(o.model)(t+o.id,(o.mv&1)&&!sea?1:0);if(o.dance&&performance.now()<o.dance)danceAnim(o.model,o.danceSt||'spin',t,dt,0);else{if(o.dance){o.dance=0;danceEnd(o.model)}o.model.rotation.y=0}
+    if(o.jy||o.jv){o.jv=(o.jv||0)-34*dt;o.jy=(o.jy||0)+o.jv*dt;if(o.jy<=0){o.jy=0;o.jv=0;o.flip=0;o.model.rotation.x=0}o.model.position.y=o.jy;if(o.flip){o.flip=Math.max(0,o.flip-dt*1.9);o.model.rotation.x=o.flip?(1-o.flip)*Math.PI*2:0}}
     let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
       if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
       x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=o.g.position.y;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
@@ -1737,7 +1739,7 @@ function petImg(id,size=64){const src=portrait('pet:'+id,()=>makePet(id));return
 // ================= 3D world: an open sea. Hatchery Plaza in the middle, every grade's home island far out, its topic islands scattered around it =================
 const G={target:null,keys:{},inside:null,zone:'',lockMsgT:0,teamKey:'',zoom:1.3};
 const VIP_R=5000,VIP_W=70; // the secret ring of land far, far out at sea
-const PLAZA_HUB=8,N=WORLDS.length,HUB_R=108,GH_R=24,TI_R=46,CAVE_Y=-60,CAVE_R=22,HOME_R=820,SEA_LIMIT=1330;
+const PLAZA_HUB=8,N=WORLDS.length,HUB_R=108,GH_R=24,TI_R=64,TS=64/46,CAVE_Y=-60,CAVE_R=22,HOME_R=820,SEA_LIMIT=1330;
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const polar=(r,t,y=0)=>v3(r*Math.sin(t),y,r*Math.cos(t));
 const angTo=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
@@ -1751,9 +1753,9 @@ const islC=homeC;
 // Where topic islands can appear: scattered in each grade's own slice of the sea. Always the same places,
 // so when the teacher spawns a new topic it shows up in the next free spot (closest to the home island first).
 const SLOTS=(()=>{const all=[];return WORLDS.map((w,i)=>{const r=mulberry(1000+i*77),c=homeC(i),out=[],half=Math.PI/N*.82;
-  for(let t=0;out.length<MAX_SPAWN&&t<30000;t++){const gap=t<15000?160:135,q=polar(540+r()*680,homeAng(i)+(r()*2-1)*half);
+  for(let t=0;out.length<MAX_SPAWN&&t<60000;t++){const gap=t<15000?200:t<35000?165:140,q=polar(540+r()*680,homeAng(i)+(r()*2-1)*half);
     const th=Math.atan2(q.x,q.z),edge=b=>Math.abs(q.length()*Math.sin(th-b));
-    if(q.distanceTo(c)<150||all.some(o=>o.distanceTo(q)<gap)||edge(borderAng(i))<88||edge(borderAng(i+1))<88||q.length()>SEA_LIMIT-TI_R-35)continue;out.push(q);all.push(q)}
+    if(q.distanceTo(c)<150||all.some(o=>o.distanceTo(q)<gap)||edge(borderAng(i))<106||edge(borderAng(i+1))<106||q.length()>SEA_LIMIT-TI_R-35)continue;out.push(q);all.push(q)}
   out.sort((a,b)=>a.distanceTo(c)-b.distanceTo(c));return out})})();
 const tiC=(i,z)=>SLOTS[i][z].clone();
 const caveC=(i,z)=>tiC(i,z);                                // each island's cave is a hidden room deep underneath it
@@ -2135,20 +2137,20 @@ function buildHome(w,i,rng){
 }
 function buildTopic(w,i,z,zone,rng){
   const T=tiC(i,z),a=angTo(T,homeC(i)),out=a+Math.PI,pp=perpA(out),ground=tint(w.ground,ZTINT[z%ZTINT.length]);
-  const at=(d,l)=>T.clone().add(polar(d,out)).addScaledVector(pp,l);
+  const at0=(d,l)=>T.clone().add(polar(d,out)).addScaledVector(pp,l),at=(d,l)=>at0(d*TS,l*TS);   // at() spreads things over the bigger island
   const isl={c:T,r:TI_R,i,z,hills:[],flat:[]};G.isls[i][z]=isl;G.tis[i][z]=T;
   // the path: from the dock across the island, past 3 challenge spots, to the guardian
   const L=T.clone().add(polar(TI_R-1.6,a)),spots=SPOT.map(([d,l])=>at(d,l)),path=[L,...spots];
-  const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at(4,TI_R-7),islet=at(4,TI_R+15),hill=at(28,-24);
+  const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at0(4,TI_R-7),islet=at0(4,TI_R+15),hill=at(28,-24);
   const stones=[];for(let k=0;k<path.length-1;k++)stones.push(...stoneLine(path[k],path[k+1],rng));
   const speedP=at(-27,21),npcP=at(15,-13),bottleP=T.clone().add(polar(TI_R-4.5,out+2.3)),bounceP=at(-16,-22),fishP=at(-8,-41),zipL=at(38,12);
-  isl.flat.push(...stones,...path,stand,lm,cave,pz,at(4,TI_R-2),speedP,npcP,bottleP,bounceP,fishP,zipL);
+  isl.flat.push(...stones,...path,stand,lm,cave,pz,at0(4,TI_R-2),speedP,npcP,bottleP,bounceP,fishP,zipL);
   // one big hill with a lookout on top, plus a few smaller ones to climb
   isl.hills.push({x:hill.x,z:hill.z,r:11,h:8.5});
-  for(let k=0,tries=0;k<5&&tries<80;tries++){const q=spotNear(T,rng,8,TI_R-9);if(stones.some(o=>o.distanceTo(q)<9)||[cave,lm,stand,pz,hill,bounceP,fishP,zipL].some(o=>o.distanceTo(q)<11))continue;isl.hills.push({x:q.x,z:q.z,r:5+rng()*5,h:2+rng()*3.5});k++}
+  for(let k=0,tries=0;k<8&&tries<120;tries++){const q=spotNear(T,rng,8,TI_R-9);if(stones.some(o=>o.distanceTo(q)<9)||[cave,lm,stand,pz,hill,bounceP,fishP,zipL].some(o=>o.distanceTo(q)<11))continue;isl.hills.push({x:q.x,z:q.z,r:5+rng()*5,h:2+rng()*3.5});k++}
   baseIsland(T,TI_R,null);terrainMesh(isl,ground);
   const dockAt=T.clone().add(polar(TI_R-1,a));
-  G.collect=[];rimRocks(T,TI_R,ground,[dockAt,at(4,TI_R-1),fishP],rng,44);dock(dockAt,a);flushCollect();
+  G.collect=[];rimRocks(T,TI_R,ground,[dockAt,at0(4,TI_R-1),fishP],rng,60);dock(dockAt,a);flushCollect();
   const inst=new THREE.InstancedMesh(new THREE.CylinderGeometry(.6,.65,.2,7),mat(w.deco==='snow'?'#c9d9e6':'#f6eedb'),stones.length),m4=new THREE.Matrix4();
   stones.forEach((q,k)=>{m4.makeRotationY(rng()*3);m4.setPosition(q.x,.05,q.z);inst.setMatrixAt(k,m4)});inst.receiveShadow=true;G.scene.add(inst);
   lessonStand(stand,a);addSolid(stand.x,stand.z,.8);addSolid(lm.x,lm.z,3.2);addSolid(cave.x,cave.z,2.4);addSolid(npcP.x,npcP.z,.5);addSolid(speedP.x,speedP.z,.4);
@@ -2214,7 +2216,7 @@ function buildTopic(w,i,z,zone,rng){
   G.islets.push({c:islet,r:10,i,z,islet:true});
   G.collect=[];add(mesh(new THREE.CylinderGeometry(10,9,1.2,24),mat(ground),islet.x,-.6,islet.z,false),mesh(new THREE.CylinderGeometry(12,13,1,24),mat('#f2deb0'),islet.x,-1.05,islet.z,false));
   decor('palm',islet.clone().add(v3(4,0,-3)),rng);decor('palm',islet.clone().add(v3(-5,0,1)),rng);flushCollect();
-  const b0=at(4,TI_R-1.5),b1=at(4,TI_R+6.5),bg=new THREE.Group();G.scene.add(bg);
+  const b0=at0(4,TI_R-1.5),b1=at0(4,TI_R+6.5),bg=new THREE.Group();G.scene.add(bg);
   {const d=b1.clone().sub(b0),len=d.length(),ang=Math.atan2(d.x,d.z),n=Math.round(len/.9),side=perpA(ang);
     for(let k=0;k<n;k++){const q=b0.clone().addScaledVector(d,(k+.5)/n),pl=mesh(BOX(2.4,.18,.7),mat(k%2?'#b07a4a':'#c98d57'),q.x,-.12-Math.sin((k+.5)/n*Math.PI)*.3,q.z);pl.rotation.y=ang;bg.add(pl)}
     [-1,1].forEach(s=>{const off=side.clone().multiplyScalar(s*1.2);[b0,b1].forEach(e=>bg.add(mesh(CYL(.12,.14,2,5),mat('#8a5a33'),e.x+off.x,.6,e.z+off.z)));
@@ -2228,8 +2230,8 @@ function buildTopic(w,i,z,zone,rng){
   const avoid=[...path,stand,lm,cave,pz,top,speedP,npcP,bottleP,bounceP,fishP,zipL];
   for(let k=3;k<5;k++)for(let tries=0;tries<100;tries++){const q=spotNear(T,rng,14,TI_R-4);if(avoid.some(o=>o.distanceTo(q)<(o===lm?10:6)))continue;q.y=heightAt(isl,q);addCollectible(i,z,k,q);avoid.push(q);break}
   // scenery
-  G.collect=[];for(let k=0;k<110;k++){const q=spotNear(T,rng,3,TI_R-3);if(avoid.some(o=>o.distanceTo(q)<(o===lm?9:o===top?4:3.6))||stones.some((o,s)=>s%2===0&&o.distanceTo(q)<2.4))continue;q.y=heightAt(isl,q);decorAt(w.deco,q,rng)}flushCollect();
-  if(['tree','forest','cloud','cactus','shapes','crystal','palm'].includes(w.deco)){const n=480,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color();let k=0;
+  G.collect=[];for(let k=0;k<180;k++){const q=spotNear(T,rng,3,TI_R-3);if(avoid.some(o=>o.distanceTo(q)<(o===lm?9:o===top?4:3.6))||stones.some((o,s)=>s%2===0&&o.distanceTo(q)<2.4))continue;q.y=heightAt(isl,q);decorAt(w.deco,q,rng)}flushCollect();
+  if(['tree','forest','cloud','cactus','shapes','crystal','palm'].includes(w.deco)){const n=760,gi=new THREE.InstancedMesh(CONE(.13,.5,3),new THREE.MeshLambertMaterial({flatShading:true}),n),col=new THREE.Color();let k=0;
     for(let tries=0;k<n&&tries<n*3;tries++){const q=spotNear(T,rng,.5,TI_R-2);if(stones.some(o=>o.distanceTo(q)<1.4))continue;m4.makeRotationY(rng()*3);m4.setPosition(q.x,heightAt(isl,q)+.22,q.z);gi.setMatrixAt(k,m4);col.set(shade(ground,.68+rng()*.25));gi.setColorAt(k,col);k++}
     gi.count=k;gi.receiveShadow=true;G.scene.add(gi)}
   // challenge spots + the island's guardian
@@ -2243,7 +2245,39 @@ function buildTopic(w,i,z,zone,rng){
     G.anim.push(tt=>{if(!g.visible)return;const ph=node.phase;if(mini)animOf(sp)(tt+ph,0);else if(t==='q'){sp.rotation.y=tt*1.5+ph;sp.position.y=1.9+Math.sin(tt*2+ph)*.2}else if(t==='egg')sp.rotation.z=Math.sin(tt*3+ph)*.1;else{sp.position.y=.6+Math.abs(Math.sin(tt*2+ph))*.25;sp.rotation.y=Math.sin(tt+ph)*.3}if(node.cur){const s=1+.12*Math.sin(tt*5);ring.scale.set(s,s,s)}});
     G.nodes[i].push(node)});
   G.domes[i].ti[z]=lockDome(T,TI_R+9);
+  seaMonsters(i,z,zone,T,rng);
 }
+// ================= 🦈 sea monsters: they swim around every topic island and chase boats =================
+// Sail into one and answer a question: right = it swims off (+gems), wrong = it splashes you back a bit.
+// "Sail past" always works and gives you a few seconds of peace, so you can always reach the island.
+const MONSTERS=[['🦈','shark'],['🐙','octopus'],['🦑','squid'],['🐊','crocodile'],['🐍','sea snake'],['🐡','pufferfish'],['🪼','jellyfish'],['🐋','grumpy whale']];
+G.mons=[];
+function seaMonsters(i,z,zone,T,rng){const n=7;for(let k=0;k<n;k++){const [em,name]=MONSTERS[Math.floor(rng()*MONSTERS.length)],sp=sprite(em,em==='🐋'?4:2.8);
+  const m={sp,i,z,zone,em,name,c:T,R:TI_R+30+rng()*22,a:k/n*Math.PI*2+rng()*.5,spd:(.05+rng()*.06)*(rng()<.5?-1:1),pos:v3(0,0,0),chase:0,gone:0,key:`${i}:${zone[5]}:m${k}`};
+  sp.position.copy(T).add(polar(m.R,m.a)).setY(.6);m.pos.copy(sp.position);G.scene.add(sp);G.mons.push(m)}}
+G.monCool=0;
+function monTick(t,dt){if(!G.mons.length||!G.P)return;const P=G.P.position,pa=areaAt(P),atSea=pa&&pa.sea&&!pa.ocean&&!onRope(P)&&P.y>-5,now=performance.now();
+  for(const m of G.mons){const dx=m.c.x-P.x,dz=m.c.z-P.z,far=dx*dx+dz*dz>260*260;m.sp.visible=!far&&isOpen(m.i)&&now>m.gone;if(!m.sp.visible)continue;
+    const home=m.c.clone().add(polar(m.R,m.a+=m.spd*dt)),d=Math.hypot(m.pos.x-P.x,m.pos.z-P.z),hunt=atSea&&now>G.monCool&&d<26&&home.distanceTo(P)<45&&!modalOpen();
+    m.chase=hunt?Math.min(1,m.chase+dt*1.5):Math.max(0,m.chase-dt*.6);
+    const want=m.chase>0?home.lerp(P,m.chase):home;m.pos.x+=(want.x-m.pos.x)*Math.min(1,dt*(m.chase?1.6:3));m.pos.z+=(want.z-m.pos.z)*Math.min(1,dt*(m.chase?1.6:3));
+    m.sp.position.set(m.pos.x,.6+Math.abs(Math.sin(t*3+m.R))*(m.chase?.9:.35),m.pos.z);
+    if(hunt&&d<3.4){monFight(m);break}}}
+function monFight(m){G.target=null;G.keys={};const q=qFor(m.zone,level(m.zone[0]));
+  beep(120,.25,'sawtooth',.1);beep(90,.3,'square',.08,.12);
+  openModal(`<div class="center"><div class="big" style="font-size:70px">${m.em}</div><h2 style="margin:0">A ${m.name} blocks your boat!</h2><p class="dim">Answer right and it swims away. Or sail past it.</p></div>
+    <div class="card">${exampleHtml(q)}<div class="choices" style="margin-top:10px">${q.choices.map((c,k)=>`<button class="ch" data-mc="${k}">${c}</button>`).join('')}</div><div id="mfb"></div></div>
+    <div class="center" style="margin-top:8px"><button class="btn alt" id="mrun">⛵ Sail past</button></div>`);
+  const away=sec=>{G.monCool=performance.now()+sec*1000};
+  $('#mrun').onclick=()=>{away(6);closeModal();toast(`⛵ You zoom past the ${m.name}. Quick, get to the island!`)};
+  document.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.mc]===String(q.ans);
+    document.querySelectorAll('[data-mc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.mc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
+    if(ok){m.gone=performance.now()+120000;away(3);S.gems+=5;S.totalRight=(S.totalRight||0)+1;(S.ct||(S.ct={})).mons=((S.ct||{}).mons||0)+1;save(true);renderHeader();jingle([523,659,784]);
+      $('#mfb').innerHTML=`<div class="fb good">✅ ${q.explain||'Right!'}<br><b>The ${m.name} swims away!</b> +5 💎</div><div class="center"><button class="btn" id="mok">Sail on ⛵</button></div>`}
+    else{away(5);beep(200,.2,'sawtooth',.06);
+      $('#mfb').innerHTML=`<div class="fb bad">💦 SPLASH! ${q.explain||''}<br>The ${m.name} pushes your boat back.</div><div class="center"><button class="btn" id="mok">Try again later</button></div>`;
+      const P=G.P.position,away2=v3(P.x-m.pos.x,0,P.z-m.pos.z);if(away2.lengthSq()<.01)away2.set(1,0,0);P.addScaledVector(away2.normalize(),7)}
+    $('#mok').onclick=()=>{closeModal();if(ok){confetti(12,[m.em,'💦','✨'])}}})}
 // caves: a glowing room deep under the island. Walk into the entrance to go down, step into the gold ring to come back up.
 function buildCave(w,i,z){const C=caveC(i,z),rng=mulberry(hashStr(tidOf(i,z))+7),theme=caveTheme(i,z);G.caves.push({c:C,i,z,theme});
   const cg=new THREE.Group();cg.position.set(C.x,CAVE_Y,C.z);G.scene.add(cg);cg.updateMatrixWorld(true);G.addTo=cg;G.collect=[];
@@ -2608,8 +2642,8 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
 // ---- jumping: Space (or ⤴️ on phones). Press again in the air for a double-jump flip ----
 G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.fx=[];
 function doJump(){if(SET.jump===false||modalOpen()||G.ride||!G.P)return;const a=areaAt(G.P.position);if(a&&a.sea&&!onRope(G.P.position))return;  // no jumping out of the boat
-  if(G.jumps===0){G.jv=12;G.jumps=1;beep(520,.08,'square',.05);beep(780,.08,'square',.04,.05)}
-  else if(G.jumps===1&&SET.djump!==false){G.jv=11.5;G.jumps=2;G.flip=1;beep(880,.1,'triangle',.08);beep(1175,.12,'triangle',.07,.07);puff(G.P.position,G.jy,'✨',4)}}
+  if(G.jumps===0){G.jv=12;G.jumps=1;netSend({t:'j',f:0});beep(520,.08,'square',.05);beep(780,.08,'square',.04,.05)}
+  else if(G.jumps===1&&SET.djump!==false){G.jv=11.5;G.jumps=2;G.flip=1;netSend({t:'j',f:1});beep(880,.1,'triangle',.08);beep(1175,.12,'triangle',.07,.07);puff(G.P.position,G.jy,'✨',4)}}
 function puff(pos,y,e='💨',n=6){if(SET.dust===false||!SET.motion)return;for(let k=0;k<n;k++){const x=sprite(e,.9);const a=k/n*Math.PI*2;x.position.set(pos.x+Math.sin(a)*.4,pos.y+y+.3,pos.z+Math.cos(a)*.4);
   x.userData={vx:Math.sin(a)*2.2,vz:Math.cos(a)*2.2,life:.6};G.scene.add(x);G.fx.push(x)}}
 function fxTick(dt){G.fx=G.fx.filter(x=>{const u=x.userData;u.life-=dt;x.position.x+=u.vx*dt;x.position.z+=u.vz*dt;x.position.y+=dt*.8;x.material.opacity=Math.max(0,u.life/.6);x.scale.setScalar(.9+(.6-u.life)*1.5);
@@ -2656,7 +2690,7 @@ function tick(){
   const base=boat?(shipOf()==='speed'?.55:.68):0;
   animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance&&!moving){danceAnim(G.model,G.danceSt,t,dt,base);if(SET.motion&&t-(G.noteT||0)>.42){G.noteT=t;showNote(G.P)}}else{if(G.dance){G.dance=0;danceEnd(G.model)}G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
   if(!boat&&!G.dance&&onRope(P.position)&&areaAt(P.position)&&areaAt(P.position).sea)G.model.rotation.z=Math.sin(t*6)*.08*(moving?1:.4);else if(!G.dance)G.model.rotation.z=0;
-  jumpTick(dt);fxTick(dt);{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
+  jumpTick(dt);fxTick(dt);monTick(t,dt);{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
   if(G.hop){const u=(t-G.hop)/1.2;if(u>=1){G.hop=0;G.model.rotation.x=0}else{G.model.position.y+=Math.sin(u*Math.PI)*7;G.model.rotation.x=-u*Math.PI*2}}
   if(G.lastMoving&&!moving&&!boat)G.petHop=t;trailTick(t,dt,moving&&!boat);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   const inRm=P.position.y<ROOM_Y/2?(areaAt(P.position)||{}).r:null;

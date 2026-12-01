@@ -161,6 +161,8 @@ wss.on('connection', (ws, req) => {
     else if (m.t === 'bh' && me.room) { const now = Date.now(); if (now - (me.bhT || 0) < 1200) return; me.bhT = now;
       const r = ROOMS.get(me.room); if (r) for (const p of r) if (p !== me) send(p.ws, { t: 'bh', k: me.room, from: me.nick, c: !!m.c }); }
     else if (m.t === 'k') { me.look = cleanLook(m.look); me.pets = cleanPets(m.pets); broadcast({ t: 'k', id: me.id, look: me.look, pets: me.pets }, ws); }
+    // jumps (f = 1 for the double-jump flip): only shown, never trusted for anything
+    else if (m.t === 'j') { const now = Date.now(); if (now - (me.lastJump || 0) < 100) return; me.lastJump = now; broadcast({ t: 'j', id: me.id, f: m.f ? 1 : 0 }, ws); }
     else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOTES) {
       if (now - (me.lastEmote || 0) < 1200) return; me.lastEmote = now;
       broadcast({ t: 'e', id: me.id, e: m.e });

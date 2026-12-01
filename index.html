@@ -261,7 +261,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
 <script src="config.js"></script>
 <script src="story.js?v=1"></script>
 <script src="topics.js?v=kg1"></script>
-<script src="accounts.js?v=fresh1"></script>
+<script src="accounts.js?v=fresh2"></script>
 <script>
 "use strict";
 // ================= helpers =================
@@ -3708,22 +3708,38 @@ const NICK_ADJ=['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzz
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];
 const NICK_ANIMAL=['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Dolphin','Lynx','Puffin','Badger','Llama','Hedgehog','Dragon',
   'Moose','Raven','Bunny','Narwhal','Yeti','Penguin','Turtle','Octopus','Walrus','Beaver','Sloth','Toucan','Quokka','Axolotl','Kiwi','Lemur','Seal'];
-function askNick(first,then){let [a,b]=(S.nick||'').split(' ');if(!NICK_ADJ.includes(a))a=pick(NICK_ADJ);if(!NICK_ANIMAL.includes(b))b=pick(NICK_ANIMAL);
-  const chips=(list,cur,k)=>list.map(w=>`<button class="nchip ${w===cur?'on':''}" data-${k}="${w}">${w}</button>`).join('');
-  const draw=()=>{openModal(`<div class="center"><div class="big">🏷️</div><h2 style="margin:0">${first?'Choose a nickname':'Change your nickname'}</h2>
-    <p class="dim">Other explorers see this name above your head. Pick one word from each list.</p>
-    <div class="nprev" id="nprev">${a} ${b}</div><button class="btn alt" id="ndice">🎲 Surprise me</button></div>
-    <h4 style="margin:12px 0 6px">1. Pick a word</h4><div class="nchips">${chips(NICK_ADJ,a,'na')}</div>
-    <h4 style="margin:12px 0 6px">2. Pick an animal</h4><div class="nchips">${chips(NICK_ANIMAL,b,'nb')}</div>
+// typed nicknames: 2-16 letters, numbers and spaces, at most 3 digits (no phone numbers), no rude words. Same rule as server/server.js.
+const NICK_BAD=['anal','anus','arse','ass','*asshole','*bastard','*bitch','*boner','boob','butt','cock','crap','cuck','cum','*cunt','damn','dead','*dick','die','*dildo','drug','dumb','fag','fat','*fck','*fuck','*fuk','gay','hate','hell','*hitler','hoe','*horny','idiot','*jizz','kill','kkk','loser','naked','*nazi','*nigg','nigga','nude','*pedo','*penis','piss','poop','*porn','*pussy','*rape','*retard','sex','*shit','simp','*slut','stfu','stupid','suck','tit','*twat','ugly','*vagina','*wank','weed','*whore','wtf'];
+function nickProblem(n){n=String(n||'').trim().replace(/\s+/g,' ');if(n.length<2)return'Make it at least 2 letters long.';if(n.length>16)return'Keep it to 16 letters or fewer.';
+  if(!/^[A-Za-zÀ-ÿ0-9 ]+$/.test(n))return'Use only letters, numbers and spaces.';if((n.match(/\d/g)||[]).length>3)return'Use at most 3 numbers.';
+  const flat=n.toLowerCase().replace(/[0134578@$]/g,c=>({'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s'}[c])).replace(/[^a-zà-ÿ]/g,'');
+  const words=n.toLowerCase().split(' ');
+  // most words only count as a whole word (so "Grass" and "Hello" are fine); * words count anywhere in the name
+  if(NICK_BAD.some(w=>w[0]==='*'?flat.includes(w.slice(1)):words.includes(w)||flat===w))return'Please pick a kind nickname.';return''}
+const cleanNick=n=>String(n||'').trim().replace(/\s+/g,' ');
+function askNick(first,then){let cur=S.nick||(pick(NICK_ADJ)+' '+pick(NICK_ANIMAL));
+  const chips=(list,k)=>list.map(w=>`<button class="nchip" data-${k}="${w}">${w}</button>`).join('');
+  openModal(`<div class="center"><div class="big">🏷️</div><h2 style="margin:0">${first?'Choose a nickname':'Change your nickname'}</h2>
+    <p class="dim">Other explorers see this name above your head. <b>Don't use your real name.</b></p>
+    <div class="nprev" id="nprev"></div></div>
+    <label class="lbl">✏️ Type a nickname<input class="inp" id="ntype" maxlength="16" spellcheck="false" autocomplete="off"></label>
+    <div class="fb bad" id="nerr" style="display:none"></div>
+    <p class="dim" style="margin:10px 0 4px">…or build one: tap a word, then an animal. <button class="btn alt" id="ndice" style="padding:4px 10px">🎲 Surprise me</button></p>
+    <div class="nchips">${chips(NICK_ADJ,'na')}</div><div class="nchips" style="margin-top:8px">${chips(NICK_ANIMAL,'nb')}</div>
     <div class="row" style="justify-content:center;margin-top:14px">${first?'':'<button class="btn alt" id="ncancel">Cancel</button>'}<button class="btn" id="nok">That's me! ✅</button></div>`);
-    document.querySelectorAll('[data-na]').forEach(x=>x.onclick=()=>{a=x.dataset.na;beep(660,.05);draw()});
-    document.querySelectorAll('[data-nb]').forEach(x=>x.onclick=()=>{b=x.dataset.nb;beep(660,.05);draw()});
-    $('#ndice').onclick=()=>{a=pick(NICK_ADJ);b=pick(NICK_ANIMAL);beep(880,.05);draw()};
-    const c=$('#ncancel');if(c)c.onclick=()=>closeModal();
-    $('#nok').onclick=()=>{const changed=S.nick!==a+' '+b;S.nick=a+' '+b;dirty=true;save(true);jingle([523,659,784]);closeModal();
-      if(!first)toast(`🏷️ You are now ${S.nick}!`);if(changed&&NET.ws)try{NET.ws.close()}catch(e){}   // reconnect so everyone sees the new name
-      if(then)then()}};
-  draw()}
+  const inp=$('#ntype'),err=$('#nerr');
+  const show=()=>{const n=cleanNick(cur),bad=nickProblem(n);$('#nprev').textContent=n||'…';err.style.display=bad&&n?'':'none';err.textContent=bad;$('#nok').disabled=!!bad;
+    const [a,b]=n.split(' ');document.querySelectorAll('[data-na]').forEach(x=>x.classList.toggle('on',x.dataset.na===a));document.querySelectorAll('[data-nb]').forEach(x=>x.classList.toggle('on',x.dataset.nb===b))};
+  const set=v=>{cur=v;inp.value=v;show()};
+  inp.value=cur;inp.oninput=()=>{cur=inp.value;show()};
+  document.querySelectorAll('[data-na]').forEach(x=>x.onclick=()=>{const b=cur.split(' ')[1];set(x.dataset.na+' '+(NICK_ANIMAL.includes(b)?b:pick(NICK_ANIMAL)));beep(660,.05)});
+  document.querySelectorAll('[data-nb]').forEach(x=>x.onclick=()=>{const a=cur.split(' ')[0];set((NICK_ADJ.includes(a)?a:pick(NICK_ADJ))+' '+x.dataset.nb);beep(660,.05)});
+  $('#ndice').onclick=()=>{set(pick(NICK_ADJ)+' '+pick(NICK_ANIMAL));beep(880,.05)};
+  const c=$('#ncancel');if(c)c.onclick=()=>closeModal();
+  $('#nok').onclick=()=>{const n=cleanNick(cur);if(nickProblem(n))return;const changed=S.nick!==n;S.nick=n;dirty=true;save(true);jingle([523,659,784]);closeModal();
+    if(!first)toast(`🏷️ You are now ${S.nick}!`);if(changed&&NET.ws)try{NET.ws.close()}catch(e){}   // reconnect so everyone sees the new name
+    if(then)then()};
+  show();inp.focus();inp.select()}
 function start(){
   render();if(syncOn())setTimeout(mailFetch,1500);
   if(!S.nick)askNick(true,()=>{if(!S.grade)askGrade(true)});else if(!S.grade)askGrade(true);

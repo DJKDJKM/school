@@ -67,6 +67,18 @@ function cleanLook(l) {
 const cleanPets = p => Array.isArray(p) ? p.filter(x => PETS.has(x)).slice(0, 3) : [];
 const num = (v, lim) => (typeof v === 'number' && isFinite(v)) ? Math.max(-lim, Math.min(lim, Math.round(v * 10) / 10)) : 0;
 
+// typed nicknames: 2-16 letters, numbers and spaces, at most 3 digits, no rude words (same rule as index.html)
+const NICK_BAD = ['anal','anus','arse','ass','*asshole','*bastard','*bitch','*boner','boob','butt','cock','crap','cuck','cum','*cunt','damn','dead','*dick','die','*dildo','drug','dumb','fag','fat','*fck','*fuck','*fuk','gay','hate','hell','*hitler','hoe','*horny','idiot','*jizz','kill','kkk','loser','naked','*nazi','*nigg','nigga','nude','*pedo','*penis','piss','poop','*porn','*pussy','*rape','*retard','sex','*shit','simp','*slut','stfu','stupid','suck','tit','*twat','ugly','*vagina','*wank','weed','*whore','wtf'];
+function nickOk(raw) {
+  if (typeof raw !== 'string') return null;
+  const n = raw.trim().replace(/\s+/g, ' ');
+  if (n.length < 2 || n.length > 16 || !/^[A-Za-zÀ-ÿ0-9 ]+$/.test(n) || (n.match(/\d/g) || []).length > 3) return null;
+  const flat = n.toLowerCase().replace(/[0134578@$]/g, c => ({ '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's' }[c])).replace(/[^a-zà-ÿ]/g, '');
+  const words = n.toLowerCase().split(' ');
+  if (NICK_BAD.some(w => w[0] === '*' ? flat.includes(w.slice(1)) : words.includes(w) || flat === w)) return null;
+  return n;
+}
+
 function nickFor(seed) {
   let h = 2166136261;
   for (const ch of String(seed).slice(0, 64)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -122,10 +134,9 @@ wss.on('connection', (ws, req) => {
       const real = realFirstName(m.who), acct = real ? String(m.who).trim().toLowerCase() : '';
       // one place per login: if this username is already in the world (another tab or device), that older one leaves
       if (acct) for (const p of players.values()) if (p.acct === acct) { send(p.ws, { t: 'dup' }); try { p.ws.close(4001, 'playing somewhere else'); } catch {} players.delete(p.id); broadcast({ t: 'l', id: p.id }); }
-      // players pick a nickname from the word lists (no free typing); anything else gets a random one.
+      // players choose or type a nickname; one that breaks the rules (see nickOk) gets a random one instead.
       // The login is only used to stop the same student playing twice.
-      const want = typeof m.nick === 'string' ? m.nick.split(' ') : [];
-      let nick = want.length === 2 && ADJ.includes(want[0]) && ANIMAL.includes(want[1]) ? want.join(' ') : nickFor(m.seed || Math.random()), n = 2;
+      let nick = nickOk(m.nick) || nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;
       me = { id: nextId++, ws, nick, seedHash: 'h' + nickFor(m.seed || '') + ':' + String(m.seed || '').length + ':' + [...String(m.seed || '')].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381), look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };

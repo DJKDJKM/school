@@ -28,7 +28,7 @@ A giant 3D learning world for a whole school year: an open sea full of islands, 
 - **📬 Message center** (needs class logins + the Google Sheet): students post on their grade's class board (public to that grade) or write privately to a classmate in their grade or to the teacher. The teacher sees everything; links, emails and phone numbers are removed, rude words masked, max 200 characters, 120 a day; a reported message is hidden until the teacher checks it.
 - **⚙️ Settings:** sound, graphics quality, shadows, effects, camera distance, map, other explorers and their nicknames, message pop-ups, text size, and **mobile controls** (joystick, run and zoom buttons; on automatically on touch screens).
 - **Wardrobe:** 77 items: hats, glasses, back items, things to hold, and walking trails. Many are earned by learning (beat guardians, find treasures, streaks).
-- **Multiplayer:** everyone shares one world; no chat, emotes only (9 = dance). Players choose a nickname (word + animal, from fixed lists) when they first log in, and can change it in ⚙️ Settings.
+- **Multiplayer:** everyone shares one world; no chat, emotes only (9 = dance). Players type a nickname (or build one from word + animal buttons) when they first log in, and can change it in ⚙️ Settings.
 
 Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run/sail faster), scroll to zoom. On phones and tablets use the joystick. Walk into a glowing spot to start a challenge. Tap the round map (or press M) for the whole sea, then tap a grade to sail straight there. Keys 1–9 and 0 or the 😀 button send emotes (9 = dance).
 
@@ -78,7 +78,7 @@ The game works on its own; the server only lets players see each other.
 
 **Safety (it's a public world with kids in it):**
 - **No chat on the server.** (The message center is separate: it only works inside your class, through your own Google Sheet.) Players can only send 8 emotes (👋🎉❤️😂👍🤔⭐🔥), at most one every 1.2 s.
-- **No real names.** Players pick a nickname like "Brave Otter" from two fixed word lists (no typing, so no real or rude names); the server refuses anything not on the lists and gives a random one instead. It sees the username only to stop the same login playing in two places at once, and never shows it to anyone.
+- **No real names.** Players choose their own nickname (the picker says not to use a real name). Typed nicknames must be 2–16 letters, numbers and spaces with at most 3 digits, and a rude-word filter checks them in the game and again on the server; a nickname that fails gets a random one like "Brave Otter". The server sees the username only to stop the same login playing in two places at once, and never shows it to anyone. It sees the username only to stop the same login playing in two places at once, and never shows it to anyone.
 - **Passcodes are on.** Logging in needs the username and the passcode from the student's card.
 - The server only accepts positions, outfit items from the wardrobe list, real pet names, and emote numbers. Anything else is thrown away. Floods get disconnected.
 - Only the game's own website can connect (`ALLOWED_ORIGINS`), up to `MAX_PLAYERS` (400) at once. Nothing is stored.

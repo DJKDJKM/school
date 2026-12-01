@@ -79,7 +79,8 @@ The game works on its own; the server only lets players see each other.
 
 **Safety (it's a public world with kids in it):**
 - **No chat on the server.** (The message center is separate: it only works inside your class, through your own Google Sheet.) Players can only send 8 emotes (👋🎉❤️😂👍🤔⭐🔥), at most one every 1.2 s.
-- **No real names.** The server gives every player a random nickname like "Brave Otter". Logins and real names never leave the player's computer.
+- **No real names.** The server gives every player a random nickname like "Brave Otter". It sees the username only to stop the same login playing in two places at once, and never shows it to anyone.
+- **Passcodes are on.** Logging in needs the username and the passcode from the student's card.
 - The server only accepts positions, outfit items from the wardrobe list, real pet names, and emote numbers. Anything else is thrown away. Floods get disconnected.
 - Only the game's own website can connect (`ALLOWED_ORIGINS`), up to `MAX_PLAYERS` (400) at once. Nothing is stored.
 - On Render's free plan the server sleeps after 15 minutes without players; the first player to arrive waits ~30–60 seconds while it wakes up (the game keeps working meanwhile).

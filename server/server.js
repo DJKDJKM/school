@@ -1,8 +1,8 @@
 // Questlings multiplayer server: one big shared world.
 // Safety first, because players are kids and the world is public:
 //  - No chat. Players can only send emotes from a fixed list.
-//  - No full names. Logged-in class members show only their FIRST name, and only after the server has checked the
-//    username really is in accounts.js (so nobody can make up a name). Everyone else gets a fun nickname built from word lists.
+//  - No real names. Everyone gets a fun nickname built from word lists. A logged-in username (checked against
+//    accounts.js) is used only so the same login can't be in the world twice; it is never shown.
 //  - Everything a player sends is checked against allow-lists (colours, outfit items, pet ids, numbers).
 //  - Nothing is stored. When the server restarts, everyone just reconnects.
 const http = require('http');
@@ -122,7 +122,8 @@ wss.on('connection', (ws, req) => {
       const real = realFirstName(m.who), acct = real ? String(m.who).trim().toLowerCase() : '';
       // one place per login: if this username is already in the world (another tab or device), that older one leaves
       if (acct) for (const p of players.values()) if (p.acct === acct) { send(p.ws, { t: 'dup' }); try { p.ws.close(4001, 'playing somewhere else'); } catch {} players.delete(p.id); broadcast({ t: 'l', id: p.id }); }
-      let nick = real || nickFor(m.seed || Math.random()), n = 2;
+      // everyone gets a random nickname; the login is only used to stop the same student playing twice
+      let nick = nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;
       me = { id: nextId++, ws, nick, seedHash: 'h' + nickFor(m.seed || '') + ':' + String(m.seed || '').length + ':' + [...String(m.seed || '')].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381), look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };

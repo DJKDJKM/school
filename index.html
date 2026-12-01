@@ -1837,7 +1837,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();G.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();G.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -2415,6 +2415,7 @@ function renderZone(force){
 }
 function fire(t){
   G.target=null;G.marker.visible=false;
+  if(t.kind==='vfun'){t.fn(t);return}
   if(t.kind==='node')startQuiz({w:t.w,node:t.node});
   else if(t.kind==='treasure')startQuiz({w:t.w,treasure:t.key});
   else if(t.kind==='guide')openLesson(t.w,0);
@@ -3754,6 +3755,77 @@ function useTick(){if(!G.rooms||!G.P)return;const P=G.P.position;let best=null,b
   if(P.y<ROOM_Y/2&&!modalOpen()){const a=areaAt(P);const R=a&&a.r;if(R)R.use.forEach(it=>{const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<bd){bd=d;best={R,it}}})}
   let b=$('#useBtn');if(best){if(!b){b=document.createElement('button');b.id='useBtn';b.className='btn gold';document.body.appendChild(b)}const key=best.R.k+best.it.name;
     if(b.dataset.k!==key){b.dataset.k=key;b.textContent=`✋ Use: ${best.it.icon} ${best.it.name}`;b.onclick=()=>doUse(best.R,best.it)}}else if(b)b.remove()}
+
+// ================= 🎪 more village fun: balloons, chickens, a disco floor, a wishing well, a golden duck =================
+const vf=()=>(S.vf&&S.vf.d===today())?S.vf:(S.vf={d:today(),bal:0,chick:0,dance:0,wish:0,duck:0});
+// a free place in the village: away from houses and other solid things, triggers and the dock paths
+function freeSpot(r0,a0,rad){for(let k=0;k<400;k++){const a=a0+Math.ceil(k/2)*.025*(k%2?1:-1),r=r0+((k>>3)%3-1)*3,q=polar(r,a).add(PLZ);
+    if(SOLIDS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<s.r+rad+1.2))continue;if(G.staticTriggers.some(t=>t.pos&&Math.hypot(q.x-t.pos.x,q.z-t.pos.z)<rad+3))continue;
+    if(WORLDS.some((w,i)=>{let d=Math.atan2(Math.sin(a-homeAng(i)),Math.cos(a-homeAng(i)));return Math.abs(d)*r<rad+2.6}))continue;if(r<36+rad&&r>36-rad-4)continue;return q}
+  return polar(r0,a0).add(PLZ)}
+const inVillage=()=>{const a=G.P&&areaAt(G.P.position);return !!(a&&a.plaza)&&G.P.position.y>-5};
+function villageFun2(){const rng=mulberry(4242);
+  // ---- 🪩 disco dance floor: dance (9) on it for a party ----
+  const df=freeSpot(56,homeAng(2)+.45,8),tiles=[];G.disco={c:df};
+  for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){const m=new THREE.Mesh(BOX(2.3,.14,2.3),new THREE.MeshBasicMaterial({color:'#ffffff'}));m.position.set(df.x+x*2.4,.07,df.z+z*2.4);G.scene.add(m);tiles.push(m)}
+  {const ball=mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:'#e8e8f0',emissive:'#8888aa',flatShading:true}),df.x,7.5,df.z);G.scene.add(ball);
+    [[-6.6,-6.6],[6.6,-6.6],[-6.6,6.6],[6.6,6.6]].forEach(([x,z])=>{G.scene.add(mesh(CYL(.12,.12,7.6,5),mat('#5a4636'),df.x+x,3.8,df.z+z));addSolid(df.x+x,df.z+z,.25)});
+    const l=labelSprite('🪩 Disco floor: press 9 to dance!');l.position.copy(df).setY(9.4);l.scale.multiplyScalar(.6);G.scene.add(l);G.disco.ball=ball}
+  G.anim.push(t=>{const beat=Math.floor(t*2.38),near=G.P&&Math.hypot(G.P.position.x-df.x,G.P.position.z-df.z)<70;if(!near)return;
+    tiles.forEach((m,k)=>m.material.color.setHSL(((k*7+beat*3)%25)/25,.85,(k+beat)%3?.6:.75));G.disco.ball.rotation.y=t*.8});
+  // ---- ⛲ wishing well: one free wish a day ----
+  const wl=freeSpot(60,homeAng(4)+.4,3);{const g=new THREE.Group();g.position.copy(wl);g.add(mesh(CYL(1.8,2,1.2,14),mat('#9a9aa6'),0,.6,0),mesh(CYL(1.45,1.45,.1,14),mat('#4fb3ee'),0,1.05,0));
+    [-1,1].forEach(s=>g.add(mesh(CYL(.12,.12,2.6,5),mat('#8a5a33'),s*1.6,2.4,0)));const roof=mesh(new THREE.ConeGeometry(2.4,1.3,4),mat('#c0392b'),0,4.2,0);roof.rotation.y=Math.PI/4;g.add(roof);G.scene.add(g);
+    addSolid(wl.x,wl.z,2);const l=labelSprite('⛲ Wishing well');l.position.copy(wl).setY(5.6);l.scale.multiplyScalar(.55);G.scene.add(l);
+    G.staticTriggers.push({id:'v-wish',kind:'vfun',fn:openWish,pos:wl.clone().add(v3(0,0,2.8)),r:1.8})}
+  // ---- 🐔 chicken chase: catch the runaway chickens and bring them home to the coop ----
+  const cp=freeSpot(62,homeAng(7)+.4,3);{const g=new THREE.Group();g.position.copy(cp);g.add(mesh(BOX(3.4,2.2,2.6),mat('#d9a066'),0,1.1,0));const rf=mesh(BOX(3.8,.25,3),mat('#a0522d'),0,2.35,0);rf.rotation.z=.15;g.add(rf);
+    g.add(mesh(BOX(.9,1,.1),mat('#5a3a22'),0,.6,1.31));G.scene.add(g);addSolid(cp.x,cp.z,2);const l=labelSprite('🐔 Chicken coop');l.position.copy(cp).setY(4.4);l.scale.multiplyScalar(.55);G.scene.add(l)}
+  G.coop=cp;G.chickens=[];G.carry=[];
+  for(let k=0;k<6;k++){const sp=sprite('🐔',1.5),p=freeSpot(45+rng()*22,rng()*Math.PI*2,1);sp.position.copy(p).setY(.75);G.scene.add(sp);G.chickens.push({sp,pos:p.clone(),goal:p.clone(),caught:false,hop:rng()*6})}
+  // ---- 🦆 the golden duck: hidden somewhere new in the village every day ----
+  {const dr=mulberry(hashStr('duck'+today())),dp=freeSpot(20+dr()*70,dr()*Math.PI*2,.8);const d=sprite('🦆',1.1);d.material.color.set('#ffd23f');d.position.copy(dp).setY(.55);G.scene.add(d);G.duck={sp:d,pos:dp,qt:0}}
+  G.balloons=[];
+  let last=0;G.anim.push(t=>{const dt=Math.min(.1,t-(last||t));last=t;villageFunTick(t,dt)})}
+function villageFunTick(t,dt){if(!G.P)return;const P=G.P.position,here=inVillage(),V=vf(),headY=P.y+(G.jy||0)+1.4;
+  // 🎈 balloons drift up; jump into them to pop them
+  if(here&&G.balloons.length<9&&Math.random()<dt*.6){const gold=Math.random()<.1,b=sprite(gold?'🌟':'🎈',gold?1.4:1.6);if(!gold)b.material.color.setHSL(Math.random(),.7,.75);
+    const q=polar(8+Math.random()*58,Math.random()*Math.PI*2).add(PLZ);if(!SOLIDS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<s.r+1)){b.position.copy(q).setY(2.6+Math.random()*1.6);G.scene.add(b);G.balloons.push({b,gold,life:22,vy:.12+Math.random()*.1})}}
+  G.balloons=G.balloons.filter(o=>{o.life-=dt;o.b.position.y+=o.vy*dt;o.b.position.x+=Math.sin(t+o.life)*dt*.3;
+    const d=Math.hypot(o.b.position.x-P.x,o.b.position.z-P.z);
+    if(here&&d<2.2&&Math.abs(o.b.position.y-headY)<1.5){G.scene.remove(o.b);puff(o.b.position,-0.3,'💥',5,3);beep(o.gold?1568:1046,.06,'square',.09);beep(o.gold?2093:1318,.08,'triangle',.07,.05);
+      if(V.bal<25){const n=Math.min(o.gold?5:1,25-V.bal);V.bal+=n;S.gems+=n;renderHeader();dirty=true}
+      if(o.gold)toast('🌟 You popped a golden balloon! +5 💎');else if(V.bal===25)toast('🎈 That\'s 25 balloons today! Keep popping for fun.');return false}
+    if(o.life<=0||!here){G.scene.remove(o.b);return false}return true});
+  // 🐔 chickens run away from you; walk into one to catch it, take them all to the coop
+  G.chickens.forEach((c,k)=>{if(c.caught){const lead=k===0||!G.carry.length?P:P;const slot=G.carry.indexOf(c),behind=v3(Math.sin(G.P.rotation.y),0,Math.cos(G.P.rotation.y)).multiplyScalar(-(1.6+slot*1.3));
+      c.pos.lerp(P.clone().add(behind),Math.min(1,dt*8));c.sp.position.set(c.pos.x,.75+Math.abs(Math.sin(t*9+k))*.3,c.pos.z);return}
+    const dx=c.pos.x-P.x,dz=c.pos.z-P.z,d=Math.hypot(dx,dz);let mv=null;
+    if(here&&d<7&&V.chick<6){mv=v3(dx/d,0,dz/d).multiplyScalar(8.5*dt)}else{if(c.pos.distanceTo(c.goal)<1||Math.random()<dt*.05)c.goal=freeSpot(44+Math.random()*26,Math.random()*Math.PI*2,1);mv=c.goal.clone().sub(c.pos);mv.y=0;if(mv.length()>2*dt)mv.setLength(2*dt)}
+    const nx=c.pos.clone().add(mv),rr=Math.hypot(nx.x-PLZ.x,nx.z-PLZ.z);if(rr>40&&rr<HUB_R-6&&!solidAt(nx,.3))c.pos.copy(nx);else c.goal=freeSpot(44+Math.random()*26,Math.random()*Math.PI*2,1);
+    c.sp.position.set(c.pos.x,.75+(d<7?Math.abs(Math.sin(t*14+k))*.5:0),c.pos.z);
+    if(here&&d<1.6&&V.chick<6){c.caught=true;G.carry.push(c);beep(900,.05,'square',.06);beep(700,.08,'square',.05,.05);toast(`🐔 Bawk! Caught one. Carrying ${G.carry.length}. Take them to the 🐔 coop!`)}});
+  if(G.carry.length&&Math.hypot(P.x-G.coop.x,P.z-G.coop.z)<4.5){const n=G.carry.length;V.chick+=n;S.gems+=2*n;G.carry.forEach(c=>{c.caught=false;c.sp.visible=V.chick<6;c.pos.copy(G.coop).add(v3(0,0,-3));c.goal=c.pos.clone()});G.carry=[];
+    jingle([523,659,784]);if(V.chick>=6){S.gems+=10;confetti(25,['🐔','🥚','🎉']);toast(`🐔 All 6 chickens are home! +${2*n+10} 💎 Come back tomorrow, they always escape again…`)}else toast(`🐔 ${n} chicken${n>1?'s':''} home! +${2*n} 💎 (${V.chick}/6 today)`);renderHeader();save(true)}
+  if(V.chick>=6)G.chickens.forEach(c=>{if(!c.caught)c.sp.visible=false});
+  // 🪩 dancing on the disco floor
+  if(G.disco&&G.dance&&Math.abs(P.x-G.disco.c.x)<6.4&&Math.abs(P.z-G.disco.c.z)<6.4){if(SET.motion&&Math.random()<dt*6)puff(P,1.5,pick(['✨','🎵','⭐','💜']),1,2);
+    if(!V.dance){V.dance=1;S.gems+=10;renderHeader();save(true);confetti(30,['🪩','💃','🎵','✨']);toast('🪩 DANCE PARTY! +10 💎 (once a day)')}}
+  // 🦆 the golden duck quacks when you're close
+  if(G.duck&&!V.duck&&here){const d=Math.hypot(P.x-G.duck.pos.x,P.z-G.duck.pos.z);G.duck.sp.visible=true;G.duck.sp.position.y=.55+Math.abs(Math.sin(t*3))*.15;
+    if(d<14&&t-G.duck.qt>2.5){G.duck.qt=t;beep(420,.08,'square',.05);beep(360,.1,'square',.05,.1)}
+    if(d<1.8){V.duck=1;S.gems+=15;renderHeader();save(true);G.duck.sp.visible=false;confetti(20,['🦆','✨']);jingle([659,784,1047]);toast('🦆 QUACK! You found today\'s golden duck! +15 💎 It hides somewhere new tomorrow.')}}
+  else if(G.duck)G.duck.sp.visible=false}
+function openWish(){const V=vf();if(V.wish){toast('⛲ The well is resting. Come back tomorrow for another wish!');return}
+  openModal(`<div class="center"><div class="big">⛲</div><h2 style="margin:0">The wishing well</h2><p>Toss in a coin and make a wish! One free wish every day.</p><button class="btn gold" id="wGo">🪙 Make a wish</button></div>`);
+  $('#wGo').onclick=()=>{V.wish=1;const r=Math.random();let msg;
+    if(r<.45){const n=5+Math.floor(Math.random()*16);S.gems+=n;msg=`💎 ${n} gems bubble up out of the water!`}
+    else if(r<.7&&S.team.length){petsXP(25);msg='🐾 A sparkle washes over your pets: +25 XP!'}
+    else if(r<.85&&S.eggs.length){warm(3);msg='🥚 Warm water splashes your eggs: +3 warmth!'}
+    else{const s=pick(SUPPLIES);bag()[s[0]]=(bag()[s[0]]||0)+1;msg=`${s[1]} A ${s[2]} floats up! It's in your 🎒 bag.`}
+    beep(1200,.05);beep(600,.3,'sine',.08,.1);jingle([784,988,1175]);save(true);renderHeader();
+    const d=G.duck&&!V.duck?G.duck.pos:null,hint=d?`<p class="dim">The well whispers: "The 🦆 golden duck is hiding ${Math.hypot(d.x-PLZ.x,d.z-PLZ.z)<36?'inside the plaza ring':'out past the round road'}, towards the ${['north','north-east','east','south-east','south','south-west','west','north-west'][((Math.round(Math.atan2(d.x-PLZ.x,-(d.z-PLZ.z))/(Math.PI/4))%8)+8)%8]}…"</p>`:'';
+    openModal(`<div class="center"><div class="big">✨</div><h2 style="margin:0">Your wish came true!</h2><p style="font-size:18px">${msg}</p>${hint}<button class="btn" id="wOk">Yay!</button></div>`);$('#wOk').onclick=()=>closeModal();confetti(15,['🪙','✨','💧'])}}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

@@ -221,11 +221,9 @@ function postMsg_(d) {
   if (cache.get('m' + st.id)) return { ok: false, error: 'Wait a few seconds before sending another message.' };
   const n = +(cache.get('d' + st.id + day) || 0);
   if (n >= 120) return { ok: false, error: 'That\'s the limit of 120 messages for today. Try again tomorrow!' };
-  let to;
-  if (d.to === 'class') to = 'grade:' + st.grade;
-  else if (d.to === 'teacher') to = 'teacher';
-  else if (HEX64.test(d.to || '') && classmates_(st.grade, st.id).some(c => c.id === d.to)) to = d.to;
-  else return { ok: false, error: 'You can only message classmates in your grade.' };
+  // students can only write to the teacher (no class board, no messages to classmates)
+  if (d.to !== 'teacher') return { ok: false, error: 'You can only send messages to your teacher.' };
+  const to = 'teacher';
   cache.put('m' + st.id, '1', 4); cache.put('d' + st.id + day, String(n + 1), 21600);
   return { ok: true, mid: addMsg_(st.id, shortName_(st.name), st.grade, to, text), text };
 }
@@ -248,14 +246,15 @@ function inbox_(p) {
   const msgs = msgRows_().rows.filter(r => {
     const to = String(r[5]), mine = r[2] === st.id;
     if (r[8] && !mine) return false;
-    return mine || to === st.id || to === 'grade:' + g || to === 'ann:' + g || to === 'ann:0' || (to === 'reply:' + st.id);
+    // only announcements and this student's own conversation with the teacher (no class board, no classmates)
+    return (mine && to === 'teacher') || to === 'ann:' + g || to === 'ann:0' || (to === 'reply:' + st.id);
   }).slice(-80).reverse().map(r => {
     const to = String(r[5]);
     return { mid: r[0], t: r[1] instanceof Date ? r[1].getTime() : 0, from: r[3], mine: r[2] === st.id,
       kind: to.startsWith('ann:') ? 'ann' : to.startsWith('grade:') ? 'class' : to === 'teacher' ? 'teacher' : to.startsWith('reply:') ? 'reply' : 'private',
       toName: HEX64.test(to) ? (to === st.id ? 'you' : names[to] || 'a classmate') : '', text: r[6], hidden: !!r[8] };
   });
-  return { ok: true, me: shortName_(st.name), grade: g, msgs, classmates: Object.keys(names).map(id => ({ id, name: names[id] })) };
+  return { ok: true, me: shortName_(st.name), grade: g, msgs, classmates: [] };
 }
 // teacher: GET type=msgs&key — every message; POST announce / reply / hide / unhide
 function allMsgs_() {

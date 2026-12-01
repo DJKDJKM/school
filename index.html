@@ -3055,7 +3055,7 @@ async function mailFetch(){if(!syncOn())return null;
 function mailBadge(){const b=$('#mailN');if(!b)return;const seen=mailSeen(),n=MAIL.data?MAIL.data.msgs.filter(m=>!m.mine&&m.t>seen).length:0;b.style.display=n?'':'none';b.textContent=n>9?'9+':n;const b2=$('#mailN2');if(b2){b2.style.display=b.style.display;b2.textContent=b.textContent}}
 setInterval(()=>{if(syncOn()&&document.visibilityState==='visible')mailFetch()},60000);
 function composeHtml(D){const cm=(D&&D.classmates)||[];
-  return `<label class="lbl">To<select class="inp" id="mto"><option value="class">📢 Everyone in ${gName(D?D.grade:'')} (public class board)</option><option value="teacher">👩‍🏫 My teacher (private)</option>${cm.map(c=>`<option value="${mesc(c.id)}">✉️ ${mesc(c.name)} (private)</option>`).join('')}</select></label>
+  return `<p style="margin:0 0 6px">✉️ To: <b>👩‍🏫 your teacher</b> (only your teacher can read it)</p><input type="hidden" id="mto" value="teacher">
     <label class="lbl">Message<textarea class="inp" id="mtext" maxlength="200" rows="3" placeholder="Write something kind…" style="resize:vertical"></textarea></label>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${['👋','🎉','😂','👍','❤️','🤔','⭐','🔥','🐾','🧩','🏝️','🥚'].map(e=>`<button class="pillb" data-emo="${e}" style="padding:4px 8px">${e}</button>`).join('')}<span class="dim" id="mcount" style="margin-left:auto">0/200</span></div>
     <div class="fb bad" id="merr" style="display:none"></div>
@@ -3063,15 +3063,15 @@ function composeHtml(D){const cm=(D&&D.classmates)||[];
 function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
   if(!syncOn()){const other=SYNC&&!inClass();openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages</h2><button class="x" id="mx" title="Close">✕</button></div>
       ${other?`<p>📭 <b>Messages are only for the ${classGrades().map(gName).join(' and ')} class.</b></p>`:'<p>📭 <b>Messages aren\'t switched on yet.</b> Your teacher is still connecting the class Google Sheet. Check back soon!</p>'}
-      ${other?'':"<p>Then you can post on your grade's class board, write privately to a classmate or your teacher, and read your teacher's announcements.</p>"}`);$('#mx').onclick=()=>closeModal();return}
+      ${other?'':"<p>Then you can read your teacher's announcements and write to your teacher.</p>"}`);$('#mx').onclick=()=>closeModal();return}
   const D=MAIL.data,write=tab==='write';
-  const list=D?D.msgs.filter(m=>tab==='class'?(m.kind==='class'||m.kind==='ann'):(m.kind==='private'||m.kind==='teacher'||m.kind==='reply')):[];
+  const list=D?D.msgs.filter(m=>tab==='class'?m.kind==='ann':(m.kind==='teacher'||m.kind==='reply')):[];
   const item=m=>`<div class="msg ${m.kind}${m.mine?' mine':''}"><div class="mh"><b>${m.kind==='ann'?'📢 ':m.kind==='reply'?'👩‍🏫 ':''}${mesc(m.mine?'You':m.from)}</b>${m.kind==='private'?` <span class="dim">→ ${mesc(m.mine?m.toName:'you')}</span>`:m.kind==='teacher'?' <span class="dim">→ your teacher</span>':''}<span class="dim mt">${mago(m.t)}</span></div>
     <div class="mb">${m.hidden?'<i class="dim">Hidden until your teacher checks it.</i>':mesc(m.text)}</div>${!m.mine&&(m.kind==='class'||m.kind==='private')&&!m.hidden?`<button class="rep" data-rep="${mesc(m.mid)}" title="Report this message to your teacher">🚩 Report</button>`:''}</div>`;
   openModal(`<div class="panelhead"><h2 style="font-size:20px">📬 Messages${D?` <span class="dim" style="font-size:14px">${gName(D.grade)}</span>`:''}</h2><button class="x" id="mx" title="Close">✕</button></div>
-    <div class="wtabs" style="margin-bottom:10px">${[['class','📢 Class board'],['private','✉️ Private'],['write','✏️ Write']].map(([k,n])=>`<button class="pillb ${k===tab?'on':''}" data-mt="${k}">${n}</button>`).join('')}<button class="pillb" id="mref" title="Refresh">🔄</button></div>
-    ${write?composeHtml(D):`<div class="msgs">${!D?`<p class="dim center">${MAIL.err?'⚠️ '+mesc(MAIL.err):'Loading…'}</p>`:list.length?list.map(item).join(''):`<p class="dim center">${tab==='class'?'No posts yet. Be the first to say hi to your grade! 👋':'No private messages yet.'}</p>`}</div>`}
-    <p class="dim" style="font-size:12px;margin:10px 0 0">🛡️ Be kind. Your teacher can read every message. Never share passwords, addresses or phone numbers. See something mean? Press 🚩 Report.</p>`);
+    <div class="wtabs" style="margin-bottom:10px">${[['class','📢 Announcements'],['private','👩‍🏫 My teacher'],['write','✏️ Write to my teacher']].map(([k,n])=>`<button class="pillb ${k===tab?'on':''}" data-mt="${k}">${n}</button>`).join('')}<button class="pillb" id="mref" title="Refresh">🔄</button></div>
+    ${write?composeHtml(D):`<div class="msgs">${!D?`<p class="dim center">${MAIL.err?'⚠️ '+mesc(MAIL.err):'Loading…'}</p>`:list.length?list.map(item).join(''):`<p class="dim center">${tab==='class'?'No announcements yet.':'No messages with your teacher yet.'}</p>`}</div>`}
+    <p class="dim" style="font-size:12px;margin:10px 0 0">🛡️ Messages only go between you and your teacher. Never share passwords, addresses or phone numbers.</p>`);
   $('.sheet').classList.add('wide');
   $('#mx').onclick=()=>closeModal();
   document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>openMail(b.dataset.mt));
@@ -3085,7 +3085,7 @@ function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
       $('#msend').disabled=true;
       try{const o=await (await fetch(ACCOUNTS.sync,{method:'POST',body:JSON.stringify({type:'msg',id:SYNC.id,k:SYNC.k,to,text})})).json();
         if(!o.ok){err.style.display='';err.textContent=o.error;$('#msend').disabled=false;return}
-        beep(880,.1);toast('📨 Sent!');await mailFetch();openMail(to==='class'?'class':'private')}catch(e){err.style.display='';err.textContent='No connection. Try again in a moment.';$('#msend').disabled=false}}}
+        beep(880,.1);toast('📨 Sent!');await mailFetch();openMail('private')}catch(e){err.style.display='';err.textContent='No connection. Try again in a moment.';$('#msend').disabled=false}}}
   if(D&&!write){try{localStorage.setItem(mailSeenKey(),String(Math.max(mailSeen(),...D.msgs.map(m=>m.t))))}catch(e){}mailBadge()}
   if(!D||Date.now()-MAIL.last>20000)mailFetch().then(o=>{if(o&&modalOpen()&&$('#mx')&&MAIL.tab===tab&&tab!=='write')openMail(tab)});
 }

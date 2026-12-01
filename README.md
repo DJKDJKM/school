@@ -1,4 +1,4 @@
-# Hatchlands 🥚
+# Questlings 🥚
 
 A giant 3D learning world for a whole school year: an open sea full of islands, maths that adapts to each student, pets, outfits, guardians, monthly events, a class message board, and other explorers sailing around with you.
 
@@ -90,7 +90,7 @@ To test locally: `cd server && npm install && node server.js`, then open the gam
 
 This uses a Google Sheet that the **teacher owns**. Each student's game sends its progress there, and saves then follow the student to any computer.
 
-1. Make a new Google Sheet (e.g. "Hatchlands – Class 5B"). Open **Extensions → Apps Script**.
+1. Make a new Google Sheet (e.g. "Questlings – Class 5B"). Open **Extensions → Apps Script**.
 2. Delete what's there, paste in everything from `google-sheet-sync.gs`, and change `TEACHER_KEY = 'CHANGE-ME'` to a secret word. Click 💾 Save.
 3. Click **Deploy → New deployment → ⚙ Select type: Web app**.
    *Execute as:* **Me**, *Who has access:* **Anyone**. Click **Deploy**, allow the permissions, and copy the **Web app URL** (ends in `/exec`).

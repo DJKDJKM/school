@@ -1,4 +1,4 @@
-// Hatchlands topic library: 35 topics per grade (Kindergarten is stored as grade 9). The teacher picks which ones are spawned as islands (teacher.html).
+// Questlings topic library: 35 topics per grade (Kindergarten is stored as grade 9). The teacher picks which ones are spawned as islands (teacher.html).
 // Each topic: [skill family, lowest level, highest level, name, lesson key, id, generator, tip]
 //  - the first 6 of every grade use the game's original question makers + full lessons (and are the default islands)
 //  - the rest have their own generator gen(d) with difficulty d = 1, 2 or 3 (it grows with the student's level in that family)

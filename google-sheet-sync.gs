@@ -1,5 +1,5 @@
 /**
- * Hatchlands class sync — paste this into a Google Sheet: Extensions → Apps Script.
+ * Questlings class sync — paste this into a Google Sheet: Extensions → Apps Script.
  * It stores each student's save (so progress follows them to any computer) and keeps a
  * readable "Progress" tab for the teacher, the teacher's island choices, and the class message center
  * ("Messages" tab). Setup steps are in README.md.
@@ -139,7 +139,7 @@ function doGet(e) {
       return { name: v[0], updated: v[1] instanceof Date ? v[1].getTime() : null, summary: s };
     }) });
   }
-  return out_({ ok: true, hello: 'Hatchlands sync is running ✔' });
+  return out_({ ok: true, hello: 'Questlings sync is running ✔' });
 }
 
 // ================= messages: class posts, private notes, notes to the teacher, teacher announcements =================

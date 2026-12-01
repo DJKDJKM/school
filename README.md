@@ -78,7 +78,7 @@ The game works on its own; the server only lets players see each other.
 
 **Safety (it's a public world with kids in it):**
 - **No chat on the server.** (The message center is separate: it only works inside your class, through your own Google Sheet.) Players can only send 8 emotes (👋🎉❤️😂👍🤔⭐🔥), at most one every 1.2 s.
-- **No real names.** Players choose their own nickname (the picker says not to use a real name). Typed nicknames must be 2–16 letters, numbers and spaces with at most 3 digits, and a rude-word filter checks them in the game and again on the server; a nickname that fails gets a random one like "Brave Otter". The server sees the username only to stop the same login playing in two places at once, and never shows it to anyone. It sees the username only to stop the same login playing in two places at once, and never shows it to anyone.
+- **Nicknames.** Players choose their own nickname (the picker says not to use a real name). Typed nicknames must be 2–16 letters, numbers and spaces with at most 3 digits, and a rude-word filter checks them in the game and again on the server; a nickname that fails gets a random one like "Brave Otter". The server sees the username only to stop the same login playing in two places at once, and never shows it to anyone.
 - **Passcodes are on.** Logging in needs the username and the passcode from the student's card.
 - The server only accepts positions, outfit items from the wardrobe list, real pet names, and emote numbers. Anything else is thrown away. Floods get disconnected.
 - Only the game's own website can connect (`ALLOWED_ORIGINS`), up to `MAX_PLAYERS` (400) at once. Nothing is stored.

@@ -255,7 +255,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="mailDock" style="position:relative"><span>💬</span>Chat<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (twice = flip!), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -1304,7 +1304,7 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
-  else if(m.t==='j'){const o=NET.others.get(m.id);if(o){if(m.f){o.jv=11.5;o.flip=1}else if(!o.jy){o.jv=12;o.jy=.001}}}
+  else if(m.t==='jp'){const o=NET.others.get(m.id);if(o){const f=m.f|0;if(f===5){o.jv=-34;o.flip=0;o.model&&o.model.rotation.set(0,0,0)}else if(f>=1&&f<=4){o.jv=11.5;o.flip=1;o.flipK=f}else{o.jv=f===7?19:12;o.jy=Math.max(o.jy||0,.001);if(f===7){o.flip=1;o.flipK=7}}}}
   else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8){o.dance=performance.now()+3400;o.danceSt=pick(DANCES)}}}
   else if(m.t==='gt'){const arr=(m.tot||{})[EV.id];const v=arr&&S.grade?arr[S.grade-1]:0;if(v!==TEAM_TOTAL){TEAM_TOTAL=v||0;renderHUD()}}
   else if(m.t==='full'){toast('🌍 The world is full right now. You can still play on your own!')}}
@@ -1338,7 +1338,7 @@ function netTick(t,dt){
     const oy=(o.mv&2)?CAVE_Y:groundY(v3(o.g.position.x,0,o.g.position.z)),sea=!(o.mv&2)&&oy<-.5;o.g.position.y=oy;
     const want=(o.look&&o.look.ship)||'dinghy';if(sea&&(!o.boat||o.boat.userData.ship!==want)){if(o.boat)o.g.remove(o.boat);o.boat=makeShip(want,'#5ec8ff');o.g.add(o.boat)}if(o.boat)o.boat.visible=sea;o.model.position.y=sea?(want==='speed'?.55:.68):0;
     animOf(o.model)(t+o.id,(o.mv&1)&&!sea?1:0);if(o.dance&&performance.now()<o.dance)danceAnim(o.model,o.danceSt||'spin',t,dt,0);else{if(o.dance){o.dance=0;danceEnd(o.model)}o.model.rotation.y=0}
-    if(o.jy||o.jv){o.jv=(o.jv||0)-34*dt;o.jy=(o.jy||0)+o.jv*dt;if(o.jy<=0){o.jy=0;o.jv=0;o.flip=0;o.model.rotation.x=0}o.model.position.y=o.jy;if(o.flip){o.flip=Math.max(0,o.flip-dt*1.9);o.model.rotation.x=o.flip?(1-o.flip)*Math.PI*2:0}}
+    if(o.jy||o.jv){o.jv=(o.jv||0)-34*dt;o.jy=(o.jy||0)+o.jv*dt;if(o.jy<=0){o.jy=0;o.jv=0;o.flip=0;o.model.rotation.x=0;o.model.rotation.z=0}o.model.position.y=o.jy;if(o.flip){o.flip=Math.max(0,o.flip-dt*1.9);if(o.flip)stuntPose(o.model,o.flipK||1,o.flip);else{o.model.rotation.x=0;o.model.rotation.z=0}}}
     let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
       if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
       x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=o.g.position.y;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
@@ -2446,7 +2446,7 @@ function fire(t){
 const FAME=[['right','✅','Right answers',[50,250,1000,3000],()=>S.totalRight],['streak','🔥','Best streak',[5,10,20,40],()=>S.bestStreak],
   ['guard','🛡️','Guardians beaten',[1,5,12,24],()=>progressCount('guardians')],['boss','👑','Grade bosses beaten',[1,2,4,8],()=>progressCount('bosses')],
   ['treasure','💰','Hidden treasures',[1,5,10,20],()=>progressCount('treasures')],['col','🔎','Collectibles found',[5,20,50,100],()=>Object.keys(S.col||{}).length],
-  ['puz','🧩','Puzzle bridges fixed',[1,3,6,12],()=>Object.keys(S.puz||{}).length],['help','🧑‍🌾','Times you helped islanders',[1,5,15,40],()=>(S.ct||{}).help||0],
+  ['puz','🧩','Puzzle bridges fixed',[1,3,6,12],()=>Object.keys(S.puz||{}).length],['stunt','🤸','Stunts landed',[10,50,200,1000],()=>(S.ct||{}).stunt||0],['help','🧑‍🌾','Times you helped islanders',[1,5,15,40],()=>(S.ct||{}).help||0],
   ['friend','💛','Islander stories finished',[1,2,4,8],()=>Object.keys(S.adv||{}).filter(k=>k.endsWith(':n')&&S.adv[k]>=5).length],
   ['log','📓','Logbook pages',[1,10,20,30],()=>S.logp||0],['story','📜','Story chapters',[1,9,18,36],()=>(S.saga&&S.saga.ch)||0],
   ['speed','⏱️','Speed-run medals',[1,5,15,30],()=>(S.ct||{}).speed||0],['pets','🐾','Different pets',[3,10,20,35],()=>Object.keys(S.pets||{}).length],['fish','🎣','Kinds of fish caught',[1,4,7,11],()=>Object.keys(S.fish||{}).length]];
@@ -2639,18 +2639,36 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
   x.beginPath();x.moveTo(px+Math.sin(h)*9,py+Math.cos(h)*9);x.lineTo(px+Math.sin(h+2.5)*7,py+Math.cos(h+2.5)*7);x.lineTo(px+Math.sin(h-2.5)*7,py+Math.cos(h-2.5)*7);x.closePath();x.fill();x.stroke();
   x.restore();x.strokeStyle='#ffffff';x.lineWidth=4;x.beginPath();x.arc(o,o,W/2-2,0,7);x.stroke();
 }
-// ---- jumping: Space (or ⤴️ on phones). Press again in the air for a double-jump flip ----
-G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.fx=[];
+// ---- 🤸 jumping and stunts: Space (or ⤴️ on phones) ----
+// 1st press: jump (while running: a long jump). 2nd press in the air: a flip, chosen by the direction you hold:
+// forward = front flip, back = backflip, left/right = side flip, nothing = tornado spin. 3rd press: GROUND POUND.
+G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.fx=[];G.flipK=0;G.longJ=0;G.pound=0;G.combo=[];
+const STUNTS=['Jump','Front flip','Backflip','Side flip','Tornado spin','Ground pound','Long jump','Mega bounce'];
+function stuntDir(){const k=G.keys,j=G.joy;let x=0,z=0;if(k.w||k.arrowup)z-=1;if(k.s||k.arrowdown)z+=1;if(k.a||k.arrowleft)x-=1;if(k.d||k.arrowright)x+=1;if(j){x+=j.x;z+=j.z}
+  if(Math.abs(z)>=Math.abs(x)&&Math.abs(z)>.4)return z<0?1:2;if(Math.abs(x)>.4)return 3;return G.target?1:4}
+function stuntName(k){const l=labelSprite(STUNTS[k]+'!','#ffd166ee');l.scale.multiplyScalar(.5);l.position.y=4;l.userData.t=1.2;G.P.add(l);(G.emotes||(G.emotes=[])).push(l)}
 function doJump(){if(SET.jump===false||modalOpen()||G.ride||!G.P)return;const a=areaAt(G.P.position);if(a&&a.sea&&!onRope(G.P.position))return;  // no jumping out of the boat
-  if(G.jumps===0){G.jv=12;G.jumps=1;netSend({t:'j',f:0});beep(520,.08,'square',.05);beep(780,.08,'square',.04,.05)}
-  else if(G.jumps===1&&SET.djump!==false){G.jv=11.5;G.jumps=2;G.flip=1;netSend({t:'j',f:1});beep(880,.1,'triangle',.08);beep(1175,.12,'triangle',.07,.07);puff(G.P.position,G.jy,'✨',4)}}
-function puff(pos,y,e='💨',n=6){if(SET.dust===false||!SET.motion)return;for(let k=0;k<n;k++){const x=sprite(e,.9);const a=k/n*Math.PI*2;x.position.set(pos.x+Math.sin(a)*.4,pos.y+y+.3,pos.z+Math.cos(a)*.4);
-  x.userData={vx:Math.sin(a)*2.2,vz:Math.cos(a)*2.2,life:.6};G.scene.add(x);G.fx.push(x)}}
+  if(G.jumps===0){const run=(G.keys.shift||G.joyFast)&&(G.target||G.keys.w||G.keys.a||G.keys.s||G.keys.d||G.keys.arrowup||G.keys.arrowdown||G.keys.arrowleft||G.keys.arrowright||G.joy);
+    const mega=G.hop&&G.clock.elapsedTime-G.hop<1.1;   // jump while bouncing on a mushroom
+    G.jv=mega?19:run?11:12;G.jumps=1;G.longJ=run?1:0;G.combo=[];if(run){G.combo.push(6);stuntName(6)}if(mega){G.hop=0;G.flip=1;G.flipK=1;G.combo.push(7);stuntName(7)}
+    netSend({t:'jp',f:mega?7:run?6:0});beep(520,.08,'square',.05);beep(780,.08,'square',.04,.05)}
+  else if(G.jumps===1&&SET.djump!==false){const k=stuntDir();G.jv=11.5;G.jumps=2;G.flip=1;G.flipK=k;G.combo.push(k);stuntName(k);netSend({t:'jp',f:k});
+    beep(880,.1,'triangle',.08);beep(1175,.12,'triangle',.07,.07);puff(G.P.position,G.jy,'✨',4)}
+  else if(G.jumps===2&&SET.djump!==false){G.jumps=3;G.jv=-34;G.pound=1;G.flip=0;G.model.rotation.set(0,0,0);G.combo.push(5);stuntName(5);netSend({t:'jp',f:5});beep(300,.15,'sawtooth',.08)}}
+function puff(pos,y,e='💨',n=6,sp=2.2){if(SET.dust===false||!SET.motion)return;for(let k=0;k<n;k++){const x=sprite(e,.9);const a=k/n*Math.PI*2;x.position.set(pos.x+Math.sin(a)*.4,pos.y+y+.3,pos.z+Math.cos(a)*.4);
+  x.userData={vx:Math.sin(a)*sp,vz:Math.cos(a)*sp,life:.6};G.scene.add(x);G.fx.push(x)}}
 function fxTick(dt){G.fx=G.fx.filter(x=>{const u=x.userData;u.life-=dt;x.position.x+=u.vx*dt;x.position.z+=u.vz*dt;x.position.y+=dt*.8;x.material.opacity=Math.max(0,u.life/.6);x.scale.setScalar(.9+(.6-u.life)*1.5);
   if(u.life<=0){G.scene.remove(x);return false}return true})}
-function jumpTick(dt){if(G.jumps){G.jv-=34*dt;G.jy+=G.jv*dt;if(G.jy<=0){const hard=G.jumps===2;G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.model.rotation.x=0;
-      puff(G.P.position,0,'💨',hard?8:5);beep(hard?110:150,.12,'sine',.12)}}
-  G.model.position.y+=G.jy;if(G.flip){G.flip=Math.max(0,G.flip-dt*1.9);G.model.rotation.x=G.flip?(1-G.flip)*Math.PI*2:0}}
+// spin a model for a stunt: u goes 1 → 0 during the flip
+function stuntPose(model,k,u){const r=(1-u)*Math.PI*2;model.rotation.x=k===1||k===7?r:k===2?-r:0;model.rotation.z=k===3?r:0;if(k===4)model.rotation.y+=r*3}
+function landStunts(){const c=G.combo.filter(k=>k);G.combo=[];if(!c.length)return;const sd=S.stuntDay&&S.stuntDay.d===today()?S.stuntDay:(S.stuntDay={d:today(),n:0});
+  (S.ct||(S.ct={})).stunt=(S.ct.stunt||0)+c.length;let gems=0;if(sd.n<30){gems=Math.min(30-sd.n,c.length+(c.length>=3?3:0));sd.n+=gems;S.gems+=gems;renderHeader()}
+  if(c.length>=2)toast(`🤸 ${c.length}× COMBO! ${c.map(k=>STUNTS[k]).join(' + ')}${gems?` +${gems} 💎`:''}`);dirty=true}
+function jumpTick(dt){if(G.jumps){G.jv-=34*dt;G.jy+=G.jv*dt;if(G.jy<=0){const hard=G.jumps>=2,pound=G.pound;G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.pound=0;G.longJ=0;G.model.rotation.x=0;G.model.rotation.z=0;
+      if(pound){puff(G.P.position,0,'💥',10,6);puff(G.P.position,0,'💨',8,4);beep(70,.35,'square',.16);beep(55,.4,'sine',.2,.05);G.shake=.35}else{puff(G.P.position,0,'💨',hard?8:5);beep(hard?110:150,.12,'sine',.12)}
+      landStunts()}}
+  G.model.position.y+=G.jy;if(G.flip){G.flip=Math.max(0,G.flip-dt*1.9);if(G.flip)stuntPose(G.model,G.flipK,G.flip);else{G.model.rotation.x=0;G.model.rotation.z=0}}
+  if(G.shake>0){G.shake-=dt;G.cam.position.x+=(Math.random()-.5)*G.shake*2;G.cam.position.y+=(Math.random()-.5)*G.shake*2}}
 // ---- 📸 photo: P saves a picture of the game ----
 function takePhoto(){if(!G.R)return;try{G.R.render(G.scene,G.cam);const url=G.R.domElement.toDataURL('image/png'),a=document.createElement('a');a.href=url;a.download=`questlings-photo-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.png`;a.click();
   const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;z-index:90;pointer-events:none;transition:opacity .5s';document.body.appendChild(f);setTimeout(()=>f.style.opacity=0,40);setTimeout(()=>f.remove(),600);
@@ -2676,7 +2694,7 @@ function tick(){
   if(mv.lengthSq())G.target=null,G.marker.visible=false;
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
   const moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position);
-  if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42)*shipSpeed():(fast?30:17)*(((S.buff||{}).speedUntil||0)>Date.now()?1.3:1);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
+  if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42)*shipSpeed():(fast?30:17)*(((S.buff||{}).speedUntil||0)>Date.now()?1.3:1)*(G.longJ&&G.jumps?1.7:1);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
     const ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1&&(!solidAt(q)||solidAt(prev))&&(!personAt(q)||personAt(prev))};
     let nx=prev.clone().add(mv);
     if(!ok(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=ok(a)?a:ok(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
@@ -3121,7 +3139,7 @@ function openSettings(){panel=null;G.target=null;
   openModal(`<div class="panelhead"><h2 style="font-size:20px">⚙️ Settings</h2><button class="x" id="sx" title="Close">✕</button></div>
     ${H('🏷️ Nickname')}<div class="setrow"><span>Your nickname: <b>${S.nick?mesc(S.nick):'(none yet)'}</b></span><button class="btn alt" id="setNick">✏️ Change nickname</button></div>
     ${H('🔊 Sound')}${chk('sound','Sound effects',S.sound)}
-    ${H('🦘 Moves')}${chk('jump','Jump with Space (⤴️ on phones)')}${chk('djump','Double jump with a flip (press again in the air)')}${chk('dust','Dust puffs when you land')}
+    ${H('🦘 Moves')}${chk('jump','Jump with Space (⤴️ on phones)')}${chk('djump','🤸 Stunts: press again in the air to flip (hold ↑ ↓ ← → for different flips), a 3rd time to ground-pound')}${chk('dust','Dust puffs when you land')}
       ${sel('dance','Dance (key 9 or 💃)',[['random','🎲 Surprise me'],['party','🎉 Party'],['robot','🤖 Robot'],['spin','🌀 Super spin'],['wave','🌊 The wave']])}
       ${chk('trail','Show my trail behind me')}
       <div class="setrow"><span>📸 Take a photo of the game (key P)</span><button class="btn alt" id="setPhoto">📸 Snap</button></div>

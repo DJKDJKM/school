@@ -252,7 +252,6 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button data-p="shop"><span>🛒</span>Shop</button>
   <button id="placeBtn"><span>🧭</span>Level check</button>
   <button id="moreBtn"><span>☰</span>More</button>
-  <button id="mailDock" style="position:relative"><span>💬</span>Chat<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
 <div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
@@ -3091,33 +3090,6 @@ function openMail(tab=MAIL.tab){MAIL.tab=tab;panel=null;G.target=null;
   if(!D||Date.now()-MAIL.last>20000)mailFetch().then(o=>{if(o&&modalOpen()&&$('#mx')&&MAIL.tab===tab&&tab!=='write')openMail(tab)});
 }
 
-// ================= 💬 grade chat: the class board as a live chat =================
-let CHATI=null;
-function openChat(){if(!syncOn()){openMail('class');return}panel=null;G.target=null;drawChat.init=0;
-  openModal(`<div class="panelhead"><h2 style="font-size:20px">💬 ${gName(S.grade)} chat</h2><button class="x" id="cx" title="Close">✕</button></div>
-    <div id="chatList" class="chatl"><p class="dim center">Loading…</p></div>
-    <div class="row" style="gap:6px;margin-top:8px"><input class="inp" id="chatIn" maxlength="200" placeholder="Say something kind…" style="flex:1" autocomplete="off"><button class="btn" id="chatSend">Send</button></div>
-    <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${['👋','😂','👍','❤️','🎉','🤔','🔥','⭐','🐾','🥚'].map(e=>`<button class="pillb" data-ce="${e}" style="padding:3px 8px">${e}</button>`).join('')}<span class="dim" id="cerr" style="margin-left:auto;font-size:13px"></span></div>
-    <p class="dim" style="font-size:12px;margin:8px 0 0">🛡️ Your teacher can read the chat. Be kind and never share passwords, addresses or phone numbers. 🚩 reports a message.</p>`);
-  $('.sheet').classList.add('wide');$('#cx').onclick=()=>closeModal();const inp=$('#chatIn');inp.focus();
-  document.querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>{if(inp.value.length<198)inp.value+=b.dataset.ce;inp.focus()});
-  const send=async()=>{const text=inp.value.trim(),er=$('#cerr');if(!text)return;$('#chatSend').disabled=true;er.textContent='';
-    try{const o=await (await fetch(ACCOUNTS.sync,{method:'POST',body:JSON.stringify({type:'msg',id:SYNC.id,k:SYNC.k,to:'class',text})})).json();
-      if(o.ok){inp.value='';beep(880,.08);await mailFetch();drawChat(true)}else er.textContent='⚠️ '+o.error}catch(e){er.textContent='⚠️ No connection'}
-    const sb=$('#chatSend');if(sb)sb.disabled=false;const i2=$('#chatIn');if(i2)i2.focus()};
-  $('#chatSend').onclick=send;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
-  drawChat();mailFetch().then(()=>drawChat());clearInterval(CHATI);
-  CHATI=setInterval(()=>{if(!$('#chatList')){clearInterval(CHATI);CHATI=null;return}if(document.visibilityState==='visible')mailFetch().then(()=>drawChat())},8000)}
-function drawChat(toBottom){const L=$('#chatList'),D=MAIL.data;if(!L||!D)return;
-  const ms=D.msgs.filter(m=>m.kind==='class'||m.kind==='ann').slice().reverse(),near=L.scrollHeight-L.scrollTop-L.clientHeight<60;
-  L.innerHTML=ms.length?ms.map(m=>`<div class="cb ${m.mine?'me':''} ${m.kind==='ann'?'ann':''}"><div class="cn">${m.kind==='ann'?'📢 Your teacher':mesc(m.mine?'You':m.from)} <span class="dim" style="font-weight:400">${mago(m.t)}</span></div>
-    <div>${m.hidden?'<i class="dim">Hidden until your teacher checks it.</i>':mesc(m.text)}</div>${!m.mine&&m.kind==='class'&&!m.hidden?`<button class="rep" data-crep="${mesc(m.mid)}" title="Report">🚩</button>`:''}</div>`).join(''):'<p class="dim center">No messages yet. Say hi to your class! 👋</p>';
-  if(toBottom||near||!drawChat.init){L.scrollTop=L.scrollHeight;drawChat.init=1}
-  L.querySelectorAll('[data-crep]').forEach(b=>b.onclick=async()=>{if(!confirm('Report this message to your teacher? It will be hidden until your teacher checks it.'))return;
-    try{const o=await (await fetch(ACCOUNTS.sync,{method:'POST',body:JSON.stringify({type:'report',id:SYNC.id,k:SYNC.k,mid:b.dataset.crep})})).json();toast(o.ok?'🚩 Thanks for telling us. Your teacher will check it.':'⚠️ '+o.error)}catch(e){toast('⚠️ No connection')}
-    await mailFetch();drawChat()});
-  try{localStorage.setItem(mailSeenKey(),String(Math.max(mailSeen(),...ms.map(m=>m.t))))}catch(e){}mailBadge()}
-
 // ================= settings (saved on this device) =================
 const SET_DEF={jump:true,djump:true,dust:true,dance:'random',trail:true,caveDark:'normal',pranks:true,bagSort:'shop',bagConfirm:false,fps:false,fov:50,view:'auto',camSmooth:'normal',maxOthers:'40',scary:true,movement:'normal',simple:true,gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
@@ -3175,7 +3147,7 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   $('#jumpBtn').onclick=()=>doJump();
   $('#runBtn').onclick=()=>{G.joyFast=!G.joyFast;$('#runBtn').classList.toggle('on',G.joyFast)};
   $('#zin').onclick=()=>{G.zoom=Math.max(.6,G.zoom*.85)};$('#zout').onclick=()=>{G.zoom=Math.min(2.2,G.zoom*1.18)};
-  $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openChat();$('#setBtn').onclick=()=>openSettings();
+  $('#mailBtn').onclick=()=>openMail();$('#setBtn').onclick=()=>openSettings();
   $('#goals').addEventListener('click',()=>{document.body.classList.toggle('hudopen');renderHUD()});
   applySet()}
 

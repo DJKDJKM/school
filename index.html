@@ -136,6 +136,8 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .tiers{position:relative;overflow:visible;height:12px}.tiers span{position:absolute;top:-6px;transform:translateX(-50%);font-size:16px}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .gbtn{border:3px solid transparent;border-radius:14px;padding:12px 6px;color:#fff;text-shadow:0 1px 2px #0006;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nchips{display:flex;flex-wrap:wrap;gap:6px}.nchip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-weight:700;font-size:14px;cursor:pointer}.nchip.on{background:#6c5ce7;color:#fff;border-color:#6c5ce7}
+.nprev{font-size:30px;font-weight:900;margin:8px 0;color:#6c5ce7}
 .gbtn b{font-size:18px}.gbtn small{font-size:12px}
 .gbtn.on,.gbtn:hover{border-color:var(--ink)}
 #hud .btn{font-size:13px}
@@ -1268,7 +1270,7 @@ const NET={ws:null,id:0,nick:'',others:new Map(),retry:1500,lastSend:0,lastPos:'
 const serverURL=()=>{let q='';try{q=new URLSearchParams(location.search).get('server')||''}catch(e){}return q||window.QUEST_SERVER||''};
 function nickSeed(){let s=null;try{s=localStorage.getItem('questlings.seed');if(!s){s=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('questlings.seed',s)}}catch(e){s=String(Math.random())}return s}
 function netConnect(){const url=serverURL();if(!url||!window.WebSocket||!G.R)return;let ws;try{ws=new WebSocket(url)}catch(e){return}NET.ws=ws;setOnline('…');
-  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),who:USER&&USER!=='guest'?normName(USER):'',look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z,gc:S.grade?{g:S.grade,id:EV.id,c:evState().c}:null}));NET.gcKey=''};
+  ws.onopen=()=>{NET.retry=1500;const p=G.P.position;ws.send(JSON.stringify({t:'hi',seed:nickSeed(),nick:S.nick||'',who:USER&&USER!=='guest'?normName(USER):'',look:curLook(),pets:S.team.slice(0,3),x:p.x,z:p.z,gc:S.grade?{g:S.grade,id:EV.id,c:evState().c}:null}));NET.gcKey=''};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}netMsg(m)};
   ws.onclose=e=>{NET.ws=null;NET.id=0;NET.others.forEach(removeOther);NET.others.clear();setOnline(null);
     if(NET.away||(e&&e.code===4001)){NET.away=true;toast('🌍 You opened Questlings in another tab or on another computer, so this one left the shared world. Reload this page to come back here.');return}
@@ -3034,12 +3036,14 @@ function openSettings(){panel=null;G.target=null;
     <h4 style="margin:6px 0">🔊 Sound</h4>${chk('sound','Sound effects',S.sound)}
     <h4 style="margin:12px 0 6px">🎨 Graphics</h4>${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
     <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:160px"></label>
+    <h4 style="margin:12px 0 6px">🏷️ Nickname</h4><div class="setrow"><span>Your nickname: <b>${S.nick?mesc(S.nick):'(none yet)'}</b></span><button class="btn alt" id="setNick">✏️ Change nickname</button></div>
     <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${sel('movement','Movement on the plaza',[['calm','Calm'],['normal','Normal'],['lively','Lively']])}${chk('simple','Simple screen (fewer buttons; tap 🎯 Goals for quests)')}${chk('scary','😱 Scary prank monsters (off = silly ones; Kindergarten always gets silly)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
     <h4 style="margin:12px 0 6px">📱 Device & reading</h4>${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn alt" id="setReset">Reset to defaults</button><button class="btn" id="setDone">Done</button></div>`);
   $('#sx').onclick=$('#setDone').onclick=()=>closeModal();
   $('#setReset').onclick=()=>{SET={...SET_DEF};S.sound=true;save();saveSet();openSettings()};
   $('#setZoom').oninput=e=>{G.zoom=+e.target.value};
+  $('#setNick').onclick=()=>askNick(false,openSettings);
   document.querySelectorAll('[data-set]').forEach(el=>el.onchange=()=>{const k=el.dataset.set,v=el.type==='checkbox'?el.checked:el.value;
     if(k==='sound'){S.sound=v;save();if(v)beep(660)}else{SET[k]=v;saveSet();if(k==='myname'&&NET.ws)try{NET.ws.close()}catch(e){}}});
 }
@@ -3700,13 +3704,33 @@ $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))ret
 $('#emoteRow').innerHTML=EMOTE_LIST.map((e,k)=>`<button data-em="${k}" title="Key ${k+1}">${e}</button>`).join('');
 $('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');
 document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.dataset.em));
+const NICK_ADJ=['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
+  'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];
+const NICK_ANIMAL=['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Dolphin','Lynx','Puffin','Badger','Llama','Hedgehog','Dragon',
+  'Moose','Raven','Bunny','Narwhal','Yeti','Penguin','Turtle','Octopus','Walrus','Beaver','Sloth','Toucan','Quokka','Axolotl','Kiwi','Lemur','Seal'];
+function askNick(first,then){let [a,b]=(S.nick||'').split(' ');if(!NICK_ADJ.includes(a))a=pick(NICK_ADJ);if(!NICK_ANIMAL.includes(b))b=pick(NICK_ANIMAL);
+  const chips=(list,cur,k)=>list.map(w=>`<button class="nchip ${w===cur?'on':''}" data-${k}="${w}">${w}</button>`).join('');
+  const draw=()=>{openModal(`<div class="center"><div class="big">🏷️</div><h2 style="margin:0">${first?'Choose a nickname':'Change your nickname'}</h2>
+    <p class="dim">Other explorers see this name above your head. Pick one word from each list.</p>
+    <div class="nprev" id="nprev">${a} ${b}</div><button class="btn alt" id="ndice">🎲 Surprise me</button></div>
+    <h4 style="margin:12px 0 6px">1. Pick a word</h4><div class="nchips">${chips(NICK_ADJ,a,'na')}</div>
+    <h4 style="margin:12px 0 6px">2. Pick an animal</h4><div class="nchips">${chips(NICK_ANIMAL,b,'nb')}</div>
+    <div class="row" style="justify-content:center;margin-top:14px">${first?'':'<button class="btn alt" id="ncancel">Cancel</button>'}<button class="btn" id="nok">That's me! ✅</button></div>`);
+    document.querySelectorAll('[data-na]').forEach(x=>x.onclick=()=>{a=x.dataset.na;beep(660,.05);draw()});
+    document.querySelectorAll('[data-nb]').forEach(x=>x.onclick=()=>{b=x.dataset.nb;beep(660,.05);draw()});
+    $('#ndice').onclick=()=>{a=pick(NICK_ADJ);b=pick(NICK_ANIMAL);beep(880,.05);draw()};
+    const c=$('#ncancel');if(c)c.onclick=()=>closeModal();
+    $('#nok').onclick=()=>{const changed=S.nick!==a+' '+b;S.nick=a+' '+b;dirty=true;save(true);jingle([523,659,784]);closeModal();
+      if(!first)toast(`🏷️ You are now ${S.nick}!`);if(changed&&NET.ws)try{NET.ws.close()}catch(e){}   // reconnect so everyone sees the new name
+      if(then)then()}};
+  draw()}
 function start(){
   render();if(syncOn())setTimeout(mailFetch,1500);
-  if(!S.grade)askGrade(true);
+  if(!S.nick)askNick(true,()=>{if(!S.grade)askGrade(true)});else if(!S.grade)askGrade(true);
   storyNews();checkLogin();weekState();if(syncOn())setTimeout(leadFetch,4000);if(cloudOn())setTimeout(gkFetch,2000);
 }
 function askGrade(first){
-  openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${USER&&USER!=='guest'?', '+USER.split(' ')[0]:''}!`:'Change your grade'}</h2>
+  openModal(`<div class="center"><div class="big">🎒</div><h2 style="margin:0">${first?`Welcome to Questlings${S.nick?', '+S.nick:''}!`:'Change your grade'}</h2>
     ${first?'<p>Explore a giant world of islands, answer questions, hatch pets that help you, and meet explorers from everywhere.</p>':''}
     <p><b>What grade are you in?</b> Your grade's island (and every grade below it) opens right away. Beat an island's boss to open the next grade up.</p></div>
     <div class="grades">${GRADE_ORDER.map(w=>`<button class="gbtn ${S.grade===w.grade?'on':''}" data-g="${w.grade}" style="background:linear-gradient(${w.c1},${w.c2})"><b>${w.k?'Kinder&shy;garten':gName(w.grade)}</b><small>${w.icon} ${w.name}</small></button>`).join('')}</div>

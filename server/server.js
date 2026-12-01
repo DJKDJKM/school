@@ -122,8 +122,10 @@ wss.on('connection', (ws, req) => {
       const real = realFirstName(m.who), acct = real ? String(m.who).trim().toLowerCase() : '';
       // one place per login: if this username is already in the world (another tab or device), that older one leaves
       if (acct) for (const p of players.values()) if (p.acct === acct) { send(p.ws, { t: 'dup' }); try { p.ws.close(4001, 'playing somewhere else'); } catch {} players.delete(p.id); broadcast({ t: 'l', id: p.id }); }
-      // everyone gets a random nickname; the login is only used to stop the same student playing twice
-      let nick = nickFor(m.seed || Math.random()), n = 2;
+      // players pick a nickname from the word lists (no free typing); anything else gets a random one.
+      // The login is only used to stop the same student playing twice.
+      const want = typeof m.nick === 'string' ? m.nick.split(' ') : [];
+      let nick = want.length === 2 && ADJ.includes(want[0]) && ANIMAL.includes(want[1]) ? want.join(' ') : nickFor(m.seed || Math.random()), n = 2;
       const taken = new Set([...players.values()].map(p => p.nick));
       const base = nick; while (taken.has(nick)) nick = `${base} ${n++}`;
       me = { id: nextId++, ws, nick, seedHash: 'h' + nickFor(m.seed || '') + ':' + String(m.seed || '').length + ':' + [...String(m.seed || '')].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381), look: cleanLook(m.look), pets: cleanPets(m.pets), x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: 0, mv: 0, moved: true };

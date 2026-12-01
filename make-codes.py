@@ -8,7 +8,7 @@ Writes next to this script:
   (both PRIVATE files are blocked from GitHub by .gitignore)
 
 Examples:
-  python make-codes.py --roster class.txt          # one student name per line
+  python make-codes.py --roster names.txt          # one name per line
   python make-codes.py --names "Mia Rodriguez, Leo Chen"
   python make-codes.py --newcode "Leo Chen"        # new passcode (old one stops working)
   python make-codes.py --remove "Leo Chen"         # Leo can't log in any more

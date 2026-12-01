@@ -41,6 +41,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #boo .monster{width:min(95vw,95vh);height:min(95vw,95vh);animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1);filter:drop-shadow(0 0 40px #ff0000)}@keyframes lunge2{from{transform:scale(.05)}70%{transform:scale(1.25)}}
 #boo.booshake .monster{animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1),booshake .08s .45s 14}#boo.booshake .booface{animation:boozoom .35s cubic-bezier(.2,2,.4,1),booshake .25s .35s 4}@keyframes booshake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
 #useBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
+#goBtn{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:7;font-size:19px;padding:12px 22px;box-shadow:0 6px 20px #2b235055;animation:goPop .25s ease-out}@keyframes goPop{from{transform:translateX(-50%) scale(.6)}}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #talkBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #raceBar .rsvg svg{max-height:110px;width:auto;height:auto}#raceBar{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:6;background:#fffffff2;border-radius:16px;padding:8px 16px;box-shadow:0 6px 20px #2b235033;text-align:center;max-width:min(560px,92vw)}.hudc{background:#ffffffe6;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #2b235022;font-weight:600}
@@ -2234,7 +2235,7 @@ function buildTopic(w,i,z,zone,rng){
   {const cpos=islet.clone().add(polar(5,ang0(islet,T)+.9)),g=new THREE.Group();g.position.copy(cpos);g.rotation.y=Math.atan2(T.x-cpos.x,T.z-cpos.z);
     g.add(mesh(BOX(1.6,.7,2),mat('#6b4a2b'),0,.35,0),mesh(CYL(.45,.55,2.6,10),mat('#2b2b33'),0,1.2,.5));g.children[1].rotation.x=-.9;[-1,1].forEach(s=>{const w=mesh(CYL(.55,.55,.2,10),mat('#8a5a33'),s*.9,.5,0);w.rotation.z=Math.PI/2;g.add(w)});
     G.scene.add(g);addSolid(cpos.x,cpos.z,.9);const cl=labelSprite('💥 Cannon');cl.position.copy(cpos).setY(3.4);cl.scale.multiplyScalar(.5);G.scene.add(cl);
-    const land=at0(-6,8);G.staticTriggers.push({id:`cn${i}-${z}`,kind:'vfun',fn:()=>fireCannon(cpos,land),w:i,pos:cpos.clone().add(polar(1.8,g.rotation.y+Math.PI)),r:1.6})}
+    const land=at0(-6,8);G.staticTriggers.push({id:`cn${i}-${z}`,kind:'vfun',go:'💥 Fire the cannon!',fn:()=>fireCannon(cpos,land),w:i,pos:cpos.clone().add(polar(1.8,g.rotation.y+Math.PI)),r:1.6})}
   addChest(i,zone[5]+':p',islet.clone().add(v3(-2,0,2)),rng,z,pkey);
   // 5 collectibles: hilltop, cave, islet, and 2 hidden around the island
   {const q=top.clone().add(v3(1.6,0,1.6));q.y=heightAt(isl,q);addCollectible(i,z,0,q)}
@@ -2278,16 +2279,17 @@ function monTick(t,dt){if(!G.mons.length||!G.P)return;const P=G.P.position,pa=ar
     if(hunt&&d<3.4){monFight(m);break}}}
 function monFight(m){G.target=null;G.keys={};const q=qFor(m.zone,level(m.zone[0]));
   beep(120,.25,'sawtooth',.1);beep(90,.3,'square',.08,.12);
-  openModal(`<div class="center"><div class="big" style="font-size:70px">${m.em}</div><h2 style="margin:0">A ${m.name} blocks your boat!</h2><p class="dim">Answer right and it swims away!</p></div>
+  openModal(`<div class="center"><div class="big" style="font-size:70px">${m.em}</div><h2 style="margin:0">A ${m.name} blocks your boat!</h2><p class="dim">Answer right and it swims away. Or sail past it.</p></div>
     <div class="card">${exampleHtml(q)}<div class="choices" style="margin-top:10px">${q.choices.map((c,k)=>`<button class="ch" data-mc="${k}">${c}</button>`).join('')}</div><div id="mfb"></div></div>
-`);
+    <div class="center" style="margin-top:8px"><button class="btn alt" id="mrun">⛵ Sail past</button></div>`);
   const away=sec=>{G.monCool=performance.now()+sec*1000};
+  $('#mrun').onclick=()=>{away(6);closeModal();toast(`⛵ You zoom past the ${m.name}. Quick, get to the island!`)};
   document.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.mc]===String(q.ans);
     document.querySelectorAll('[data-mc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.mc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
     if(ok){m.gone=performance.now()+120000;away(3);S.gems+=5;S.totalRight=(S.totalRight||0)+1;(S.ct||(S.ct={})).mons=((S.ct||{}).mons||0)+1;save(true);renderHeader();jingle([523,659,784]);
       $('#mfb').innerHTML=`<div class="fb good">✅ ${q.explain||'Right!'}<br><b>The ${m.name} swims away!</b> +5 💎</div><div class="center"><button class="btn" id="mok">Sail on ⛵</button></div>`}
     else{away(5);beep(200,.2,'sawtooth',.06);
-      $('#mfb').innerHTML=`<div class="fb bad">💦 SPLASH! ${q.explain||''}<br>The ${m.name} pushes your boat back. Sail quick: it needs a few seconds to come back!</div><div class="center"><button class="btn" id="mok">Keep sailing ⛵</button></div>`;
+      $('#mfb').innerHTML=`<div class="fb bad">💦 SPLASH! ${q.explain||''}<br>The ${m.name} pushes your boat back.</div><div class="center"><button class="btn" id="mok">Try again later</button></div>`;
       const P=G.P.position,away2=v3(P.x-m.pos.x,0,P.z-m.pos.z);if(away2.lengthSq()<.01)away2.set(1,0,0);P.addScaledVector(away2.normalize(),7)}
     $('#mok').onclick=()=>{closeModal();if(ok){confetti(12,[m.em,'💦','✨'])}}})}
 // caves: a glowing room deep under the island. Walk into the entrance to go down, step into the gold ring to come back up.
@@ -2430,6 +2432,19 @@ function renderZone(force){
 const ang0=(p,c)=>Math.atan2(p.x-c.x,p.z-c.z);
 function fireCannon(from,to){if(G.ride)return;G.ride={from:from.clone().setY(1.5),to:to.clone(),t0:G.clock.elapsedTime,dur:2.4,arc:30};
   puff(from,1.5,'💨',10,5);beep(60,.5,'sawtooth',.18);beep(110,.3,'square',.14,.05);G.shake=.4;toast('💥 BOOM! Here you goooo!');dayBump('cannon')}
+// Walking onto a spot doesn't open it any more: a ✋ button appears, and you start it when you want (or press E / Enter).
+// Things that just move you (zipline, bounce mushroom, doors, cave exit, lookout) still happen straight away.
+const GO_INSTANT=['zip','bounce','house','houseExit','caveExit','lookout','map','viphome','vipchest'];
+const askFirst=t=>!GO_INSTANT.includes(t.kind)&&!(t.kind==='vfun'&&!t.go);
+function goLabel(t){if(t.go)return t.go;const k=t.kind;
+  if(k==='node'){const n=(G.nodes[t.w]||[]).find(n=>n.j===t.node);return n&&n.mini?'⚔️ Fight the guardian':n&&n.t==='egg'?'🥚 Open the nest':n&&n.t==='chest'?'🎁 Open the chest':'⭐ Start the challenge'}
+  const PN={shop:'🛒 Open the shop',pets:'🐾 Pets',wardrobe:'👕 Wardrobe',skills:'📚 Skills',story:'📜 Story'};if(PN[k])return PN[k];
+  return {treasure:'🗝️ Open the treasure',guide:'📖 Read the lesson',zlesson:'📖 Read the lesson',place:'🧭 Take the level check',cave:'🕳️ Climb down into the cave',puzzle:'🧌 Talk to Grumble',
+    mail:'📬 Read messages',fame:'🏆 Hall of Fame',bounty:'📜 See the bounties',shipyard:'⚓ Visit the shipyard',race:'🏁 Gate race',
+    adv:{speed:'⏱️ Start the speed run',npc:'🧑‍🌾 Talk',fish:'🎣 Go fishing',bottle:'🍾 Read the message'}[t.adv]}[k]||'✋ Open'}
+function showGo(t){let b=$('#goBtn');if(t&&modalOpen())t=null;if(!t||RACE&&t.kind==='race'){if(b)b.remove();G.goT=null;return}G.goT=t;
+  if(!b){b=document.createElement('button');b.id='goBtn';b.className='btn gold';document.body.appendChild(b)}b.textContent=goLabel(t)+'  (E)';b.onclick=()=>{const x=G.goT;showGo(null);if(x)fire(x)}}
+addEventListener('keydown',e=>{if((e.key==='e'||e.key==='E'||e.key==='Enter')&&G.goT&&!modalOpen()&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();$('#goBtn').click()}});
 function fire(t){
   G.target=null;G.marker.visible=false;
   if(t.kind==='vfun'){t.fn(t);return}
@@ -2568,7 +2583,8 @@ function openPuzzle(t){if(S.puz[t.key]){toast('🌉 Grumble grumbles. The bridge
       <div style="font-size:28px;letter-spacing:2px">${'🪵'.repeat(st.got)}${'⬜'.repeat(st.need-st.got)}</div><p class="dim" style="margin:2px 0">Each right answer drops a plank. ${st.need} planks build the bridge. Get them all with no mistakes for a ⭐ bonus!</p></div>
       <div class="card"><div style="font-size:19px"><b>${q.text}</b></div><div class="choices" style="margin-top:10px">${q.choices.map((c,k)=>`<button class="ch" data-pc="${k}">${c}</button>`).join('')}</div>
       <p class="dim" style="margin:8px 0 0">💡 ${q.hint}</p><div id="pfb"></div></div>
-`);
+      <div class="center" style="margin-top:8px"><button class="btn alt" id="pclose">Leave it for now</button></div>`);
+    $('#pclose').onclick=()=>closeModal();
     document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.pc]===String(q.ans);
       document.querySelectorAll('[data-pc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.pc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
       if(ok){st.got++;beep(880,.12);beep(160,.1,'square',.08,.1);st.say=pick(TROLL.good)}else{st.miss++;beep(200,.15,'sawtooth',.06);st.say=pick(TROLL.bad)}
@@ -2736,7 +2752,8 @@ function tick(){
     s.userData.mv=(s.userData.mv||0)*.85+go*.15;const sy=groundY(s.position);s.position.y=Math.abs(sy-s.position.y)>6?sy:s.position.y+(sy-s.position.y)*Math.min(1,dt*12);
     if(sy<-.5&&sy>-2)s.position.y=sy+Math.sin(t*3+i)*.1;else if(G.petHop){const u=(t-G.petHop-i*.12)/.5;if(u>0&&u<1)s.position.y=sy+Math.sin(u*Math.PI)*.6}animOf(s)(t+i*.7,s.userData.mv);if(G.dance)s.position.y+=Math.abs(Math.sin(t*7.5+i))*.35;lead=s.position});
   if(!busy){let inside=null;for(const tr of G.triggers){if(Math.abs(P.position.y-(tr.pos.y||0))<20&&Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
-    if(inside&&G.inside!==inside.id){G.inside=inside.id;fire(inside)}else if(!inside)G.inside=null;
+    if(inside&&G.inside!==inside.id){G.inside=inside.id;if(askFirst(inside))showGo(inside);else fire(inside)}else if(!inside){G.inside=null;showGo(null)}
+    else if(inside&&!G.goT&&askFirst(inside)&&!G.ride)showGo(inside);   // back from a window while still standing here: offer it again
     for(const c of G.collects){if(!c.sp.visible)continue;const dx=P.position.x-c.pos.x,dz=P.position.z-c.pos.z;if(dx*dx+dz*dz<3.2&&Math.abs(P.position.y-c.pos.y)<3.5){collect(c);break}}}
   renderZone();
   const cave=P.position.y<-20,room=P.position.y<ROOM_Y/2;if(G.roomsG){G.roomsG.visible=room;if(room){const cur=(areaAt(P.position)||{}).r;G.rooms.forEach(r=>r.g.visible=!cur||r===cur)}}if(cave!==G.inCave||room!==G.inRoom||(cave&&!room&&(()=>{const a=areaAt(P.position);return a&&a.cave&&((G.caves.find(c=>c.i===a.i&&c.z===a.z)||{}).theme||'')!==G.caveTh})())){G.inCave=cave;G.inRoom=room;const ca=cave&&!room?areaAt(P.position):null,th=ca&&ca.cave?((G.caves.find(c=>c.i===ca.i&&c.z===ca.z)||{}).theme||'fun'):'',c=room?'#3a2f55':!cave?'#bfe3ff':th==='creepy'?'#050508':th==='prank'?'#2a1030':'#2b2350';G.caveTh=th;
@@ -2863,8 +2880,8 @@ function battleIntro(){const img=Q.boss?portrait('gb'+Q.w,BOSSES[OLD_IDX[Q.w]]):
     <div class="vs" style="margin:10px 0"><div class="l"><img src="${me||''}" width="110" height="110" alt=""><div><b>${mesc(USER||'You')}</b></div></div><div class="vsx">VS</div><div class="r"><img src="${img||''}" width="120" height="120" alt=""><div><b>${Q.bname}</b></div></div></div>
     <p style="font-size:17px">${Q.line}</p>
     <p class="dim">Hit it <b>${Q.maxhp} times</b> with right answers. Every wrong answer, it strikes back: you have <b>${'❤️'.repeat(lives)}</b>.<br>⚡ Fast answers are CRITICAL hits · 🔥 combos give bonus gems · your pets jump in to help${Q.boss?' · ⏱️ beat the clock':''}.</p>
-    <div class="row" style="justify-content:center"><button class="btn gold" id="fight" style="font-size:20px;padding:10px 28px">⚔️ Fight!</button></div></div>`);
-  jingle([392,523,659,523,784]);$('#fight').onclick=()=>{beep(220,.2,'sawtooth',.08);if(NET.id){Q.room=`${Q.w}:${Q.node}`;Q.mates=[];netSend({t:'bj',k:Q.room,b:Q.bname})}nextQ()}}
+    <div class="row" style="justify-content:center"><button class="btn gold" id="fight" style="font-size:20px;padding:10px 28px">⚔️ Fight!</button><button class="btn alt" id="flee">Not yet</button></div></div>`);
+  jingle([392,523,659,523,784]);$('#fight').onclick=()=>{beep(220,.2,'sawtooth',.08);if(NET.id){Q.room=`${Q.w}:${Q.node}`;Q.mates=[];netSend({t:'bj',k:Q.room,b:Q.bname})}nextQ()};$('#flee').onclick=()=>{closeModal();Q=null;render()}}
 // Level check: per topic, one question at level 3. Wrong → level 1. Right → one at level 5 (right = 5, wrong = 4).
 function placeRecord(ok){
   if(!Q||Q.type!=='placement')return;
@@ -2897,7 +2914,7 @@ function nextQ(){
 function drawQ(){
   const W=WORLDS[Q.w],q=Q.q;
   const pl=Q.type==='placement',title=Q.type==='adv'?(Q.adv.kind==='fish'?'🎣 Fishing':Q.adv.kind==='speed'?`⏱️ Speed run · ${q.zone||''}`:Q.adv.kind==='bottle'?'🍾 Message in a bottle':`🧑‍🌾 Helping ${Q.adv.name}`):pl?`🧭 Level check: ${SKILLS[TOPIC_KEYS[Q.pi]]}`:Q.type==='treasure'?'🗝️ Hidden treasure: answer to unlock it!':Q.type==='practice'?`📚 Practice: ${SKILLS[Q.skill]}`:Q.boss?`${W.boss[0]} Boss: ${W.boss[1]}`:`${W.icon} ${W.title}${q.zone?` · ${q.zone}`:''}`;
-  let h=`<div class="qtop"><span>${title}</span><span class="dim">${Q.end?`⏱️ <b id="spd">${Math.max(0,Math.ceil((Q.end-Date.now())/1000))}</b>s · ✅ ${Q.right}`:pl?`topic ${Q.pi+1}/${TOPIC_KEYS.length}`:`${Q.i+1}/${Q.total}`}</span>${Q.type==='practice'?'<button class="x" id="qx" title="Leave">✕</button>':''}</div>
+  let h=`<div class="qtop"><span>${title}</span><span class="dim">${Q.end?`⏱️ <b id="spd">${Math.max(0,Math.ceil((Q.end-Date.now())/1000))}</b>s · ✅ ${Q.right}`:pl?`topic ${Q.pi+1}/${TOPIC_KEYS.length}`:`${Q.i+1}/${Q.total}`}</span><button class="x" id="qx" title="Leave">✕</button></div>
     <div class="prog"><i style="width:${(Q.end?Math.min(1,Q.right/12):pl?Q.pi/TOPIC_KEYS.length:Q.i/Q.total)*100}%"></i></div>`;
   if(Q.battle){const img=Q.boss?portrait('gb'+Q.w,BOSSES[OLD_IDX[Q.w]]):portrait(`mb${Q.w}-${Q.zone}`,()=>makeMiniBoss(Q.w,Q.zone));
     const maxL=Q.total-Q.maxhp+1,lives=Math.min(maxL,Q.total-Q.i-Q.hp+1);
@@ -2920,7 +2937,7 @@ function drawQ(){
     ${Q.type==='placement'?'':Q.hints?`<button class="btn alt" id="hint">💡 Hint (${Q.hints})</button>`:`<button class="btn alt" id="tip">🤔 Tip</button>`}</div></div>`;
   openModal(h);
   document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
-  if($('#qx'))$('#qx').onclick=()=>{if(Q&&Q.room)netSend({t:'bl'});closeModal();Q=null;render()};
+  $('#qx').onclick=()=>{if(Q&&Q.room)netSend({t:'bl'});closeModal();Q=null;render()};
   const hb=$('#hint');if(hb)hb.onclick=()=>{if(Q.locked||!Q.hints)return;Q.hints--;let n=0;
     document.querySelectorAll('.ch').forEach(b=>{if(n<2&&q.choices[+b.dataset.i]!==String(q.ans)&&!b.disabled){b.disabled=true;b.classList.add('gone');n++}});
     hb.textContent=`💡 Hint (${Q.hints})`;if(!Q.hints)hb.disabled=true;$('#fb').innerHTML=`<div class="fb info">💡 ${q.hint}</div>`};
@@ -3194,8 +3211,8 @@ function startAdv(t){const i=t.w,z=t.z,kind=t.adv,key=advKey(i,z),zn=WORLDS[i].z
     :(()=>{const c=S.adv[key+':n']||0,arc=arcOf(name);return c<5
       ?`<div class="big">🧑‍🌾</div><h2 style="margin:0">${name}</h2><div class="dim" style="font-weight:700">${name.split(' ').pop()}'s story · chapter ${c+1} of 5</div><p style="font-size:17px">"${arcFill(arc[c][0],zn)}"</p><p>Answer <b>5 questions</b> (4 right) to help.</p>`
       :`<div class="big">🧑‍🌾</div><h2 style="margin:0">${name}</h2><p>"Oh, hello again, friend! ${(x=>x[0].toUpperCase()+x.slice(1))(pick(ISL_TROUBLE))}, and now I need someone who knows <b>${zn}</b>."</p><p>Answer <b>5 questions</b> (4 right) to help ${name.split(' ').pop()}.</p>`})();
-  openModal(`<div class="center">${intro}<div class="row" style="justify-content:center"><button class="btn" id="advGo">${kind==='fish'?'Cast the line 🎣':kind==='speed'?'Ready… go! 🏁':kind==='bottle'?'Read it 🔍':'I\'ll help! 🤝'}</button></div></div>`);
-  $('#advGo').onclick=go}
+  openModal(`<div class="center">${intro}<div class="row" style="justify-content:center"><button class="btn" id="advGo">${kind==='fish'?'Cast the line 🎣':kind==='speed'?'Ready… go! 🏁':kind==='bottle'?'Read it 🔍':'I\'ll help! 🤝'}</button><button class="btn alt" id="advNo">Not now</button></div></div>`);
+  $('#advGo').onclick=go;$('#advNo').onclick=()=>closeModal()}
 setInterval(()=>{const e=$('#spd');if(e&&Q&&Q.end)e.textContent=Math.max(0,Math.ceil((Q.end-Date.now())/1000))},250);
 function finishAdv(){const A=Q.adv,k=A.key;let h='',win=false;
   if(A.kind==='speed'){const sc=Q.right,best=S.adv[k+':s']||0,medal=sc>=12?'🥇':sc>=8?'🥈':sc>=5?'🥉':'',bonus=Math.min(60,sc*4);S.gems+=bonus;Q.gems+=bonus;win=true;
@@ -3327,9 +3344,9 @@ function raceGates(){RACE.gates.forEach(g=>G.scene.remove(g.o));const P=G.P.posi
   raceBar()}
 function raceBar(){let b=$('#raceBar');if(!b){b=document.createElement('div');b.id='raceBar';document.body.appendChild(b)}
   const q=RACE.cur.q,el=((performance.now()-RACE.t0)/1000).toFixed(1);
-  b.innerHTML=`<div class="dim" style="font-size:13px">🏁 Gate race · ${RACE.i+1}/${RACE.n} · ✅ ${RACE.right} · ⏱️ <b id="raceT">${el}</b>s</div>
+  b.innerHTML=`<div class="dim" style="font-size:13px">🏁 Gate race · ${RACE.i+1}/${RACE.n} · ✅ ${RACE.right} · ⏱️ <b id="raceT">${el}</b>s <button class="btn alt" id="raceQuit" style="padding:2px 10px;margin-left:6px">Quit</button></div>
     ${q.svg?`<div class="rsvg">${q.svg}</div>`:''}<div style="font-size:18px;font-weight:700;margin-top:4px">${q.story||q.text||q.prompt||''} ${q.story&&q.text?q.text:''}</div><div class="dim" style="font-size:13px">${q.story||q.text?(q.prompt||'')+': ':''}sail through the gate with the right answer!</div>`;
-}
+  $('#raceQuit').onclick=()=>raceEnd(true)}
 function raceStart(){closeModal();RACE={i:0,n:10,right:0,wrong:0,t0:performance.now(),gates:[]};raceGates();beep(523,.1);beep(784,.2,'triangle',.1,.15);toast('🏁 Go!')}
 function raceTick(){if(!RACE||!G.P)return;const P=G.P.position,t=$('#raceT');if(t)t.textContent=((performance.now()-RACE.t0)/1000).toFixed(1);
   RACE.gates.forEach(g=>{g.o.children[0].rotation.z+=.02});
@@ -3347,7 +3364,7 @@ function raceEnd(quit){setTimeout(gkShow,500);RACE.gates.forEach(g=>G.scene.remo
   $('#rOk').onclick=()=>{closeModal();render()};$('#rAgain').onclick=raceStart}
 function openRace(){openModal(`<div class="center"><div class="big">🏁</div><h2 style="margin:0">Gate race</h2><p>Gates with answers pop up out at sea. Read the question and <b>steer your boat through the right gate</b>. 10 questions, as fast as you can!</p>
   <p class="dim">A wrong gate adds 5 seconds. ${S.raceBest?`Your best: <b>${S.raceBest}s</b>`:'Get 7 or more right to set a best time.'}</p>
-  <div class="row" style="justify-content:center"><button class="btn" id="rGo">Start! 🏁</button></div></div>`);$('#rGo').onclick=raceStart}
+  <div class="row" style="justify-content:center"><button class="btn" id="rGo">Start! 🏁</button><button class="btn alt" id="rNo">Not now</button></div></div>`);$('#rGo').onclick=raceStart;$('#rNo').onclick=()=>closeModal()}
 
 // ================= 🌗 day & night, 🌧️ rain and ❄️ snow =================
 const SKY={day:new THREE.Color('#bfe3ff'),dusk:new THREE.Color('#ffb38a'),night:new THREE.Color('#1d2450'),dawn:new THREE.Color('#ffd1a8'),grey:new THREE.Color('#9fb3c8')};
@@ -3690,7 +3707,8 @@ function caveDecor(theme,i,z,cg,C,rng){const A=(m)=>{cg.add(m);return m};
 function openPrank(t){const i=t.w,z=t.z,zone=WORLDS[i].zones[z],q=qFor(zone,level(zone[0]));G.target=null;
   openModal(`<div class="center"><div class="big">👹</div><h2 style="margin:0">The prank monsters guard this cave!</h2><p>"Answer our question and you can come in. Get it wrong and… hehehe."</p>
     ${q.story?`<div class="story">${q.story}</div>`:''}<div class="prompt">${q.prompt}</div>${q.text?`<div class="qtext">${q.text}</div>`:''}${q.svg?`<div class="center">${q.svg}</div>`:''}
-    <div class="choices">${q.choices.map((c,k)=>`<button class="ch" data-pk="${k}">${c}</button>`).join('')}</div></div>`);
+    <div class="choices">${q.choices.map((c,k)=>`<button class="ch" data-pk="${k}">${c}</button>`).join('')}</div><div class="center"><button class="btn alt" id="pkNo" style="margin-top:8px">Not today</button></div></div>`);
+  $('#pkNo').onclick=()=>closeModal();
   document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{closeModal();if(q.choices[+b.dataset.pk]===String(q.ans)){jingle([523,659,784]);warp(caveC(i,z).add(v3(0,CAVE_Y,-(CAVE_R-4))),'✅ The prank monsters let you in! 👹🎉')}else jumpScare(q)})}
 const MONSTER_SVG=`<svg viewBox="0 0 200 200" width="100%" height="100%"><defs><radialGradient id="meye"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffde3a"/><stop offset=".55" stop-color="#ff1a1a"/><stop offset="1" stop-color="#5a0000"/></radialGradient></defs>
   <path d="M48 46 L18 -4 L74 34Z M152 46 L182 -4 L126 34Z" fill="#3a0a0a"/><path d="M28 72 Q36 12 100 14 Q164 12 172 72 L188 128 Q172 194 100 196 Q28 194 12 128 Z" fill="#160812"/>
@@ -3796,7 +3814,7 @@ function villageFun2(){const rng=mulberry(4242);
   const wl=freeSpot(60,homeAng(4)+.4,3);{const g=new THREE.Group();g.position.copy(wl);g.add(mesh(CYL(1.8,2,1.2,14),mat('#9a9aa6'),0,.6,0),mesh(CYL(1.45,1.45,.1,14),mat('#4fb3ee'),0,1.05,0));
     [-1,1].forEach(s=>g.add(mesh(CYL(.12,.12,2.6,5),mat('#8a5a33'),s*1.6,2.4,0)));const roof=mesh(new THREE.ConeGeometry(2.4,1.3,4),mat('#c0392b'),0,4.2,0);roof.rotation.y=Math.PI/4;g.add(roof);G.scene.add(g);
     addSolid(wl.x,wl.z,2);const l=labelSprite('⛲ Wishing well');l.position.copy(wl).setY(5.6);l.scale.multiplyScalar(.55);G.scene.add(l);
-    G.staticTriggers.push({id:'v-wish',kind:'vfun',fn:openWish,pos:wl.clone().add(v3(0,0,2.8)),r:1.8})}
+    G.staticTriggers.push({id:'v-wish',kind:'vfun',go:'⛲ Make a wish',fn:openWish,pos:wl.clone().add(v3(0,0,2.8)),r:1.8})}
   // ---- 🐔 chicken chase: catch the runaway chickens and bring them home to the coop ----
   const cp=freeSpot(62,homeAng(7)+.4,3);{const g=new THREE.Group();g.position.copy(cp);g.add(mesh(BOX(3.4,2.2,2.6),mat('#d9a066'),0,1.1,0));const rf=mesh(BOX(3.8,.25,3),mat('#a0522d'),0,2.35,0);rf.rotation.z=.15;g.add(rf);
     g.add(mesh(BOX(.9,1,.1),mat('#5a3a22'),0,.6,1.31));G.scene.add(g);addSolid(cp.x,cp.z,2);const l=labelSprite('🐔 Chicken coop');l.position.copy(cp).setY(4.4);l.scale.multiplyScalar(.55);G.scene.add(l)}

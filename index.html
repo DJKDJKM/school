@@ -199,7 +199,10 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .setrow .inp{width:auto;max-width:62%;margin:0;padding:8px;font-size:15px}
 .setrow input[type=checkbox]{width:22px;height:22px;flex:none}
 body.bigtext .sheet{font-size:19px}body.bigtext .ch{font-size:24px}body.bigtext .hudc{font-size:16px}body.bigtext .toast{font-size:18px}
-#joy,#runBtn,#zoomBtns{display:none}
+#joy,#runBtn,#jumpBtn,#zoomBtns{display:none}
+body.mobile #jumpBtn{display:block;position:fixed;right:100px;bottom:150px;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:#ffffffcc;font-size:26px;z-index:6;touch-action:manipulation}
+#fps{position:fixed;left:8px;bottom:8px;z-index:7;background:#000a;color:#7dff9a;font:700 12px monospace;padding:3px 6px;border-radius:6px;pointer-events:none}
+.setadv{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:6px 10px}.setadv summary{font-weight:800;cursor:pointer;padding:4px 0}
 body.mobile #joy{display:block;position:fixed;left:18px;bottom:108px;width:124px;height:124px;border-radius:50%;background:#ffffff88;border:3px solid #fff;z-index:6;touch-action:none;box-shadow:0 6px 20px #2b235033}
 #joyK{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:#7b5cff;box-shadow:0 4px 12px #2b235055;pointer-events:none}
 body.mobile #runBtn{display:block;position:fixed;right:18px;bottom:118px;width:74px;height:74px;border-radius:50%;border:3px solid #fff;background:#ffffffcc;font-size:30px;z-index:6;touch-action:manipulation}
@@ -252,8 +255,8 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="mailDock" style="position:relative"><span>💬</span>Chat<i class="badge" id="mailN2" style="display:none;position:absolute;top:2px;right:6px;font-style:normal">0</i></button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
-<div id="joy"><div id="joyK"></div></div><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (twice = flip!), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
 
@@ -982,7 +985,9 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 async function freshAccounts(){try{const t=await (await fetch('accounts.js?t='+Date.now(),{cache:'no-store'})).text();const d=JSON.parse(t.split('/*JSON*/')[1].split('/*END*/')[0]);if(d&&d.salt){Object.keys(ACCOUNTS).forEach(k=>delete ACCOUNTS[k]);Object.assign(ACCOUNTS,d);return true}}catch(e){}return false}
-let KEY='questlings.v4',USER=null;
+let KEY='questlings.v5',USER=null;
+// v5 = fresh start for everyone (Dec 2026). Old v4 saves are cleared off this computer.
+try{Object.keys(localStorage).filter(k=>k.startsWith('questlings.v4')).forEach(k=>localStorage.removeItem(k))}catch(e){}
 function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},fish:{},vip:0,saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
@@ -1257,7 +1262,7 @@ function renderWardrobe(){
 }
 // walking trails
 const TRAIL={vipgold:['👑','💛'],mapdust:['🗺️','✨'],compass:['🧭'],lanterns:['🏮'],goldstar:['🌟'],shells:['🐚','🦪'],paws:['🐾'],leaves:['🍃'],snow:['❄️'],stars:['⭐'],confetti:['🎊','🎉'],zap:['⚡'],sparkle:['✨'],hearts:['💖','💕'],bubbles:['🫧'],notes:['🎵','🎶'],rainbow:['🟥','🟧','🟨','🟩','🟦','🟪']};
-function trailTick(t,dt,moving){const kind=(S.look||{}).trail;if(moving&&kind&&kind!=='none')spawnTrail(G,kind,dt,G.P.position);updateTrail(dt)}
+function trailTick(t,dt,moving){const kind=(S.look||{}).trail;if(moving&&SET.trail!==false&&kind&&kind!=='none')spawnTrail(G,kind,dt,G.P.position);updateTrail(dt)}
 function spawnTrail(owner,kind,dt,pos){owner.trailT=(owner.trailT||0)-dt;if(owner.trailT>0)return;const set=TRAIL[kind];if(!set)return;owner.trailT=kind==='rainbow'?.04:.09;
   const sp=sprite(set[Math.floor(performance.now()/80)%set.length],kind==='rainbow'?.45:.7);sp.position.copy(pos).add(v3((Math.random()-.5)*.6,.4+Math.random()*.6,(Math.random()-.5)*.6));
   sp.userData.life=1;sp.userData.kind=kind;G.scene.add(sp);(G.trail||(G.trail=[])).push(sp)}
@@ -1299,7 +1304,7 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
-  else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8)o.dance=performance.now()+1600}}
+  else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8){o.dance=performance.now()+3400;o.danceSt=pick(DANCES)}}}
   else if(m.t==='gt'){const arr=(m.tot||{})[EV.id];const v=arr&&S.grade?arr[S.grade-1]:0;if(v!==TEAM_TOTAL){TEAM_TOTAL=v||0;renderHUD()}}
   else if(m.t==='full'){toast('🌍 The world is full right now. You can still play on your own!')}}
 function addOther(p){if(!p||p.id===NET.id||NET.others.has(p.id))return;
@@ -1310,7 +1315,8 @@ function buildOther(o){if(o.model)o.g.remove(o.model);o.model=makeHuman({...play
 function removeOther(o){G.scene.remove(o.g);o.petObjs.forEach(x=>G.scene.remove(x))}
 function setOnline(n){const c=$('#online');if(!c)return;c.style.display=n==null?'none':'';c.textContent=`🌍 ${n}`;c.title=NET.nick?`${n} explorers online`:'Connecting to the world…'}
 function showEmote(g,e){const x=sprite(EMOTE_LIST[e]||'👋',1.7);x.position.y=4.2;x.userData.t=0;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
-function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);if(e===8)G.dance=performance.now()+1600;netSend({t:'e',e});$('#emotes').classList.remove('open')}
+function showNote(g){const x=sprite(pick(['🎵','🎶','✨','🎵']),.9);x.position.set((Math.random()-.5)*2,3,(Math.random()-.5)*2);x.userData.t=1.4;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
+function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);if(e===8){if(G.dance)danceEnd(G.model);G.dance=performance.now()+3400;G.danceSt=danceStyle();danceBeat();toast(`💃 ${{party:'Party dance!',robot:'Robot dance! Beep boop.',spin:'Super spin!',wave:'The wave!'}[G.danceSt]}`)}netSend({t:'e',e});$('#emotes').classList.remove('open')}
 function updateEmotes(dt){G.emotes=(G.emotes||[]).filter(x=>{x.userData.t+=dt;x.position.y=4.2+x.userData.t*.7;x.material.opacity=Math.max(0,1-Math.max(0,x.userData.t-2));if(x.userData.t>3){x.parent&&x.parent.remove(x);return false}return true})}
 function netTick(t,dt){
   if(!NET.id)return;
@@ -1321,7 +1327,7 @@ function netTick(t,dt){
   // only draw the 40 nearest explorers that are close enough to see
   const f=1-Math.exp(-10*dt);
   [...NET.others.values()].map(o=>[o,(o.tx-P.x)**2+(o.tz-P.z)**2]).sort((a,b)=>a[1]-b[1]).forEach(([o,d2],k)=>{
-    const show=SET.others&&k<40&&d2<170*170;if(o.label)o.label.visible=SET.names;
+    const show=SET.others&&k<(+SET.maxOthers||40)&&d2<170*170;if(o.label)o.label.visible=SET.names;
     if(show&&!o.shown){o.shown=true;if(o.dirty||!o.model)buildOther(o);G.scene.add(o.g);o.petObjs.forEach(x=>G.scene.add(x))}
     else if(!show&&o.shown){o.shown=false;removeOther(o)}
     const jump=Math.hypot(o.tx-o.g.position.x,o.tz-o.g.position.z)>40;
@@ -1330,7 +1336,7 @@ function netTick(t,dt){
     if(!o.shown)return;if(o.dirty)buildOther(o);
     const oy=(o.mv&2)?CAVE_Y:groundY(v3(o.g.position.x,0,o.g.position.z)),sea=!(o.mv&2)&&oy<-.5;o.g.position.y=oy;
     const want=(o.look&&o.look.ship)||'dinghy';if(sea&&(!o.boat||o.boat.userData.ship!==want)){if(o.boat)o.g.remove(o.boat);o.boat=makeShip(want,'#5ec8ff');o.g.add(o.boat)}if(o.boat)o.boat.visible=sea;o.model.position.y=sea?(want==='speed'?.55:.68):0;
-    animOf(o.model)(t+o.id,(o.mv&1)&&!sea?1:0);if(o.dance&&performance.now()<o.dance)o.model.rotation.y+=dt*12;else o.model.rotation.y=0;
+    animOf(o.model)(t+o.id,(o.mv&1)&&!sea?1:0);if(o.dance&&performance.now()<o.dance)danceAnim(o.model,o.danceSt||'spin',t,dt,0);else{if(o.dance){o.dance=0;danceEnd(o.model)}o.model.rotation.y=0}
     let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
       if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
       x.userData.mv=(x.userData.mv||0)*.85+go*.15;x.position.y=o.g.position.y;animOf(x)(t+i+o.id,x.userData.mv);lead=x.position});
@@ -1850,7 +1856,7 @@ function initWorld(){
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
   addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
-    if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
+    if(e.key===' '&&!e.repeat)doJump();if(e.key.toLowerCase()==='p'&&!e.repeat)takePhoto();if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
   const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
@@ -2201,7 +2207,8 @@ function buildTopic(w,i,z,zone,rng){
   buildCave(w,i,z);
   // the puzzle: solve the riddles and a rope bridge appears to a little island with treasure
   const sg=new THREE.Group();sg.position.copy(pz);sg.rotation.y=out+Math.PI/2;sg.add(mesh(CYL(.1,.12,2.2,5),mat('#8a5a33'),0,1.1,0),mesh(BOX(1.6,1,.12),mat('#e8c46a'),0,2.2,0));add(sg);
-  const sl=add(labelSprite('🧩 Puzzle bridge'));sl.position.copy(pz).setY(3.6);sl.scale.multiplyScalar(.55);
+  const sl=add(labelSprite('🧌 Troll bridge'));sl.position.copy(pz).setY(3.6);sl.scale.multiplyScalar(.55);
+  {const tr=add(sprite('🧌',2.6));tr.position.copy(pz).add(polar(1.8,out)).setY(1.4);G.anim.push(tt=>{tr.position.y=1.4+Math.abs(Math.sin(tt*2.5+i+z))*.25})}
   const pkey=`${i}:${zone[5]}`;
   G.staticTriggers.push({id:`pz${i}-${z}`,kind:'puzzle',w:i,z,key:pkey,pos:pz,r:2});
   G.islets.push({c:islet,r:10,i,z,islet:true});
@@ -2346,7 +2353,7 @@ function refreshWorld(){
   G.collects.forEach(c=>c.sp.visible=!S.col[c.key]);
   const key=S.team.join();if(key!==G.teamKey){G.teamKey=key;G.pets.forEach(p=>G.scene.remove(p));
     G.pets=S.team.map((id,k)=>{const s=makePet(id);s.position.copy(G.P.position).add(v3(0,0,2+k*1.8));G.scene.add(s);return s})}
-  if(USER&&G.nameFor!==USER){G.nameFor=USER;if(G.name)G.P.remove(G.name);G.name=labelSprite(USER==='guest'?'Guest':USER);G.name.position.y=3.2;G.name.scale.multiplyScalar(.6);G.P.add(G.name)}
+  {const shown=S.nick||(USER==='guest'?'Guest':'');if(USER&&G.nameFor!==shown){G.nameFor=shown;if(G.name)G.P.remove(G.name);G.name=null;if(shown){G.name=labelSprite(shown);G.name.position.y=3.2;G.name.scale.multiplyScalar(.6);G.P.add(G.name)}}}
   if(G.boat&&G.boat.userData.ship!==shipOf()){const v=G.boat.visible;G.P.remove(G.boat);G.boat=makeShip(shipOf());G.boat.visible=v;G.P.add(G.boat)}
   const lk=JSON.stringify(curLook());if(lk!==G.lookKey){G.lookKey=lk;G.P.remove(G.model);G.model=makeHuman(curLook());G.P.add(G.model)}
   G.zone='';drawMinimap();
@@ -2381,7 +2388,7 @@ function fire(t){
   else if(t.kind==='guide')openLesson(t.w,0);
   else if(t.kind==='zlesson')openLesson(t.w,t.z+1);
   else if(t.kind==='place')startQuiz({placement:true});
-  else if(t.kind==='cave'){if(t.theme==='prank')openPrank(t);else warp(caveC(t.w,t.z).add(v3(0,CAVE_Y,-(CAVE_R-4))),t.theme==='creepy'?'🕸️ You climbed down into a creepy cave… 👀':'✨ You climbed down into a party cave!')}
+  else if(t.kind==='cave'){if(t.theme==='prank'&&SET.pranks!==false)openPrank(t);else warp(caveC(t.w,t.z).add(v3(0,CAVE_Y,-(CAVE_R-4))),t.theme==='creepy'?'🕸️ You climbed down into a creepy cave… 👀':'✨ You climbed down into a party cave!')}
   else if(t.kind==='caveExit'){const c=G.staticTriggers.find(s=>s.id===`cv${t.w}-${t.z}`);warp(c.out.clone().setY(0),'☀️ Back in the sunshine!')}
   else if(t.kind==='puzzle')openPuzzle(t);
   else if(t.kind==='adv')startAdv(t);
@@ -2493,20 +2500,33 @@ function riddle(i){const g=i+1,t=ri(0,2);
   if(t===0){const ans=ri(3,12),c=ri(2,30);return R(`Square me, then subtract ${c}. You get ${ans*ans-c}. What positive number am I?`,ans,`${ans*ans-c} + ${c} = ${ans*ans}, and √${ans*ans} = ${ans}.`,'Undo the subtraction, then take the square root.',[ans+1,ans-1,ans*2,ans*ans])}
   if(t===1){const x=ri(2,12),a=ri(2,4),b=ri(1,9),c=a*x+b-x;return R(`${a} times me plus ${b} is the same as me plus ${c}. What am I?`,x,`${a}x + ${b} = x + ${c} → ${a-1}x = ${c-b} → x = ${x}.`,'Write it as an equation and get x on one side.',[x+1,x-1,c-b,x+2])}
   const ans=ri(-9,-1),c=ri(2,9);return{text:`Add ${c} to me and you get ${ans+c}. What number am I?`,ans,choices:mc(ans,[ans+1,ans-1,-ans,ans+c],()=>ans+ri(-5,5),true),explain:`${ans+c} − ${c} = ${ans}.`,hint:'Subtract to undo adding. Negative numbers are fine!'}}
-function openPuzzle(t){if(S.puz[t.key]){toast('🌉 The bridge is already built. Cross it and open the treasure!');return}
-  const st={need:2,got:0};
+const TROLL={hi:['Hrrmph! Nobody crosses MY bridge without solving my riddles!','Grumble grumble… oh, a visitor. Bet you can\'t solve these!','I am Grumble, keeper of planks. Answer, or swim!'],
+  good:['WHAT?! Lucky guess…','Grr, that\'s right. Here, have a plank.','Fine. FINE. Another plank.','Hmph! You\'re clever for a small one.'],
+  bad:['HA! Wrong! That plank fell in the water. 💦','Nope! Try another one, if you dare.','Splash! Not quite. Grumble is pleased.'],
+  done:['Bah! The bridge is built. Go on, cross it before I change my mind!','You beat Grumble… Don\'t tell the other trolls.']};
+function buildBridgeAnim(key){const r=G.ropes.find(x=>x.key===key);if(!r)return;const t0=G.clock.elapsedTime,kids=r.g.children,P0=kids.map(c=>c.position.y);let landed=0;
+  r.g.visible=true;kids.forEach(c=>{c.position.y+=14});G.lookUntil=performance.now()+2600;
+  const gems=[];for(let k=1;k<=5;k++){const g=sprite('💎',1.1);g.position.lerpVectors(r.a,r.b,k/6.2).setY(1.4);g.visible=false;G.scene.add(g);gems.push(g)}
+  const f=tt=>{const u=tt-t0;kids.forEach((c,k)=>{const v=Math.min(1,Math.max(0,(u-k*.09)/.35));c.position.y=P0[k]+14*(1-v*v);if(v>=1&&k>=landed){landed=k+1;if(k%3===0)beep(180+k*8,.07,'square',.06)}});
+    gems.forEach((g,k)=>{if(!g.parent)return;g.visible=u>kids.length*.09+.3;g.position.y=1.4+Math.sin(tt*3+k)*.2;
+      if(g.visible&&G.P&&G.P.position.distanceTo(g.position)<2.2){G.scene.remove(g);S.gems+=3;beep(1046+k*80,.08);renderHeader();if(gems.every(x=>!x.parent)){S.gems+=10;save(true);renderHeader();confetti(15,['💎','🌉']);toast('💎 You grabbed every gem on the bridge! +25 💎 in all')}}})};
+  G.anim.push(f)}
+function openPuzzle(t){if(S.puz[t.key]){toast('🌉 Grumble grumbles. The bridge is already built: cross it and open the treasure!');return}
+  const st={need:3,got:0,miss:0,say:pick(TROLL.hi)};
   const show=()=>{const q=riddle(t.w);
-    openModal(`<div class="center"><div class="big">🧩</div><h2 style="margin:0">Puzzle bridge</h2><p class="dim">Solve ${st.need} riddles to build a rope bridge to the treasure islet. Solved: <b>${st.got}/${st.need}</b></p></div>
+    openModal(`<div class="center"><div class="big" style="font-size:64px">🧌</div><h2 style="margin:0">Grumble's bridge</h2><div class="card" style="font-style:italic;margin:6px 0">"${st.say}"</div>
+      <div style="font-size:28px;letter-spacing:2px">${'🪵'.repeat(st.got)}${'⬜'.repeat(st.need-st.got)}</div><p class="dim" style="margin:2px 0">Each right answer drops a plank. ${st.need} planks build the bridge. Get them all with no mistakes for a ⭐ bonus!</p></div>
       <div class="card"><div style="font-size:19px"><b>${q.text}</b></div><div class="choices" style="margin-top:10px">${q.choices.map((c,k)=>`<button class="ch" data-pc="${k}">${c}</button>`).join('')}</div>
       <p class="dim" style="margin:8px 0 0">💡 ${q.hint}</p><div id="pfb"></div></div>
       <div class="center" style="margin-top:8px"><button class="btn alt" id="pclose">Leave it for now</button></div>`);
     $('#pclose').onclick=()=>closeModal();
     document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.pc]===String(q.ans);
       document.querySelectorAll('[data-pc]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.pc]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
-      if(ok){st.got++;beep(880,.12)}else beep(200,.15,'sawtooth',.06);
-      if(st.got>=st.need){S.puz[t.key]=1;S.gems+=25;save(true);renderHeader();refreshWorld();confetti(25,['🌉','✨','🧩']);jingle([523,659,784,1047]);
-        $('#pfb').innerHTML=`<div class="fb good">✅ ${q.explain}</div><p class="center">🌉 <b>The rope bridge is built!</b> +10 💎<br>Cross it to open the treasure chest.</p><div class="center"><button class="btn" id="pdone">Let's go!</button></div>`;$('#pdone').onclick=()=>closeModal()}
-      else{$('#pfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'✅ Yes! ':'Not quite. '}${q.explain}</div><div class="center" style="margin-top:6px"><button class="btn" id="pnext">Next riddle →</button></div>`;$('#pnext').onclick=show}})};
+      if(ok){st.got++;beep(880,.12);beep(160,.1,'square',.08,.1);st.say=pick(TROLL.good)}else{st.miss++;beep(200,.15,'sawtooth',.06);st.say=pick(TROLL.bad)}
+      if(st.got>=st.need){const perfect=!st.miss;S.puz[t.key]=1;S.gems+=25+(perfect?15:0);save(true);renderHeader();refreshWorld();jingle([523,659,784,1047]);
+        $('#pfb').innerHTML=`<div class="fb good">✅ ${q.explain}</div><p class="center">🧌 <i>"${pick(TROLL.done)}"</i><br>🌉 <b>The bridge is built!</b> +25 💎${perfect?' · ⭐ <b>No mistakes: +15 bonus!</b>':''}<br>Watch it build, then grab the 💎 gems on it as you cross!</p><div class="center"><button class="btn" id="pdone">Let's go!</button></div>`;
+        $('#pdone').onclick=()=>{closeModal();buildBridgeAnim(t.key);confetti(perfect?30:20,perfect?['⭐','🌉','✨']:['🌉','✨','🪵'])}}
+      else{$('#pfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'✅ Yes! A plank drops into place. ':'💦 Splash! '}${q.explain}</div><div class="center" style="margin-top:6px"><button class="btn" id="pnext">Next riddle →</button></div>`;$('#pnext').onclick=show}})};
   show()}
 // The guide's lesson: an overview of the island plus a full lesson for each of its 4 zones.
 function exampleHtml(q){return `${q.story?`<div class="story" style="font-size:17px;margin:4px 0">${q.story}</div>`:''}<div><b>${q.prompt}</b> ${q.text&&q.text.length<40?`<span class="ex">${q.text}</span>`:''}</div>
@@ -2585,6 +2605,33 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
   x.beginPath();x.moveTo(px+Math.sin(h)*9,py+Math.cos(h)*9);x.lineTo(px+Math.sin(h+2.5)*7,py+Math.cos(h+2.5)*7);x.lineTo(px+Math.sin(h-2.5)*7,py+Math.cos(h-2.5)*7);x.closePath();x.fill();x.stroke();
   x.restore();x.strokeStyle='#ffffff';x.lineWidth=4;x.beginPath();x.arc(o,o,W/2-2,0,7);x.stroke();
 }
+// ---- jumping: Space (or ⤴️ on phones). Press again in the air for a double-jump flip ----
+G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.fx=[];
+function doJump(){if(SET.jump===false||modalOpen()||G.ride||!G.P)return;const a=areaAt(G.P.position);if(a&&a.sea&&!onRope(G.P.position))return;  // no jumping out of the boat
+  if(G.jumps===0){G.jv=12;G.jumps=1;beep(520,.08,'square',.05);beep(780,.08,'square',.04,.05)}
+  else if(G.jumps===1&&SET.djump!==false){G.jv=11.5;G.jumps=2;G.flip=1;beep(880,.1,'triangle',.08);beep(1175,.12,'triangle',.07,.07);puff(G.P.position,G.jy,'✨',4)}}
+function puff(pos,y,e='💨',n=6){if(SET.dust===false||!SET.motion)return;for(let k=0;k<n;k++){const x=sprite(e,.9);const a=k/n*Math.PI*2;x.position.set(pos.x+Math.sin(a)*.4,pos.y+y+.3,pos.z+Math.cos(a)*.4);
+  x.userData={vx:Math.sin(a)*2.2,vz:Math.cos(a)*2.2,life:.6};G.scene.add(x);G.fx.push(x)}}
+function fxTick(dt){G.fx=G.fx.filter(x=>{const u=x.userData;u.life-=dt;x.position.x+=u.vx*dt;x.position.z+=u.vz*dt;x.position.y+=dt*.8;x.material.opacity=Math.max(0,u.life/.6);x.scale.setScalar(.9+(.6-u.life)*1.5);
+  if(u.life<=0){G.scene.remove(x);return false}return true})}
+function jumpTick(dt){if(G.jumps){G.jv-=34*dt;G.jy+=G.jv*dt;if(G.jy<=0){const hard=G.jumps===2;G.jy=0;G.jv=0;G.jumps=0;G.flip=0;G.model.rotation.x=0;
+      puff(G.P.position,0,'💨',hard?8:5);beep(hard?110:150,.12,'sine',.12)}}
+  G.model.position.y+=G.jy;if(G.flip){G.flip=Math.max(0,G.flip-dt*1.9);G.model.rotation.x=G.flip?(1-G.flip)*Math.PI*2:0}}
+// ---- 📸 photo: P saves a picture of the game ----
+function takePhoto(){if(!G.R)return;try{G.R.render(G.scene,G.cam);const url=G.R.domElement.toDataURL('image/png'),a=document.createElement('a');a.href=url;a.download=`questlings-photo-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.png`;a.click();
+  const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;z-index:90;pointer-events:none;transition:opacity .5s';document.body.appendChild(f);setTimeout(()=>f.style.opacity=0,40);setTimeout(()=>f.remove(),600);
+  beep(1400,.05,'square',.06);beep(900,.08,'square',.05,.06);toast('📸 Snap! Your photo was saved to your Downloads.')}catch(e){toast('📸 Photos don\'t work in this browser, sorry!')}}
+// ---- dances: 9 (or 💃) starts one. Party, robot, spin or wave, with a beat and floating notes ----
+const DANCES=['party','robot','spin','wave'];
+function danceBeat(){const bass=[110,110,147,131],mel=[523,659,784,659,880,784,659,523];for(let b=0;b<8;b++){beep(bass[b%4],.18,'sine',.16,b*.42);beep(mel[b],.12,'triangle',.07,b*.42+.21)}}
+function danceStyle(){return SET.dance==='random'||!DANCES.includes(SET.dance)?pick(DANCES):SET.dance}
+function danceAnim(model,st,t,dt,base){const arms=model.userData.arms||[],beat=t*2.38,b=Math.floor(beat),ph=beat-b;
+  const side=k=>k?1:-1;
+  if(st==='party'){model.position.y=base+Math.abs(Math.sin(beat*Math.PI))*.45;model.rotation.y=Math.sin(beat*Math.PI/2)*.9;arms.forEach((a,k)=>{a.rotation.z=side(k)*(b%2===k?2.6:1.2);a.rotation.x=0})}
+  else if(st==='robot'){model.position.y=base;model.rotation.y=Math.round(Math.sin(b*1.3)*2)*Math.PI/4;arms.forEach((a,k)=>{a.rotation.x=(b+k)%2?-1.57:0;a.rotation.z=side(k)*((b+k)%3===0?1.57:0)})}
+  else if(st==='spin'){model.rotation.y+=dt*14;model.position.y=base+Math.abs(Math.sin(t*10))*.3+(ph<.5?ph:1-ph)*.6;arms.forEach((a,k)=>{a.rotation.z=side(k)*1.5;a.rotation.x=0})}
+  else{model.position.y=base+Math.sin(beat*Math.PI)*.12;model.rotation.y=0;model.rotation.z=Math.sin(beat*Math.PI)*.15;arms.forEach((a,k)=>{a.rotation.z=side(k)*(2.2+Math.sin(beat*Math.PI*2+k*Math.PI)*.6);a.rotation.x=0})}}
+function danceEnd(model){model.rotation.y=0;model.rotation.z=0;(model.userData.arms||[]).forEach(a=>a.rotation.z=0)}
 function tick(){
   const dt=Math.min(.1,G.clock.getDelta()),t=G.clock.elapsedTime,P=G.P;
   const busy=modalOpen();
@@ -2607,7 +2654,9 @@ function tick(){
   const boat=(areaAt(P.position)||{}).sea&&!onRope(P.position);G.boat.visible=!!boat;
   if(boat){G.boat.position.y=Math.sin(t*2.2)*.08;G.boat.rotation.z=Math.sin(t*1.7)*.04}
   const base=boat?(shipOf()==='speed'?.55:.68):0;
-  animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance){G.model.rotation.y+=dt*12;G.model.position.y=base+Math.abs(Math.sin(t*10))*.3}else{G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
+  animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance&&!moving){danceAnim(G.model,G.danceSt,t,dt,base);if(SET.motion&&t-(G.noteT||0)>.42){G.noteT=t;showNote(G.P)}}else{if(G.dance){G.dance=0;danceEnd(G.model)}G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
+  if(!boat&&!G.dance&&onRope(P.position)&&areaAt(P.position)&&areaAt(P.position).sea)G.model.rotation.z=Math.sin(t*6)*.08*(moving?1:.4);else if(!G.dance)G.model.rotation.z=0;
+  jumpTick(dt);fxTick(dt);{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
   if(G.hop){const u=(t-G.hop)/1.2;if(u>=1){G.hop=0;G.model.rotation.x=0}else{G.model.position.y+=Math.sin(u*Math.PI)*7;G.model.rotation.x=-u*Math.PI*2}}
   if(G.lastMoving&&!moving&&!boat)G.petHop=t;trailTick(t,dt,moving&&!boat);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   const inRm=P.position.y<ROOM_Y/2?(areaAt(P.position)||{}).r:null;
@@ -2616,18 +2665,18 @@ function tick(){
       const dx=s.position.x-ox,dz=s.position.z-oz;if(dx*dx+dz*dz>1e-6){s.rotation.y=Math.atan2(dx,dz);go=1}}
     if(inRm){s.position.x=Math.max(inRm.x-inRm.w/2+1,Math.min(inRm.x+inRm.w/2-1,s.position.x));s.position.z=Math.max(inRm.z-inRm.d/2+1,Math.min(inRm.z+inRm.d/2-1,s.position.z))}
     s.userData.mv=(s.userData.mv||0)*.85+go*.15;const sy=groundY(s.position);s.position.y=Math.abs(sy-s.position.y)>6?sy:s.position.y+(sy-s.position.y)*Math.min(1,dt*12);
-    if(sy<-.5&&sy>-2)s.position.y=sy+Math.sin(t*3+i)*.1;else if(G.petHop){const u=(t-G.petHop-i*.12)/.5;if(u>0&&u<1)s.position.y=sy+Math.sin(u*Math.PI)*.6}animOf(s)(t+i*.7,s.userData.mv);lead=s.position});
+    if(sy<-.5&&sy>-2)s.position.y=sy+Math.sin(t*3+i)*.1;else if(G.petHop){const u=(t-G.petHop-i*.12)/.5;if(u>0&&u<1)s.position.y=sy+Math.sin(u*Math.PI)*.6}animOf(s)(t+i*.7,s.userData.mv);if(G.dance)s.position.y+=Math.abs(Math.sin(t*7.5+i))*.35;lead=s.position});
   if(!busy){let inside=null;for(const tr of G.triggers){if(Math.abs(P.position.y-(tr.pos.y||0))<20&&Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
     if(inside&&G.inside!==inside.id){G.inside=inside.id;fire(inside)}else if(!inside)G.inside=null;
     for(const c of G.collects){if(!c.sp.visible)continue;const dx=P.position.x-c.pos.x,dz=P.position.z-c.pos.z;if(dx*dx+dz*dz<3.2&&Math.abs(P.position.y-c.pos.y)<3.5){collect(c);break}}}
   renderZone();
   const cave=P.position.y<-20,room=P.position.y<ROOM_Y/2;if(G.roomsG){G.roomsG.visible=room;if(room){const cur=(areaAt(P.position)||{}).r;G.rooms.forEach(r=>r.g.visible=!cur||r===cur)}}if(cave!==G.inCave||room!==G.inRoom||(cave&&!room&&(()=>{const a=areaAt(P.position);return a&&a.cave&&((G.caves.find(c=>c.i===a.i&&c.z===a.z)||{}).theme||'')!==G.caveTh})())){G.inCave=cave;G.inRoom=room;const ca=cave&&!room?areaAt(P.position):null,th=ca&&ca.cave?((G.caves.find(c=>c.i===ca.i&&c.z===ca.z)||{}).theme||'fun'):'',c=room?'#3a2f55':!cave?'#bfe3ff':th==='creepy'?'#050508':th==='prank'?'#2a1030':'#2b2350';G.caveTh=th;
-    G.scene.background.set(c);G.scene.fog.color.set(c);G.scene.fog.near=room?80:!cave?(G.fogFar||430)*.35:th==='creepy'?22:th==='prank'?40:50;G.scene.fog.far=room?220:!cave?(G.fogFar||430):th==='creepy'?52:th==='prank'?110:130}
+    G.scene.background.set(c);G.scene.fog.color.set(c);G.scene.fog.near=room?80:!cave?(G.fogFar||430)*.35:th==='creepy'?(SET.caveDark==='bright'?45:22):th==='prank'?40:50;G.scene.fog.far=room?220:!cave?(G.fogFar||430):th==='creepy'?(SET.caveDark==='bright'?120:52):th==='prank'?110:130}
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
   const want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));
-  G.cam.position.lerp(want,1-Math.exp(-(look?2:5)*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
+  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
   {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
     if(rr>VIP_R-1200)vipNear(rr)}
@@ -3020,33 +3069,51 @@ function drawChat(toBottom){const L=$('#chatList'),D=MAIL.data;if(!L||!D)return;
   try{localStorage.setItem(mailSeenKey(),String(Math.max(mailSeen(),...ms.map(m=>m.t))))}catch(e){}mailBadge()}
 
 // ================= settings (saved on this device) =================
-const SET_DEF={scary:true,movement:'normal',simple:true,gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
+const SET_DEF={jump:true,djump:true,dust:true,dance:'random',trail:true,caveDark:'normal',pranks:true,bagSort:'shop',bagConfirm:false,fps:false,fov:50,view:'auto',camSmooth:'normal',maxOthers:'40',scary:true,movement:'normal',simple:true,gfx:'med',shadows:true,names:true,myname:true,daynight:true,weather:true,others:true,motion:true,text:'normal',mobile:'auto',map:true,notify:true,help:true};
 let SET=(()=>{try{return Object.assign({},SET_DEF,JSON.parse(localStorage.getItem('questlings.settings'))||{})}catch(e){return{...SET_DEF}}})();
 const isMobile=()=>SET.mobile==='on'||(SET.mobile==='auto'&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches));
 function saveSet(){try{localStorage.setItem('questlings.settings',JSON.stringify(SET))}catch(e){}applySet()}
-function applySet(){const b=document.body;b.classList.toggle('simple',!!SET.simple);b.classList.toggle('bigtext',SET.text==='large');b.classList.toggle('mobile',isMobile());b.classList.toggle('nomotion',!SET.motion);
+function applySet(){const b=document.body;if(G.cam){G.cam.fov=+SET.fov||50;G.cam.updateProjectionMatrix()}{const f=$('#fps');if(f)f.style.display=SET.fps?'':'none'}b.classList.toggle('simple',!!SET.simple);b.classList.toggle('bigtext',SET.text==='large');b.classList.toggle('mobile',isMobile());b.classList.toggle('nomotion',!SET.motion);
   const mini=$('#mini');if(mini)mini.style.display=SET.map?'':'none';const h=$('#help');if(h)h.style.display=SET.help&&!isMobile()?'':'none';
   if(G.R){const pr={low:.75,med:1.25,high:2}[SET.gfx];G.R.setPixelRatio(Math.min(pr,devicePixelRatio||1));G.R.setSize(innerWidth,innerHeight);
-    G.sun.castShadow=SET.shadows&&SET.gfx!=='low';const far={low:260,med:430,high:560}[SET.gfx];G.fogFar=far;if(!G.inCave){G.scene.fog.far=far;G.scene.fog.near=far*.35}G.cam.far=far+90;G.cam.updateProjectionMatrix();
+    G.sun.castShadow=SET.shadows&&SET.gfx!=='low';const far=Math.round({low:260,med:430,high:560}[SET.gfx]*({near:.7,auto:1,far:1.4}[SET.view]||1));G.fogFar=far;if(!G.inCave){G.scene.fog.far=far;G.scene.fog.near=far*.35}G.cam.far=far+90;G.cam.updateProjectionMatrix();
     }
 }
 function openSettings(){panel=null;G.target=null;
-  const sel=(k,label,opts)=>`<label class="setrow"><span>${label}</span><select class="inp" data-set="${k}">${opts.map(([v,n])=>`<option value="${v}" ${SET[k]===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  const sel=(k,label,opts)=>`<label class="setrow"><span>${label}</span><select class="inp" data-set="${k}">${opts.map(([v,n])=>`<option value="${v}" ${String(SET[k])===String(v)?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const chk=(k,label,on=SET[k])=>`<label class="setrow"><span>${label}</span><input type="checkbox" data-set="${k}" ${on?'checked':''}></label>`;
+  const rng=(k,label,min,max,step)=>`<label class="setrow"><span>${label} <b id="rv-${k}">${SET[k]}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${SET[k]}" data-set="${k}" style="width:150px"></label>`;
+  const H=t=>`<h4 style="margin:14px 0 6px">${t}</h4>`;
   openModal(`<div class="panelhead"><h2 style="font-size:20px">⚙️ Settings</h2><button class="x" id="sx" title="Close">✕</button></div>
-    <h4 style="margin:6px 0">🔊 Sound</h4>${chk('sound','Sound effects',S.sound)}
-    <h4 style="margin:12px 0 6px">🎨 Graphics</h4>${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
-    <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:160px"></label>
-    <h4 style="margin:12px 0 6px">🏷️ Nickname</h4><div class="setrow"><span>Your nickname: <b>${S.nick?mesc(S.nick):'(none yet)'}</b></span><button class="btn alt" id="setNick">✏️ Change nickname</button></div>
-    <h4 style="margin:12px 0 6px">🌍 World</h4>${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' names')}${sel('movement','Movement on the plaza',[['calm','Calm'],['normal','Normal'],['lively','Lively']])}${chk('simple','Simple screen (fewer buttons; tap 🎯 Goals for quests)')}${chk('scary','😱 Scary prank monsters (off = silly ones; Kindergarten always gets silly)')}${chk('daynight','Day & night')}${chk('weather','Rain & snow')}${chk('notify','Pop-ups for new messages')}${chk('help','Show the controls help box')}
-    <h4 style="margin:12px 0 6px">📱 Device & reading</h4>${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
+    ${H('🏷️ Nickname')}<div class="setrow"><span>Your nickname: <b>${S.nick?mesc(S.nick):'(none yet)'}</b></span><button class="btn alt" id="setNick">✏️ Change nickname</button></div>
+    ${H('🔊 Sound')}${chk('sound','Sound effects',S.sound)}
+    ${H('🦘 Moves')}${chk('jump','Jump with Space (⤴️ on phones)')}${chk('djump','Double jump with a flip (press again in the air)')}${chk('dust','Dust puffs when you land')}
+      ${sel('dance','Dance (key 9 or 💃)',[['random','🎲 Surprise me'],['party','🎉 Party'],['robot','🤖 Robot'],['spin','🌀 Super spin'],['wave','🌊 The wave']])}
+      ${chk('trail','Show my trail behind me')}
+      <div class="setrow"><span>📸 Take a photo of the game (key P)</span><button class="btn alt" id="setPhoto">📸 Snap</button></div>
+    ${H('🎨 Graphics')}${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
+      ${chk('daynight','Day and night')}${chk('weather','Rain and snow')}
+      <label class="setrow"><span>Camera distance</span><input type="range" min="0.6" max="2.2" step="0.1" value="${G.zoom}" id="setZoom" style="width:150px"></label>
+    ${H('🌍 World')}${chk('map','Show the map')}${chk('others','Show other explorers')}${chk('names','Show explorers\' nicknames')}${sel('movement','Movement on the plaza',[['calm','Calm'],['normal','Normal'],['lively','Lively']])}
+      ${chk('simple','Simple screen (fewer buttons; tap 🎯 Goals for quests)')}${chk('help','Show the help line at the bottom')}${chk('notify','Pop-ups for new messages')}
+    ${H('🕳️ Caves')}${chk('scary','😱 Scary prank monsters (off = silly ones; Kindergarten always gets silly)')}${chk('pranks','👹 Prank caves (off = every cave just lets you in)')}
+      ${sel('caveDark','Creepy caves',[['normal','Dark and spooky'],['bright','Brighter (easier to see)']])}
+    ${H('🎒 Bag')}${sel('bagSort','Sort my bag',[['shop','Like the shop'],['name','A to Z'],['count','Most first']])}${chk('bagConfirm','Ask before using an item')}
+    ${H('📱 Device & reading')}${sel('mobile','Mobile controls (joystick)',[['auto','Automatic (on for touch screens)'],['on','Always on'],['off','Off']])}${sel('text','Text size',[['normal','Normal'],['large','Large']])}
+    <details class="setadv"><summary>🛠️ Advanced</summary>
+      ${rng('fov','Field of view',35,80,1)}${sel('view','View distance',[['near','Near (faster)'],['auto','Normal'],['far','Far (slower)']])}
+      ${sel('camSmooth','Camera follow',[['snappy','Snappy'],['normal','Normal'],['smooth','Smooth and slow']])}
+      ${sel('maxOthers','Most explorers drawn at once',[['10','10 (fastest)'],['20','20'],['40','40'],['80','80 (slowest)']])}
+      ${chk('fps','Show frames per second (FPS)')}
+    </details>
     <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn alt" id="setReset">Reset to defaults</button><button class="btn" id="setDone">Done</button></div>`);
   $('#sx').onclick=$('#setDone').onclick=()=>closeModal();
   $('#setReset').onclick=()=>{SET={...SET_DEF};S.sound=true;save();saveSet();openSettings()};
   $('#setZoom').oninput=e=>{G.zoom=+e.target.value};
   $('#setNick').onclick=()=>askNick(false,openSettings);
-  document.querySelectorAll('[data-set]').forEach(el=>el.onchange=()=>{const k=el.dataset.set,v=el.type==='checkbox'?el.checked:el.value;
-    if(k==='sound'){S.sound=v;save();if(v)beep(660)}else{SET[k]=v;saveSet();if(k==='myname'&&NET.ws)try{NET.ws.close()}catch(e){}}});
+  $('#setPhoto').onclick=()=>{closeModal();setTimeout(takePhoto,150)};
+  document.querySelectorAll('[data-set]').forEach(el=>{const go=()=>{const k=el.dataset.set,v=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;
+    if(k==='sound'){S.sound=v;save();if(v)beep(660)}else{SET[k]=v;saveSet();const r=$('#rv-'+k);if(r)r.textContent=v}};el.onchange=go;if(el.type==='range')el.oninput=go});
 }
 // ---- mobile: a joystick to walk, a run button and zoom buttons ----
 function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const R0=46;
@@ -3055,6 +3122,7 @@ function initTouch(){const J=$('#joy'),K=$('#joyK');let id=null,cx=0,cy=0;const 
   J.addEventListener('pointerdown',e=>{id=e.pointerId;J.setPointerCapture(id);const r=J.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;move(e);e.preventDefault()});
   J.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
   const end=e=>{if(e.pointerId!==id)return;id=null;G.joy=null;K.style.transform=''};J.addEventListener('pointerup',end);J.addEventListener('pointercancel',end);
+  $('#jumpBtn').onclick=()=>doJump();
   $('#runBtn').onclick=()=>{G.joyFast=!G.joyFast;$('#runBtn').classList.toggle('on',G.joyFast)};
   $('#zin').onclick=()=>{G.zoom=Math.max(.6,G.zoom*.85)};$('#zout').onclick=()=>{G.zoom=Math.min(2.2,G.zoom*1.18)};
   $('#mailBtn').onclick=()=>openMail();$('#mailDock').onclick=()=>openChat();$('#setBtn').onclick=()=>openSettings();
@@ -3486,7 +3554,7 @@ function openVillagerShop(vid){const V=VIL[vid],items=SUPPLIES.filter(x=>x[5]===
     <div class="row" style="justify-content:center;margin-top:8px"><button class="btn alt" id="vsBag">🎒 Open my bag</button><button class="btn alt" id="vsBack">← Back to ${V.name}</button></div>`);
   $('#vsx').onclick=()=>closeModal();$('#vsBag').onclick=openBag;$('#vsBack').onclick=()=>openTalk(vid);
   document.querySelectorAll('[data-vb]').forEach(b=>b.onclick=()=>{const x=SUP[b.dataset.vb];if(S.gems<x[3])return;S.gems-=x[3];bag()[x[0]]=(bag()[x[0]]||0)+1;beep(880,.08);toast(`${x[1]} ${x[2]} is in your 🎒 bag!`);save(true);renderHeader();openVillagerShop(vid)})}
-function openBag(){const B=bag(),own=SUPPLIES.filter(x=>B[x[0]]>0),bf=buff(),act=[];
+function openBag(){const B=bag(),own=SUPPLIES.filter(x=>B[x[0]]>0).sort((a,b)=>SET.bagSort==='name'?a[2].localeCompare(b[2]):SET.bagSort==='count'?B[b[0]]-B[a[0]]:0),bf=buff(),act=[];
   if(bf.shield)act.push(`🛡️ ×${bf.shield}`);if(bf.hint)act.push(`📜 ×${bf.hint}`);if(bf.time)act.push(`⏱️ ×${bf.time}`);if(bf.bait)act.push(`🪱 ${bf.bait} casts`);if(bf.luck)act.push(`🍀 ×${bf.luck}`);
   if(bf.speedUntil>Date.now())act.push(`💧 ${Math.ceil((bf.speedUntil-Date.now())/60000)} min`);if(HOT_UNTIL>Date.now())act.push('🎶 double gems');
   openModal(`<div class="panelhead"><h2>🎒 My bag</h2><button class="x" id="bgx" title="Close">✕</button></div>
@@ -3494,7 +3562,7 @@ function openBag(){const B=bag(),own=SUPPLIES.filter(x=>B[x[0]]>0),bf=buff(),act
     ${own.length?own.map(([id,ic,n,pr,d])=>`<div class="card row" style="gap:10px"><span style="font-size:34px">${ic}</span><div style="flex:1"><b>${n}</b> ×${B[id]}<div class="dim">${d}</div></div><button class="btn" data-use="${id}">Use</button></div>`).join('')
       :'<p class="dim center">Your bag is empty. Talk to a villager in the village and visit their 🛒 shop!</p>'}`);
   $('#bgx').onclick=()=>{closeModal();render()};
-  document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const id=b.dataset.use;if(!(B[id]>0))return;const msg=useSupply(id);
+  document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const id=b.dataset.use;if(!(B[id]>0))return;if(SET.bagConfirm&&!confirm(`Use ${SUP[id][2]}?`))return;const msg=useSupply(id);
     if(!msg){toast(id==='cookies'?'🥚 You have no eggs to warm right now.':'🐾 You need a pet on your team first!');return}B[id]--;toast(msg);confetti(10,[SUP[id][1]]);save(true);renderHeader();openBag()})}
 
 // the outer ring of the village: 9 more villagers
@@ -3672,7 +3740,7 @@ const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerC
 const normCode=c=>String(c).toLowerCase().replace(/[^a-z0-9]/g,'');
 const niceName=n=>String(n).trim().replace(/\s+/g,' ').replace(/(^|\s)\S/g,m=>m.toUpperCase());
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function enterAs(id,name,k){USER=name;KEY='questlings.v4.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
+async function enterAs(id,name,k){USER=name;KEY='questlings.v5.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
   SYNC=id!=='guest'&&k?{id,k}:null;
   try{localStorage.setItem('questlings.user',JSON.stringify({id,name,k}))}catch(e){}
   const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;
@@ -3738,7 +3806,7 @@ function askNick(first,then){let cur=S.nick||(pick(NICK_ADJ)+' '+pick(NICK_ANIMA
   document.querySelectorAll('[data-nb]').forEach(x=>x.onclick=()=>{const a=cur.split(' ')[0];set((NICK_ADJ.includes(a)?a:pick(NICK_ADJ))+' '+x.dataset.nb);beep(660,.05)});
   $('#ndice').onclick=()=>{set(pick(NICK_ADJ)+' '+pick(NICK_ANIMAL));beep(880,.05)};
   const c=$('#ncancel');if(c)c.onclick=()=>closeModal();
-  $('#nok').onclick=()=>{const n=cleanNick(cur);if(nickProblem(n))return;const changed=S.nick!==n;S.nick=n;dirty=true;save(true);jingle([523,659,784]);closeModal();
+  $('#nok').onclick=()=>{const n=cleanNick(cur);if(nickProblem(n))return;const changed=S.nick!==n;S.nick=n;dirty=true;save(true);if(typeof render==='function')render();jingle([523,659,784]);closeModal();
     if(!first)toast(`🏷️ You are now ${S.nick}!`);if(changed&&NET.ws)try{NET.ws.close()}catch(e){}   // reconnect so everyone sees the new name
     if(then)then()};
   show();inp.focus();inp.select()}

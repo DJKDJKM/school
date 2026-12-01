@@ -984,9 +984,9 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 async function freshAccounts(){try{const t=await (await fetch('accounts.js?t='+Date.now(),{cache:'no-store'})).text();const d=JSON.parse(t.split('/*JSON*/')[1].split('/*END*/')[0]);if(d&&d.salt){Object.keys(ACCOUNTS).forEach(k=>delete ACCOUNTS[k]);Object.assign(ACCOUNTS,d);return true}}catch(e){}return false}
-let KEY='questlings.v6',USER=null;
-// v6 = another fresh start for everyone (Dec 2026). Older saves (v4, v5) are cleared off this computer.
-try{Object.keys(localStorage).filter(k=>/^questlings\.v[45](\.|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+let KEY='questlings.v7',USER=null;
+// v7 = another fresh start for everyone (Dec 2026). Older saves (v4-v6) are cleared off this computer.
+try{Object.keys(localStorage).filter(k=>/^questlings\.v[456](\.|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
 function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},fish:{},vip:0,saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
@@ -2140,7 +2140,7 @@ function buildTopic(w,i,z,zone,rng){
   const isl={c:T,r:TI_R,i,z,hills:[],flat:[]};G.isls[i][z]=isl;G.tis[i][z]=T;
   // the path: from the dock across the island, past 3 challenge spots, to the guardian
   const L=T.clone().add(polar(TI_R-1.6,a)),spots=SPOT.map(([d,l])=>at(d,l)),path=[L,...spots];
-  const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at0(4,TI_R-7),islet=at0(4,TI_R+15),hill=at(28,-24);
+  const stand=at(-36,-9),lm=at(-2,-30),cave=at(-14,30),pz=at0(4,TI_R-7),islet=at0(4,TI_R+22),hill=at(28,-24);
   const stones=[];for(let k=0;k<path.length-1;k++)stones.push(...stoneLine(path[k],path[k+1],rng));
   const speedP=at(-27,21),npcP=at(15,-13),bottleP=T.clone().add(polar(TI_R-4.5,out+2.3)),bounceP=at(-16,-22),fishP=at(-8,-41),zipL=at(38,12);
   isl.flat.push(...stones,...path,stand,lm,cave,pz,at0(4,TI_R-2),speedP,npcP,bottleP,bounceP,fishP,zipL);
@@ -2215,12 +2215,23 @@ function buildTopic(w,i,z,zone,rng){
   G.islets.push({c:islet,r:10,i,z,islet:true});
   G.collect=[];add(mesh(new THREE.CylinderGeometry(10,9,1.2,24),mat(ground),islet.x,-.6,islet.z,false),mesh(new THREE.CylinderGeometry(12,13,1,24),mat('#f2deb0'),islet.x,-1.05,islet.z,false));
   decor('palm',islet.clone().add(v3(4,0,-3)),rng);decor('palm',islet.clone().add(v3(-5,0,1)),rng);flushCollect();
-  const b0=at0(4,TI_R-1.5),b1=at0(4,TI_R+6.5),bg=new THREE.Group();G.scene.add(bg);
+  const b0=at0(4,TI_R-1.5),b1=at0(4,TI_R+13.5),bg=new THREE.Group();G.scene.add(bg);
   {const d=b1.clone().sub(b0),len=d.length(),ang=Math.atan2(d.x,d.z),n=Math.round(len/.9),side=perpA(ang);
     for(let k=0;k<n;k++){const q=b0.clone().addScaledVector(d,(k+.5)/n),pl=mesh(BOX(2.4,.18,.7),mat(k%2?'#b07a4a':'#c98d57'),q.x,-.12-Math.sin((k+.5)/n*Math.PI)*.3,q.z);pl.rotation.y=ang;bg.add(pl)}
     [-1,1].forEach(s=>{const off=side.clone().multiplyScalar(s*1.2);[b0,b1].forEach(e=>bg.add(mesh(CYL(.12,.14,2,5),mat('#8a5a33'),e.x+off.x,.6,e.z+off.z)));
       const rope=mesh(BOX(.07,.07,len),mat('#e8d3a0'),(b0.x+b1.x)/2+off.x,1.2,(b0.z+b1.z)/2+off.z,false);rope.rotation.y=ang;bg.add(rope)})}
-  G.ropes.push({a:b0,b:b1,key:pkey,g:bg});
+  const bk=new THREE.Group();G.scene.add(bk);
+  {const d=b1.clone().sub(b0),len=d.length(),ang=Math.atan2(d.x,d.z),side=perpA(ang);
+    [-1,1].forEach(s=>{const off=side.clone().multiplyScalar(s*1.2);[b0,b1].forEach(e=>bk.add(mesh(CYL(.12,.14,2,5),mat('#8a5a33'),e.x+off.x,.6,e.z+off.z)));
+      [[b0,1],[b1,-1]].forEach(([e,dir])=>{const r=mesh(BOX(.07,.07,len*.32),mat('#e8d3a0'),0,0,0,false);r.position.copy(e).addScaledVector(d,dir*.15).add(off);r.position.y=.2;r.rotation.y=ang;r.rotation.x=dir*.5;bk.add(r)})});
+    [.06,.12,.92].forEach((f,k)=>{const q=b0.clone().addScaledVector(d,f),pl=mesh(BOX(2.4,.18,.7),mat('#c98d57'),q.x,-.08-k*.06,q.z);pl.rotation.set(k===1?.35:0,ang,k===2?-.3:0);bk.add(pl)});
+    const fl=labelSprite('🌉 Broken bridge: ask 🧌 Grumble!','#ffe0a8ee');fl.position.copy(b0).lerp(b1,.5).setY(3.4);fl.scale.multiplyScalar(.65);bk.add(fl)}
+  G.ropes.push({a:b0,b:b1,key:pkey,g:bg,bk});
+  // 💥 a cannon on the treasure islet shoots you back to the middle of the island
+  {const cpos=islet.clone().add(polar(5,ang0(islet,T)+.9)),g=new THREE.Group();g.position.copy(cpos);g.rotation.y=Math.atan2(T.x-cpos.x,T.z-cpos.z);
+    g.add(mesh(BOX(1.6,.7,2),mat('#6b4a2b'),0,.35,0),mesh(CYL(.45,.55,2.6,10),mat('#2b2b33'),0,1.2,.5));g.children[1].rotation.x=-.9;[-1,1].forEach(s=>{const w=mesh(CYL(.55,.55,.2,10),mat('#8a5a33'),s*.9,.5,0);w.rotation.z=Math.PI/2;g.add(w)});
+    G.scene.add(g);addSolid(cpos.x,cpos.z,.9);const cl=labelSprite('💥 Cannon');cl.position.copy(cpos).setY(3.4);cl.scale.multiplyScalar(.5);G.scene.add(cl);
+    const land=at0(-6,8);G.staticTriggers.push({id:`cn${i}-${z}`,kind:'vfun',fn:()=>fireCannon(cpos,land),w:i,pos:cpos.clone().add(polar(1.8,g.rotation.y+Math.PI)),r:1.6})}
   addChest(i,zone[5]+':p',islet.clone().add(v3(-2,0,2)),rng,z,pkey);
   // 5 collectibles: hilltop, cave, islet, and 2 hidden around the island
   {const q=top.clone().add(v3(1.6,0,1.6));q.y=heightAt(isl,q);addCollectible(i,z,0,q)}
@@ -2379,7 +2390,7 @@ function refreshWorld(){
       n.sp.scale.setScalar(n.base*(st.ahead?.6:1));n.g.visible=open;
       if(open&&!st.ahead&&!(n.boss&&st.done))G.triggers.push({id:`n${i}-${n.j}`,kind:'node',pos:n.pos,r:n.boss?3.2:n.mini?2.7:2.1,w:i,node:n.j})});
     G.chests[i].forEach(c=>{const o=open&&(!c.need||S.puz[c.need]),found=!!S.found[c.key];c.g.visible=o&&!found;if(o&&!found)G.triggers.push({id:'t'+c.key,kind:'treasure',pos:c.pos,r:1.9,w:i,key:c.key})})});
-  G.ropes.forEach(r=>r.g.visible=!!S.puz[r.key]);
+  G.ropes.forEach(r=>{r.g.visible=!!S.puz[r.key];if(r.bk)r.bk.visible=!S.puz[r.key]});
   const td=today();(G.bottles||[]).forEach(b=>b.g.visible=S.adv[b.key+':b']!==td);(G.npcs||[]).forEach(n=>n.bang.visible=!S.adv[n.key+':n']);
   G.triggers=G.triggers.filter(t=>!(t.adv==='bottle'&&S.adv[advKey(t.w,t.z)+':b']===td));
   G.collects.forEach(c=>c.sp.visible=!S.col[c.key]);
@@ -2413,6 +2424,9 @@ function renderZone(force){
   $('#lessonBtn').onclick=()=>openLesson(i,a.z+1);
   const lk=`${i}:${z[5]}`;if(!S.lessonSeen[lk]&&!modalOpen()){S.lessonSeen[lk]=1;save();setTimeout(()=>{if(!modalOpen())openLesson(i,a.z+1)},400)}
 }
+const ang0=(p,c)=>Math.atan2(p.x-c.x,p.z-c.z);
+function fireCannon(from,to){if(G.ride)return;G.ride={from:from.clone().setY(1.5),to:to.clone(),t0:G.clock.elapsedTime,dur:2.4,arc:30};
+  puff(from,1.5,'💨',10,5);beep(60,.5,'sawtooth',.18);beep(110,.3,'square',.14,.05);G.shake=.4;toast('💥 BOOM! Here you goooo!');dayBump('cannon')}
 function fire(t){
   G.target=null;G.marker.visible=false;
   if(t.kind==='vfun'){t.fn(t);return}
@@ -2688,7 +2702,7 @@ function tick(){
   let mv=v3(0,0,0);const k=G.keys;
   if(!busy){if(k.w||k.arrowup)mv.z-=1;if(k.s||k.arrowdown)mv.z+=1;if(k.a||k.arrowleft)mv.x-=1;if(k.d||k.arrowright)mv.x+=1;if(G.joy)mv.add(G.joy)}
   let riding=false;if(G.ride){const r=G.ride,u=Math.min(1,(t-r.t0)/r.dur);riding=u<1;const e=u*u*(3-2*u);
-    P.position.lerpVectors(r.from,r.to,e);P.position.y-=Math.sin(e*Math.PI)*1.2+1.9;P.rotation.y=Math.atan2(r.to.x-r.from.x,r.to.z-r.from.z);if(!riding){G.ride=null;G.inside='zipdone'}mv.set(0,0,0)}
+    P.position.lerpVectors(r.from,r.to,r.arc?u:e);if(r.arc){P.position.y+=Math.sin(u*Math.PI)*r.arc;G.model.rotation.x=u*Math.PI*4;if(!riding){G.model.rotation.x=0;puff(r.to,0,'💥',10,6);beep(70,.35,'square',.16);G.shake=.3}}else P.position.y-=Math.sin(e*Math.PI)*1.2+1.9;P.rotation.y=Math.atan2(r.to.x-r.from.x,r.to.z-r.from.z);if(!riding){G.ride=null;G.inside='zipdone'}mv.set(0,0,0)}
   if(mv.lengthSq())G.target=null,G.marker.visible=false;
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
   const moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position);
@@ -3833,7 +3847,7 @@ const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerC
 const normCode=c=>String(c).toLowerCase().replace(/[^a-z0-9]/g,'');
 const niceName=n=>String(n).trim().replace(/\s+/g,' ').replace(/(^|\s)\S/g,m=>m.toUpperCase());
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function enterAs(id,name,k){USER=name;KEY='questlings.v6.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
+async function enterAs(id,name,k){USER=name;KEY='questlings.v7.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
   SYNC=id!=='guest'&&k?{id,k}:null;
   try{localStorage.setItem('questlings.user',JSON.stringify({id,name,k}))}catch(e){}
   const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;

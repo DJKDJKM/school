@@ -7,7 +7,7 @@ class.txt
 server/node_modules/
 
 # printout with student names (private)
-Ms-Mueller-setup.pdf
+Teacher-setup.pdf
 *.pdf
 
 # Tooling

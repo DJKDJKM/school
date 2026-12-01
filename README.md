@@ -34,15 +34,14 @@ Controls: click/tap the ground to walk (or WASD / arrow keys, Shift to run/sail 
 
 ## Student logins (usernames)
 
-Put your usernames in `class.txt`, one per line (made-up names like `SunnyOtter` keep real names out of the game), then:
+Every student gets a **random username** like `sunny.otter` and a **passcode** like `maple-otter-42`, so no real names are on the cards or in the game:
 
 ```bash
-python make-codes.py --passcodes off --roster class.txt --url https://djkdjkm.github.io/school/
+python make-codes.py --random 20            # 20 more cards
+python make-codes.py --fresh --random 60 --teacher "teacher.owl"   # start over: old logins and progress are left behind
 ```
 
-Students log in by typing just their username (not case-sensitive). Open **`codes-PRIVATE.html`** and print it to get cut-out login cards.
-
-- With `--passcodes off`, anyone who knows a classmate's username could log in as them (and send messages in their name). If that becomes a problem, run `python make-codes.py --passcodes on` to give everyone a passcode like `maple-otter-42` too (then reprint the cards).
+Open **`codes-PRIVATE.html`** and print it (Ctrl+P) to get cut-out login cards; the teacher's card comes first. Hand out any card to anyone: the cards don't belong to a particular person until someone uses one. `codes-PRIVATE.csv` has the same list, with room to note who got which card.
 
 | Command | What it does |
 |---|---|
@@ -52,7 +51,7 @@ Students log in by typing just their username (not case-sensitive). Open **`code
 | `python make-codes.py --guest on` | also allow "Play as guest" |
 | `python make-codes.py --list` | show everyone + passcodes |
 | `python make-codes.py --passcodes off` / `on` | username only / username + passcode |
-| `python make-codes.py --teacher "ms.mueller"` | this username opens the teacher view (it asks for the teacher key once) |
+| `python make-codes.py --teacher "teacher.owl"` | this username (with the passcode on its card) opens the teacher view |
 
 - **`accounts.js`** goes on GitHub. It has **no readable names or passcodes**, only scrambled hashes, so the class list stays private even though the site is public.
 - **`codes-PRIVATE.csv` / `codes-PRIVATE.html` / `class.txt`** stay on your computer. `.gitignore` blocks them from being uploaded.

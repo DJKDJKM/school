@@ -17,11 +17,14 @@ Examples:
   python make-codes.py --sync https://script.google.com/macros/s/.../exec   # teacher view + cloud saves
   python make-codes.py --list                      # show everyone + passcodes
   python make-codes.py --passcodes off             # log in with the username only (no passcodes)
-  python make-codes.py --teacher "ms.mueller"       # this username opens the teacher view instead of the game
+  python make-codes.py --teacher "teacher.owl"      # this username opens the teacher view instead of the game
   python make-codes.py --classgrades 6               # anyone who picks Grade 6 is in the class (messages, saves, leaderboard)
-  python make-codes.py --setgrade 6 "erk.bengusu, jan.sterba"   # these students are in Grade 6 (K = Kindergarten, none = clear);
+  python make-codes.py --setgrade 6 "sunny.otter, brave.fox"   # these students are in Grade 6 (K = Kindergarten, none = clear);
                                                    # once any grades are set, only those students use the class Google Sheet
   python make-codes.py --passcodes on              # give everyone a passcode again
+  python make-codes.py --random 20                 # add 20 random usernames like sunny.otter (no real names on the cards)
+  python make-codes.py --fresh --random 60 --teacher "teacher.owl"   # START OVER: every old login stops working,
+                                                   # everyone starts the game from scratch, 60 new random cards + a teacher card
 After adding or removing students, upload the new accounts.js to GitHub.
 """
 import argparse, csv, hashlib, html, json, os, re, secrets, unicodedata
@@ -91,14 +94,16 @@ def save(data, people):
     with open(ACC, "w", encoding="utf-8") as f:
         f.write("// Made by make-codes.py. Safe to publish: names and passcodes are stored only as salted hashes.\n")
         f.write("window.QUEST_ACCOUNTS=/*JSON*/" + json.dumps(data, indent=1) + "/*END*/;\n")
-    rows = sorted(people.values(), key=lambda r: r[0].lower())
+    teach = set(data.get("teachers", []))
+    is_t = lambda n: name_id(data["salt"], n) in teach
+    rows = sorted(people.values(), key=lambda r: (not is_t(r[0]), r[0].lower()))  # teacher card first
     with open(CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["name", "passcode"])
         w.writerows(rows)
     link = html.escape(data.get("url") or "(ask your teacher for the link)")
     cards = "".join(
-        f'<div class="card"><div class="t">🥚 Questlings</div><div class="l">Username</div><div class="v">{html.escape(n)}</div>'
+        f'<div class="card"><div class="t">🥚 Questlings{" · 👩‍🏫 Teacher" if is_t(n) else ""}</div><div class="l">Username</div><div class="v">{html.escape(n)}</div>'
         + (f'<div class="l">Passcode</div><div class="v code">{html.escape(c)}</div>' if c else '') + f'<div class="u">{link}</div></div>'
         for n, c in rows)
     with open(CARDS, "w", encoding="utf-8") as f:
@@ -125,10 +130,16 @@ def main():
     ap.add_argument("--passcodes", choices=["on", "off"], help="off = log in with the username only")
     ap.add_argument("--classgrades", help="the class's grades, e.g. \"6\": anyone in them uses the class Google Sheet (\"\" = everyone)")
     ap.add_argument("--setgrade", nargs=2, metavar=("GRADE", "NAMES"), help="put students in a grade: 1-8, K, or none")
+    ap.add_argument("--random", type=int, help="add this many random usernames like sunny.otter")
+    ap.add_argument("--fresh", action="store_true", help="start over: remove every login (new salt), so everyone starts from scratch")
     ap.add_argument("--teacher", help="comma-separated teacher usernames: they open the teacher view (\"\" = none)")
     a = ap.parse_args()
 
     data, people = load()
+    if a.fresh:  # a new salt changes every player id, so every old login and every old save is left behind
+        data.update(salt=secrets.token_hex(16), users={}, grades={}, teachers=[])
+        people = {}
+        print("  fresh start: every old login was removed")
     salt = data["salt"]
     taken = {c for _, c in people.values()}
     changed = []
@@ -146,6 +157,12 @@ def main():
         return [x.strip() for x in (s or "").split(",") if x.strip()]
 
     to_add = split(a.names)
+    for _ in range(a.random or 0):
+        while True:
+            name = f"{secrets.choice(WORDS1)}.{secrets.choice(WORDS2)}"
+            if norm_name(name) not in people and name not in to_add:
+                break
+        to_add.append(name)
     if a.roster:
         with open(a.roster, encoding="utf-8-sig") as f:
             to_add += [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
@@ -159,7 +176,7 @@ def main():
             code = "" if nopass else new_code(taken)
             taken.add(code)
             data["users"][name_id(salt, name)] = code_hash(salt, name, code)
-            people[key] = (nice(name), code)
+            people[key] = (name if re.fullmatch(r"[a-z]+\.[a-z]+", name) else nice(name), code)
             changed.append(key)
     for name in split(a.remove):
         nid = name_id(salt, name)
@@ -205,6 +222,13 @@ def main():
         print(f"  class grades: {cg or 'everyone'}")
     if a.teacher is not None:
         data["teachers"] = [name_id(salt, n) for n in split(a.teacher)]
+        for n in split(a.teacher):  # the teacher logs in with a passcode as well
+            if name_id(salt, n) not in data["users"]:
+                code = "" if nopass else new_code(taken)
+                taken.add(code)
+                data["users"][name_id(salt, n)] = code_hash(salt, n, code)
+                people[norm_name(n)] = (n, code)
+                changed.append(norm_name(n))
         print(f"  teacher usernames: {', '.join(split(a.teacher)) or 'none'}")
     if a.url is not None:
         data["url"] = a.url

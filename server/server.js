@@ -47,7 +47,7 @@ loadAccounts(); setInterval(loadAccounts, 10 * 60 * 1000);
 const SELF = process.env.RENDER_EXTERNAL_URL;
 if (SELF) setInterval(() => { https.get(SELF + '/?ping=' + Date.now(), r => r.resume()).on('error', () => {}); }, 10 * 60 * 1000);
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-// "daniel.katznelson" → "Daniel", but only if that username is a real login
+// "sunny.otter" → "Sunny", but only if that username is a real login
 function realFirstName(u) {
   if (!ACC || !ACC.users || typeof u !== 'string' || u.length > 60) return null;
   const n = u.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();

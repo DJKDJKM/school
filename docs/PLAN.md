@@ -79,7 +79,7 @@ The backend is one Node server: it serves the site, the API and multiplayer on p
   - At most 5 tries per username and IP address every 15 minutes.
 - **API:** the same jobs the Sheet does today (`load`, `save`, `class`, `inbox`, `leaders`, `msg`, `msgs`, `report`, `settings`). The difference is that the **server** takes the name, grade and role from the session, never from the request.
 - **Teacher:**
-  - Ms Mueller gets a teacher account with a password, and `teacher.html` uses its session.
+  - The teacher gets a teacher account with a password, and `teacher.html` uses its session.
   - The `?key=` parameter is removed.
 - **Multiplayer:**
   - The WebSocket `hi` reads the session cookie.
@@ -133,5 +133,5 @@ Do these in order:
 ## Decisions still needed
 
 - **The address:** `questlings.vajra.nexus` or another name (with Dad).
-- **Permission:** whether the school agrees to student progress being stored on the family server (Ms Mueller asks the school, with Dad). Until then, saves stay on each computer.
+- **Permission:** whether the school agrees to student progress being stored on the family server (the teacher asks the school, with Dad). Until then, saves stay on each computer.
 - **Until phase 3, the old public logins still work by name alone.** Turning passcodes on (`python make-codes.py --passcodes on` and new cards) would close that gap now. It is one command, if you want it before the move.

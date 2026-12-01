@@ -2212,7 +2212,10 @@ function buildTopic(w,i,z,zone,rng){
   {const tr=add(sprite('🧌',2.6));tr.position.copy(pz).add(polar(1.8,out)).setY(1.4);G.anim.push(tt=>{tr.position.y=1.4+Math.abs(Math.sin(tt*2.5+i+z))*.25})}
   const pkey=`${i}:${zone[5]}`;
   G.staticTriggers.push({id:`pz${i}-${z}`,kind:'puzzle',w:i,z,key:pkey,pos:pz,r:2});
-  G.islets.push({c:islet,r:10,i,z,islet:true});
+  G.islets.push({c:islet,r:10,i,z,islet:true,pk:pkey});
+  // a magic wall around the treasure islet: no sailing in until Grumble's bridge is fixed
+  const iw=new THREE.Mesh(new THREE.CylinderGeometry(11.6,11.6,5,48,1,true),new THREE.MeshBasicMaterial({color:'#b48cff',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
+  iw.position.copy(islet).setY(1.6);G.scene.add(iw);G.anim.push(tt=>{if(iw.visible)iw.material.opacity=.2+.12*Math.sin(tt*2.5+i+z)});
   G.collect=[];add(mesh(new THREE.CylinderGeometry(10,9,1.2,24),mat(ground),islet.x,-.6,islet.z,false),mesh(new THREE.CylinderGeometry(12,13,1,24),mat('#f2deb0'),islet.x,-1.05,islet.z,false));
   decor('palm',islet.clone().add(v3(4,0,-3)),rng);decor('palm',islet.clone().add(v3(-5,0,1)),rng);flushCollect();
   const b0=at0(4,TI_R-1.5),b1=at0(4,TI_R+13.5),bg=new THREE.Group();G.scene.add(bg);
@@ -2226,7 +2229,7 @@ function buildTopic(w,i,z,zone,rng){
       [[b0,1],[b1,-1]].forEach(([e,dir])=>{const r=mesh(BOX(.07,.07,len*.32),mat('#e8d3a0'),0,0,0,false);r.position.copy(e).addScaledVector(d,dir*.15).add(off);r.position.y=.2;r.rotation.y=ang;r.rotation.x=dir*.5;bk.add(r)})});
     [.06,.12,.92].forEach((f,k)=>{const q=b0.clone().addScaledVector(d,f),pl=mesh(BOX(2.4,.18,.7),mat('#c98d57'),q.x,-.08-k*.06,q.z);pl.rotation.set(k===1?.35:0,ang,k===2?-.3:0);bk.add(pl)});
     const fl=labelSprite('🌉 Broken bridge: ask 🧌 Grumble!','#ffe0a8ee');fl.position.copy(b0).lerp(b1,.5).setY(3.4);fl.scale.multiplyScalar(.65);bk.add(fl)}
-  G.ropes.push({a:b0,b:b1,key:pkey,g:bg,bk});
+  G.ropes.push({a:b0,b:b1,key:pkey,g:bg,bk,fog:iw});
   // 💥 a cannon on the treasure islet shoots you back to the middle of the island
   {const cpos=islet.clone().add(polar(5,ang0(islet,T)+.9)),g=new THREE.Group();g.position.copy(cpos);g.rotation.y=Math.atan2(T.x-cpos.x,T.z-cpos.z);
     g.add(mesh(BOX(1.6,.7,2),mat('#6b4a2b'),0,.35,0),mesh(CYL(.45,.55,2.6,10),mat('#2b2b33'),0,1.2,.5));g.children[1].rotation.x=-.9;[-1,1].forEach(s=>{const w=mesh(CYL(.55,.55,.2,10),mat('#8a5a33'),s*.9,.5,0);w.rotation.z=Math.PI/2;g.add(w)});
@@ -2374,7 +2377,7 @@ function areaAt(p){
     for(const c of G.caves)if(Math.hypot(p.x-c.c.x,p.z-c.c.z)<CAVE_R-.6)return{cave:1,i:c.i,z:c.z,key:`c${c.i}-${c.z}`};return null}
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
   for(let i=0;i<N;i++){const c=G.cs[i];if(Math.abs(p.x-c.x)<GH_R&&Math.abs(p.z-c.z)<GH_R&&Math.hypot(p.x-c.x,p.z-c.z)<GH_R-.8)return{i,z:-1,key:'g'+i}}
-  for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
+  for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,pk:s.pk,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
   const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor((rr-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8))}}
   return{sea:1,key:'sea'+gradeAt(p)}}
 const areaOpen=a=>!a||a.plaza||a.room||a.sea||a.vip||a.cave||isOpen(a.i);
@@ -2390,7 +2393,7 @@ function refreshWorld(){
       n.sp.scale.setScalar(n.base*(st.ahead?.6:1));n.g.visible=open;
       if(open&&!st.ahead&&!(n.boss&&st.done))G.triggers.push({id:`n${i}-${n.j}`,kind:'node',pos:n.pos,r:n.boss?3.2:n.mini?2.7:2.1,w:i,node:n.j})});
     G.chests[i].forEach(c=>{const o=open&&(!c.need||S.puz[c.need]),found=!!S.found[c.key];c.g.visible=o&&!found;if(o&&!found)G.triggers.push({id:'t'+c.key,kind:'treasure',pos:c.pos,r:1.9,w:i,key:c.key})})});
-  G.ropes.forEach(r=>{r.g.visible=!!S.puz[r.key];if(r.bk)r.bk.visible=!S.puz[r.key]});
+  G.ropes.forEach(r=>{r.g.visible=!!S.puz[r.key];if(r.bk)r.bk.visible=!S.puz[r.key];if(r.fog)r.fog.visible=!S.puz[r.key]});
   const td=today();(G.bottles||[]).forEach(b=>b.g.visible=S.adv[b.key+':b']!==td);(G.npcs||[]).forEach(n=>n.bang.visible=!S.adv[n.key+':n']);
   G.triggers=G.triggers.filter(t=>!(t.adv==='bottle'&&S.adv[advKey(t.w,t.z)+':b']===td));
   G.collects.forEach(c=>c.sp.visible=!S.col[c.key]);
@@ -2713,6 +2716,8 @@ function tick(){
     const na=areaAt(nx);
     if(na&&!areaOpen(na)&&(!pa||pa.key!==na.key)){nx=prev;G.target=null;G.marker.visible=false;
       if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast(lockMsg(na))}}
+    else if(na&&na.islet&&!S.puz[na.pk]&&(!pa||pa.key!==na.key)){nx=prev;G.target=null;G.marker.visible=false;   // the treasure islet: only over the fixed bridge
+      if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast("🔮 A magic wall! Fix 🧌 Grumble's bridge to reach the treasure islet.")}}
     P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
   const gy=riding?P.position.y:groundY(P.position);P.position.y+=Math.abs(gy-P.position.y)>6?gy-P.position.y:(gy-P.position.y)*Math.min(1,dt*14);
   const boat=(areaAt(P.position)||{}).sea&&!onRope(P.position);G.boat.visible=!!boat;

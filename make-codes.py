@@ -22,6 +22,7 @@ Examples:
   python make-codes.py --setgrade 6 "sunny.otter, brave.fox"   # these students are in Grade 6 (K = Kindergarten, none = clear);
                                                    # once any grades are set, only those students use the class Google Sheet
   python make-codes.py --passcodes on              # give everyone a passcode again
+  python make-codes.py --nocard "my.login"         # keep a private login off the printable cards (still in the CSV)
   python make-codes.py --random 20                 # add 20 random usernames like sunny.otter (no real names on the cards)
   python make-codes.py --fresh --random 60 --teacher "teacher.owl"   # START OVER: every old login stops working,
                                                    # everyone starts the game from scratch, 60 new random cards + a teacher card
@@ -97,6 +98,8 @@ def save(data, people):
     teach = set(data.get("teachers", []))
     is_t = lambda n: name_id(data["salt"], n) in teach
     rows = sorted(people.values(), key=lambda r: (not is_t(r[0]), r[0].lower()))  # teacher card first
+    hidden = set(data.get("nocard", []))
+    printed = [r for r in rows if name_id(data["salt"], r[0]) not in hidden]  # private logins stay off the print page
     with open(CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["name", "passcode"])
@@ -105,7 +108,7 @@ def save(data, people):
     cards = "".join(
         f'<div class="card"><div class="t">🥚 Questlings{" · 👩‍🏫 Teacher" if is_t(n) else ""}</div><div class="l">Username</div><div class="v">{html.escape(n)}</div>'
         + (f'<div class="l">Passcode</div><div class="v code">{html.escape(c)}</div>' if c else '') + f'<div class="u">{link}</div></div>'
-        for n, c in rows)
+        for n, c in printed)
     with open(CARDS, "w", encoding="utf-8") as f:
         f.write(f"""<!doctype html><meta charset="utf-8"><title>Questlings login cards (PRIVATE)</title>
 <style>body{{font-family:system-ui,sans-serif;margin:16px}}.grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:0}}
@@ -132,6 +135,7 @@ def main():
     ap.add_argument("--setgrade", nargs=2, metavar=("GRADE", "NAMES"), help="put students in a grade: 1-8, K, or none")
     ap.add_argument("--random", type=int, help="add this many random usernames like sunny.otter")
     ap.add_argument("--fresh", action="store_true", help="start over: remove every login (new salt), so everyone starts from scratch")
+    ap.add_argument("--nocard", help="comma-separated usernames left off the printable cards (still in the CSV)")
     ap.add_argument("--teacher", help="comma-separated teacher usernames: they open the teacher view (\"\" = none)")
     a = ap.parse_args()
 
@@ -220,6 +224,9 @@ def main():
         else:
             data.pop("classGrades", None)
         print(f"  class grades: {cg or 'everyone'}")
+    if a.nocard is not None:
+        data["nocard"] = [name_id(salt, n) for n in split(a.nocard)]
+        print(f"  left off the printable cards: {', '.join(split(a.nocard)) or 'none'}")
     if a.teacher is not None:
         data["teachers"] = [name_id(salt, n) for n in split(a.teacher)]
         for n in split(a.teacher):  # the teacher logs in with a passcode as well

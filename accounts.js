@@ -75,5 +75,8 @@ window.QUEST_ACCOUNTS=/*JSON*/{
  "grades": {},
  "classGrades": [
   6
+ ],
+ "nocard": [
+  "f2ecd70299aea54deb74af5949c7473d446c9dacf47ff7f8a3b98c917f7fe2b9"
  ]
 }/*END*/;

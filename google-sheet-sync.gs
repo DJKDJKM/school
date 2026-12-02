@@ -45,7 +45,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.type === 'msg') return out_(postMsg_(d));
     if (d.type === 'report') return out_(reportMsg_(d));
-    if (['announce', 'reply', 'hide', 'unhide', 'gimkit'].includes(d.type)) {
+    if (['announce', 'reply', 'hide', 'unhide', 'gimkit', 'mod'].includes(d.type)) {
       if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
       return out_(teacherMsg_(d));
     }
@@ -121,7 +121,9 @@ function doGet(e) {
     try { focus = JSON.parse(PropertiesService.getScriptProperties().getProperty('focus') || '{}'); } catch (err) {}
     let gimkit = null;
     try { const g = JSON.parse(PropertiesService.getScriptProperties().getProperty('gimkit') || '{}'); if (g.code && g.until > Date.now()) gimkit = g; } catch (err) {}
-    return out_({ ok: true, spawned, focus, gimkit });
+    let mod = null;
+    try { const m = JSON.parse(PropertiesService.getScriptProperties().getProperty('mod') || '{}'); if (m.mod && m.until > Date.now()) mod = m; } catch (err) {}
+    return out_({ ok: true, spawned, focus, gimkit, mod });
   }
   if (p.type === 'inbox') return out_(inbox_(p));
   if (p.type === 'msgs') {
@@ -264,6 +266,15 @@ function allMsgs_() {
     grade: r[4], to: String(r[5]), toName: names[String(r[5]).replace('reply:', '')] || '', text: r[6], reports: +r[7] || 0, hidden: String(r[8] || '') })) };
 }
 function teacherMsg_(d) {
+  // 🎭 mods: the teacher switches one on for everyone (otherwise they take turns every hour)
+  if (d.type === 'mod') {
+    const P = PropertiesService.getScriptProperties();
+    if (!d.mod || d.mod === 'auto') { P.setProperty('mod', '{}'); return { ok: true, mod: null }; }
+    if (!/^[a-z]{1,16}$/.test(d.mod)) return { ok: false, error: 'bad mod' };
+    const mins = Math.max(10, Math.min(720, +d.mins || 60)), m = { mod: d.mod, until: Date.now() + mins * 60000 };
+    P.setProperty('mod', JSON.stringify(m));
+    return { ok: true, mod: m };
+  }
   // 🎮 Gimkit: the teacher shares a game code; students in that grade see it (and a Join button) until it ends
   if (d.type === 'gimkit') {
     const P = PropertiesService.getScriptProperties();

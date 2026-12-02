@@ -28,10 +28,10 @@ const LOOK_ITEMS = {
   mouth: ['smile','grin','open','tongue','cool'], cheeks: ['none','blush','freckles'], height: ['small','normal','tall'], pattern: ['none','stripes','dots','star','heart'],
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],
-  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel'],
+  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel','elfcloak'],
   ship: ['dinghy','duck','sail','pirate','viking','speed','yacht'],
   trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap','mapdust','compass','lanterns','goldstar','shells','vipgold'],
-  hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy'],
+  hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy','elfbow','glowsword','crystalstaff'],
 };
 // the class list (only salted hashes) from the website, refreshed every 10 minutes
 const ACC_URL = process.env.ACCOUNTS_URL || 'https://djkdjkm.github.io/school/accounts.js';

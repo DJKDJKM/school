@@ -41,6 +41,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #boo .monster{width:min(95vw,95vh);height:min(95vw,95vh);animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1);filter:drop-shadow(0 0 40px #ff0000)}@keyframes lunge2{from{transform:scale(.05)}70%{transform:scale(1.25)}}
 #boo.booshake .monster{animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1),booshake .08s .45s 14}#boo.booshake .booface{animation:boozoom .35s cubic-bezier(.2,2,.4,1),booshake .25s .35s 4}@keyframes booshake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
 #useBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
+#modBar{position:fixed;left:12px;bottom:150px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;color:#fff;background:linear-gradient(90deg,#5a3fb0,#b03f9a);box-shadow:0 4px 14px #2b235055;cursor:pointer}#modBar span{opacity:.85;margin-left:4px}
 #goBtn{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:7;font-size:19px;padding:12px 22px;box-shadow:0 6px 20px #2b235055;animation:goPop .25s ease-out}@keyframes goPop{from{transform:translateX(-50%) scale(.6)}}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #talkBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
@@ -1032,7 +1033,7 @@ setInterval(()=>cloudPush(),20000);
 // 🎮 Gimkit: when the teacher shares a game code, students in that grade see it with a Join button
 let GIMKIT=null;
 function gkSet(g){GIMKIT=g&&g.code?g:null;gkShow()}
-async function gkFetch(){if(!cloudOn())return;try{const o=await (await fetch(`${ACCOUNTS.sync}?type=settings`)).json();if(o.ok)gkSet(o.gimkit)}catch(e){}}
+async function gkFetch(){if(!cloudOn())return;try{const o=await (await fetch(`${ACCOUNTS.sync}?type=settings`)).json();if(o.ok){gkSet(o.gimkit);modSet(o.mod)}}catch(e){}}
 setInterval(()=>{if(document.visibilityState==='visible'&&USER)gkFetch()},30000);
 function gkShow(){let b=$('#gkBar');const on=!!(GIMKIT&&GIMKIT.until>Date.now()&&(!+GIMKIT.grade||+GIMKIT.grade===S.grade)&&!RACE);
   if(!on){if(b)b.remove();return}
@@ -1052,7 +1053,7 @@ function qTid(){if(!Q)return null;if(Q.type==='adv'&&Q.adv&&Q.adv.t)return tidOf
 function isFocusQ(){const f=focusInfo();return !!(f&&Q&&Q.w===f.i&&qTid()===f.id)}
 function goTopic(i,z){closeModal();const T=tiC(i,z),a=angTo(T,homeC(i));warp(T.clone().add(polar(TI_R-5,a)),'⭐ Topic of the week!')}
 async function fetchSpawn(ms){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),ms);
-  try{const r=await fetch(`${ACCOUNTS.sync}?type=settings`,{signal:ctl.signal});const o=await r.json();clearTimeout(to);if(o.ok)setTimeout(()=>gkSet(o.gimkit),3000);if(o.ok&&!new URLSearchParams(location.search).get('focus')){FOCUS=o.focus||{};try{localStorage.setItem('questlings.focus',JSON.stringify(FOCUS))}catch(e){}}return o.ok?(o.spawned||{}):null}catch(e){clearTimeout(to);return null}}
+  try{const r=await fetch(`${ACCOUNTS.sync}?type=settings`,{signal:ctl.signal});const o=await r.json();clearTimeout(to);if(o.ok)setTimeout(()=>{gkSet(o.gimkit);modSet(o.mod)},3000);if(o.ok&&!new URLSearchParams(location.search).get('focus')){FOCUS=o.focus||{};try{localStorage.setItem('questlings.focus',JSON.stringify(FOCUS))}catch(e){}}return o.ok?(o.spawned||{}):null}catch(e){clearTimeout(to);return null}}
 const noSpawnFetch=()=>{try{if(new URLSearchParams(location.search).get('spawn'))return true}catch(e){}return !ACCOUNTS||!ACCOUNTS.sync};
 async function firstSettings(){if(noSpawnFetch())return;if(SPAWN){loadTeacherSettings();return}
   const sp=await fetchSpawn(3000);if(sp){SPAWN=sp;applySpawn(SPAWN);try{localStorage.setItem('questlings.spawn',JSON.stringify(sp))}catch(e){}}}
@@ -1189,9 +1190,10 @@ const WARDROBE={
   glasses:[['none','No glasses','🙂',0],['round','Round glasses','👓',0],['sun','Sunglasses','🕶️',80],['nerd','Thick frames','🤓',60],['goggles','Goggles','🥽',120],['monocle','Monocle','🧐',150],['aviator','Aviators','🛩️',180],['pixel','Pixel shades','😎',200],['star','Star glasses','🤩',{need:'streak',n:10,txt:'Get 10 right in a row'}]],
   back:[['none','Nothing','🙂',0],['backpack','Backpack','🎒',0],['scarf','Scarf','🧣',80],['cape','Hero cape','🦸',200],['shell','Turtle shell','🐢',150],['kite','Kite','🪁',160],['balloons','Balloon bunch','🎈',180],['butterfly','Butterfly wings','🦋',220],
     ['dragonwings','Dragon wings','🐉',{need:'guardians',n:12,txt:'Beat 12 guardians'}],['angel','Angel wings','👼',{need:'treasures',n:20,txt:'Find 20 treasures'}],
-    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:6,txt:'Beat 6 bosses'}]],
+    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:6,txt:'Beat 6 bosses'}],['elfcloak','Elven cloak','🧝',{need:'mod',mod:'realm',gems:300}]],
   hand:[['none','Nothing','🙂',0],['book','Book','📕',50],['icecream','Ice cream','🍦',60],['flowerhand','Flower','🌷',60],['flag','Flag','🚩',70],['balloon','Balloon','🎈',80],['paintbrush','Paintbrush','🖌️',90],
-    ['lantern','Lantern','🏮',140],['telescope','Telescope','🔭',180],['wand','Magic wand','🪄',200],['trophy','Team Trophy','🏆',{need:'team',txt:'Your grade reaches the 🥇 Gold team goal'}]],
+    ['lantern','Lantern','🏮',140],['telescope','Telescope','🔭',180],['wand','Magic wand','🪄',200],['trophy','Team Trophy','🏆',{need:'team',txt:'Your grade reaches the 🥇 Gold team goal'}],
+    ['elfbow','Elven bow','🏹',{need:'mod',mod:'realm',gems:400}],['glowsword','Glowing sword','🗡️',{need:'mod',mod:'realm',gems:450}],['crystalstaff','Crystal staff','🔮',{need:'mod',mod:'realm',gems:350}]],
   trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],['paws','Paw prints','🐾',100],['leaves','Leaves','🍃',100],['snow','Snowflakes','❄️',120],['stars','Stars','⭐',150],['confetti','Confetti','🎊',150],
     ['zap','Lightning','⚡',{need:'guardians',n:24,txt:'Beat 24 guardians'}],
     ['rainbow','Rainbow','🌈',{need:'bosses',n:9,txt:'Beat all 9 bosses'}],
@@ -1208,6 +1210,7 @@ const EYES=['#2b2350','#5a3a21','#2f6fdc','#2fbf71','#8a63d2','#ff7ac3','#6b7488
   HEIGHTS=[['small','Small'],['normal','Normal'],['tall','Tall']],PATTERNS=[['none','Plain'],['stripes','Stripes'],['dots','Dots'],['star','Star'],['heart','Heart']],PCOLS=['#ffffff','#2b2350','#ffd166','#ff5d6c','#5ec8ff','#2fbf71'];
 function progressCount(need){return need==='vip'?(S.vip?1:0):need==='story'?((S.saga&&S.saga.ch)||0):need==='logbook'?(S.logp||0):need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=BOSS_DONE).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
 function itemState(slot,it){const price=it[3];if(price===0||S.owned[slot+':'+it[0]])return{own:true};
+  if(price.need==='mod'){const M=MODS[price.mod];return modNow()===price.mod?{own:false,price:price.gems}:{own:false,locked:true,txt:`Only during the ${M.icon} ${M.name} mod${it[0]==='elfbow'?' (or find its 5 lost rings 💍)':''}`,have:0,n:1}}
   if(price.need==='event'){const ev=EVENTS[price.ev],now=price.ev===EV.key;return{own:false,locked:true,txt:now?`Win it in this month's ${ev.icon} ${ev.name} quest`:`Only from the ${ev.icon} ${ev.name} event`,have:now?Math.min(evState().c,EVENT_GOAL):0,n:now?EVENT_GOAL:1}}
   if(typeof price==='number')return{own:false,price};const have=progressCount(price.need),n=price.n||1;
   if(have>=n){S.owned[slot+':'+it[0]]=true;return{own:true,earned:true}}return{own:false,locked:true,txt:price.txt,have:Math.min(have,n),n}}
@@ -1592,6 +1595,7 @@ function makeHuman(o={}){
   if(back==='wings')[-1,1].forEach(k=>{const p=pivot(b,k*.12,1.35,-.3);const w=M(p,ICO(.4,1),'#e8f6ff',k*.3,.1,0,{transparent:true,opacity:.75});w.scale.set(.15,1,.6);w.rotation.z=k*.5;wingP.push(p)});
   if(back==='backpack'){M(b,BOX(.5,.6,.25),o.packC||'#ff9f43',0,1.15,-.35);M(b,BOX(.4,.2,.08),shade(o.packC||'#ff9f43'),0,1,-.5);[-1,1].forEach(k=>M(b,BOX(.06,.6,.06),'#5a4636',k*.18,1.2,.08))}
   if(back==='scarf'){M(b,new THREE.TorusGeometry(.26,.08,5,12),'#e84a5f',0,1.52,0).rotation.x=Math.PI/2;const t=M(b,BOX(.14,.45,.06),'#e84a5f',.12,1.3,.25);t.rotation.z=.15}
+  if(back==='elfcloak'){cape=pivot(b,0,1.55,-.25);M(cape,BOX(.8,1.35,.05),'#2f6b3a',0,-.66,-.02);const lf=M(cape,ICO(.08,0),'#9be07a',0,0,.1);lf.scale.set(1,1.6,.6)}
   if(back==='cape'){cape=pivot(b,0,1.5,-.25);M(cape,BOX(.75,1.1,.05),'#e84a5f',0,-.55,-.02);M(cape,ICO(.07,0),'#ffd166',0,0,.1)}
   if(back==='shell'){const sh=M(b,new THREE.SphereGeometry(.42,7,4,0,Math.PI*2,0,Math.PI/2),'#3f8f3a',0,1.1,-.25);sh.rotation.x=-Math.PI/2}
   if(back==='kite'){M(b,CYL(.01,.01,1.6,3),'#ffffff',.25,1.9,-.4).rotation.z=-.3;const kt=M(b,new THREE.OctahedronGeometry(.4,0),'#ff5d6c',.55,2.7,-.45);kt.scale.set(1,1.3,.1);wingP.push(pivot(b))}
@@ -1609,6 +1613,9 @@ function makeHuman(o={}){
   // something held in the right hand
   const hand=o.hand,HP=A.arms[1]?pivot(A.arms[1],0,-.68,.1):null;
   if(HP&&hand&&hand!=='none'){
+    if(hand==='elfbow'){const bow=M(HP,new THREE.TorusGeometry(.42,.03,5,14,Math.PI),'#a0743c',0,.1,.12);bow.rotation.z=Math.PI/2;M(HP,CYL(.008,.008,.84,3),'#f2eee0',0,.1,.12);M(HP,ICO(.04,0),'#ffd166',0,.52,.12);M(HP,ICO(.04,0),'#ffd166',0,-.32,.12)}
+    if(hand==='glowsword'){M(HP,CYL(.03,.03,.2,5),'#5a3a22',0,-.02,.12);M(HP,BOX(.26,.04,.06),'#ffd166',0,.09,.12);M(HP,BOX(.07,.75,.025),'#bfe9ff',0,.48,.12,{emissive:'#5ec8ff',emissiveIntensity:.9})}
+    if(hand==='crystalstaff'){M(HP,CYL(.03,.035,1.5,6),'#6b4a2b',0,.3,.12);M(HP,new THREE.OctahedronGeometry(.13,0),'#c9a0ff',0,1.12,.12,{emissive:'#9b6bff',emissiveIntensity:.9})}
     if(hand==='wand'){M(HP,CYL(.025,.025,.6,5),'#2b2350',0,.15,.1).rotation.x=.6;const st=makeStar();st.scale.setScalar(.14);st.position.set(0,.4,.28);HP.add(st)}
     if(hand==='balloon'){M(HP,CYL(.006,.006,1.6,3),'#ffffff',0,.8,0);const bl=M(HP,ICO(.28,1),'#ff5d6c',0,1.75,0);bl.scale.y=1.2}
     if(hand==='icecream'){const c=M(HP,CONE(.1,.3,6),'#e8c46a',0,.05,.1);c.rotation.x=Math.PI;M(HP,ICO(.12,1),'#ffb3d1',0,.24,.1)}
@@ -1838,7 +1845,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();G.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildMods();setTimeout(()=>{G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -3375,7 +3382,7 @@ function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).le
   if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
   else if(p<.9){c.copy(SKY.night);dark=1}else{const u=(p-.9)/.1;u<.5?L(SKY.night,SKY.dawn,u*2):L(SKY.dawn,SKY.day,u*2-1);dark=1-u}return{c,dark}}
 function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%9)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
-function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
+function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MOD_SKY,.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
   G.scene.background.copy(c);G.scene.fog.color.copy(c);if(G.hemi)G.hemi.intensity=.78-.42*dark-(wx?.1:0);G.sun.intensity=.85-.7*dark-(wx?.25:0);
   // stars and moon at night
   if(!G.stars){const n=500,pos=new Float32Array(n*3);for(let k=0;k<n;k++){const v=v3(Math.random()-.5,Math.random()*.6+.15,Math.random()-.5).normalize().multiplyScalar(380);pos.set([v.x,v.y,v.z],k*3)}
@@ -3863,6 +3870,57 @@ function openWish(){const V=vf();if(V.wish){toast('⛲ The well is resting. Come
     beep(1200,.05);beep(600,.3,'sine',.08,.1);jingle([784,988,1175]);save(true);renderHeader();
     const d=G.duck&&!V.duck?G.duck.pos:null,hint=d?`<p class="dim">The well whispers: "The 🦆 golden duck is hiding ${Math.hypot(d.x-PLZ.x,d.z-PLZ.z)<36?'inside the plaza ring':'out past the round road'}, towards the ${['north','north-east','east','south-east','south','south-west','west','north-west'][((Math.round(Math.atan2(d.x-PLZ.x,-(d.z-PLZ.z))/(Math.PI/4))%8)+8)%8]}…"</p>`:'';
     openModal(`<div class="center"><div class="big">✨</div><h2 style="margin:0">Your wish came true!</h2><p style="font-size:18px">${msg}</p>${hint}<button class="btn" id="wOk">Yay!</button></div>`);$('#wOk').onclick=()=>closeModal();confetti(15,['🪙','✨','💧'])}}
+
+// ================= 🎭 mods: the whole world changes theme for an hour =================
+// They take turns every hour; the teacher can pick one in teacher.html (stored in the class Google Sheet).
+// Mod items (bow, sword, staff, cloak) can only be won or bought while their mod is on, but you keep them forever.
+const MODS={none:{name:'Normal',icon:'🌍'},
+  realm:{name:'Wizard Realm',icon:'🧙',sky:'#c9a0ff',about:'Elves, wizards and dragons! A dragon circles the village, wizard towers rise around the plaza, and the sea is full of fantasy monsters.',
+    mons:[['🐉','dragon'],['🕷️','giant spider'],['🐍','sea serpent'],['👺','goblin pirate'],['🦇','giant bat'],['🧌','river troll']]}};
+const MOD_ROT=['realm','none'];
+let MOD_PICK=null;   // the teacher's pick: {mod, until}
+const modNow=()=>MOD_PICK&&MOD_PICK.until>Date.now()&&MODS[MOD_PICK.mod]?MOD_PICK.mod:MOD_ROT[Math.floor(Date.now()/3600000)%MOD_ROT.length];
+const modEnds=()=>MOD_PICK&&MOD_PICK.until>Date.now()&&MODS[MOD_PICK.mod]?MOD_PICK.until:(Math.floor(Date.now()/3600000)+1)*3600000;
+function modSet(m){const was=modNow();MOD_PICK=m&&m.mod&&m.until>Date.now()?m:null;if(modNow()!==was)modApply()}
+const MOD_SKY=new THREE.Color('#c9a0ff');
+G.mod='none';G.modG={};
+function buildMods(){const rng=mulberry(777),g=new THREE.Group();g.visible=false;G.scene.add(g);G.modG.realm=g;
+  // four wizard towers with flags around the village
+  [1,3,5,7].forEach((k,n)=>{const p=freeSpot(64,homeAng(k)+.5,3);const t=new THREE.Group();t.position.copy(p);
+    t.add(mesh(CYL(1.6,2,9,8),mat('#b9b2c8'),0,4.5,0),mesh(CYL(2,2,.6,8),mat('#8f88a0'),0,9.2,0),mesh(CONE(2.3,4,8),mat(['#5a3fb0','#2f6b3a','#b03f5a','#2f5ab0'][n]),0,11.5,0),mesh(CYL(.06,.06,2.4,4),mat('#5a4636'),0,14.6,0));
+    const fl=mesh(BOX(1.4,.8,.05),new THREE.MeshLambertMaterial({color:'#ffd166',side:THREE.DoubleSide}),.7,15.3,0);t.add(fl);
+    for(let w=0;w<3;w++){const win=mesh(BOX(.5,.8,.1),new THREE.MeshBasicMaterial({color:'#ffe9a8'}),0,3+w*2.4,0);win.position.applyAxisAngle(v3(0,1,0),w*2.1);win.position.add(polar(1.75,w*2.1));win.rotation.y=w*2.1;t.add(win)}
+    g.add(t);addSolid(p.x,p.z,2.1);G.anim.push(tt=>{if(g.visible)fl.rotation.y=Math.sin(tt*2+n)*.4})});
+  // a dragon circling high above the village, and magic sparkles floating everywhere
+  const dr=sprite('🐉',9);g.add(dr);const sparks=[];for(let k=0;k<26;k++){const s=sprite(pick(['✨','🌟','✨']),.9);s.position.copy(polar(10+rng()*85,rng()*7).add(PLZ)).setY(2+rng()*5);s.userData.ph=rng()*6;g.add(s);sparks.push(s)}
+  const lbl=labelSprite('🧙 Wizard Realm','#e8d4ffee');lbl.position.set(PLZ.x,16,PLZ.z);lbl.scale.multiplyScalar(1.1);g.add(lbl);
+  G.anim.push(tt=>{if(!g.visible)return;dr.position.copy(polar(70,tt*.15).add(PLZ)).setY(42+Math.sin(tt*.7)*4);sparks.forEach(s=>{s.position.y+=Math.sin(tt*1.5+s.userData.ph)*.01;s.material.opacity=.5+.5*Math.sin(tt*2+s.userData.ph)})});
+  // 💍 the lost rings quest: 5 golden rings hidden in the village (new places every hour)
+  G.rings=[];for(let k=0;k<5;k++){const r=sprite('💍',1.3);r.visible=false;G.scene.add(r);G.rings.push(r)}
+  G.anim.push(tt=>{if(G.mod!=='realm'||!G.P)return;const q=ringQ(),P=G.P.position;G.rings.forEach((r,k)=>{r.visible=!q.f[k]&&inVillage();if(!r.visible)return;r.position.y=.9+Math.sin(tt*3+k)*.2;
+    if(Math.hypot(P.x-r.position.x,P.z-r.position.z)<1.8){q.f[k]=1;S.gems+=5;r.visible=false;beep(1318,.08);beep(1760,.12,'triangle',.08,.06);const n=q.f.filter(Boolean).length;
+      if(n<5)toast(`💍 A lost ring! ${n}/5 found. +5 💎`);else{const had=S.owned['hand:elfbow'];if(had)S.gems+=25;else S.owned['hand:elfbow']=true;confetti(30,['💍','🏹','✨']);jingle([523,659,784,1047,1319]);
+        toast(had?'💍 All 5 rings found! You already have the Elven bow, so here are +25 💎':'💍 All 5 rings found! You earned the 🏹 Elven bow! Wear it from the 👕 Wardrobe.')}
+      renderHeader();save(true)}})})}
+function ringQ(){const k='r'+Math.floor(Date.now()/3600000);if(!S.modq||S.modq.k!==k){S.modq={k,f:[0,0,0,0,0]};
+    const rr=mulberry(hashStr(k));(G.rings||[]).forEach(r=>r.position.copy(freeSpot(15+rr()*75,rr()*Math.PI*2,.8)))}
+  else if(G.rings&&!G.rings.placed){const rr=mulberry(hashStr(k));G.rings.forEach(r=>r.position.copy(freeSpot(15+rr()*75,rr()*Math.PI*2,.8)))}
+  if(G.rings)G.rings.placed=k;return S.modq}
+function modApply(){const m=modNow();if(!G.scene||m===G.mod)return;G.mod=m;
+  Object.entries(G.modG).forEach(([k,g])=>g.visible=k===m);
+  const list=MODS[m].mons;(G.mons||[]).forEach((x,k)=>{if(!x.base)x.base=[x.em,x.name];const [em,name]=list?list[k%list.length]:x.base;x.em=em;x.name=name;x.sp.material.map=emojiTex(em);x.sp.material.needsUpdate=true});
+  if(G.rings){G.rings.placed=null;if(m!=='realm')G.rings.forEach(r=>r.visible=false)}
+  modBar();
+  if(m!=='none'){jingle([392,523,659,784]);toast(`${MODS[m].icon} The <b>${MODS[m].name}</b> mod is on! Tap the ${MODS[m].icon} button to see what's new.`)}}
+function modBar(){let b=$('#modBar');const m=G.mod;if(!m||m==='none'){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='modBar';document.body.appendChild(b);b.onclick=openModInfo}
+  const left=Math.max(0,Math.round((modEnds()-Date.now())/60000));b.innerHTML=`${MODS[m].icon} <b>${MODS[m].name}</b> <span>${left} min</span>`}
+setInterval(()=>{modApply();modBar()},5000);
+function openModInfo(){const m=G.mod,M=MODS[m];if(!M||m==='none')return;const items=Object.entries(WARDROBE).flatMap(([slot,l])=>l.filter(it=>it[3]&&it[3].mod===m).map(it=>[slot,it]));const q=ringQ();
+  openModal(`<div class="center"><div class="big">${M.icon}</div><h2 style="margin:0">${M.name} mod</h2><p>${M.about}</p><p class="dim">It changes in ${Math.max(0,Math.round((modEnds()-Date.now())/60000))} minutes. Mods take turns every hour, and your teacher can switch one on.</p></div>
+    <div class="card"><b>💍 The lost rings:</b> 5 golden rings are hidden around the village. Found: <b>${q.f.filter(Boolean).length}/5</b>. Find them all to win the 🏹 Elven bow!</div>
+    <div class="card"><b>🎁 Mod items</b> (only while this mod is on, but you keep them forever):<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">${items.map(([s,it])=>`<span class="pillb">${it[2]} ${it[1]} ${S.owned[s+':'+it[0]]?'✔':`· ${it[3].gems} 💎`}</span>`).join('')}</div><p class="dim" style="margin:6px 0 0">Get them in the 👕 Wardrobe.</p></div>
+    <div class="center"><button class="btn" id="miOk">Cool!</button></div>`);$('#miOk').onclick=()=>closeModal()}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

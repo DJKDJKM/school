@@ -77,8 +77,13 @@ label{display:block;font-weight:600;margin:12px 0 4px}
       <div class="tools"><input class="inp" id="gkCode" inputmode="numeric" maxlength="8" placeholder="Game code, e.g. 123456" style="width:200px"><select class="inp" id="gkG" style="width:auto"></select>
         <select class="inp" id="gkMin" style="width:auto"><option value="15">for 15 min</option><option value="30" selected>for 30 min</option><option value="45">for 45 min</option><option value="60">for 1 hour</option></select>
         <button class="btn" id="gkGo">🎮 Share the code</button><button class="btn alt" id="gkEnd">End</button></div><div class="dim" id="gkMsg" style="margin-top:6px"></div></div>
+    <div class="card"><h3 style="margin-top:0">🎭 Mods</h3>
+      <p class="dim" style="margin-top:0">A mod changes the whole game's theme, with its own monsters, quests and items to collect (students keep the items forever). Normally the mods take turns every hour. Switch one on here for everyone.</p>
+      <div class="tools"><select class="inp" id="modSel" style="width:auto"><option value="auto">🔄 Take turns every hour</option><option value="none">🌍 Normal (no mod)</option><option value="realm">🧙 Wizard Realm</option></select>
+        <select class="inp" id="modMin" style="width:auto"><option value="30">for 30 min</option><option value="60" selected>for 1 hour</option><option value="120">for 2 hours</option><option value="480">for the whole day</option></select>
+        <button class="btn" id="modGo">🎭 Switch</button></div><div class="dim" id="modMsg" style="margin-top:6px"></div></div>
     <div class="card"><h3 style="margin-top:0">📬 Messages</h3>
-      <p class="dim" style="margin-top:0">Students can post on their grade's class board, write privately to a classmate in their grade, or write to you. You can read every message. Links, emails and phone numbers are removed automatically and rude words are masked. A message a student reports is hidden until you check it.</p>
+      <p class="dim" style="margin-top:0">Students read your announcements and can write to you (they can't message each other). You can read every message. Links, emails and phone numbers are removed automatically and rude words are masked. A message a student reports is hidden until you check it.</p>
       <div class="tools"><select class="inp" id="anG" style="width:auto"></select><input class="inp" id="anT" maxlength="400" placeholder="Write an announcement…" style="flex:1;min-width:220px"><button class="btn" id="anSend">Announce</button></div>
       <div class="tools" style="margin-top:8px"><label style="margin:0">Show <select class="inp" id="tmF" style="width:auto;display:inline-block"><option value="all">Everything</option><option value="reported">Reported / hidden</option><option value="teacher">Messages to me</option><option value="class">Class boards</option><option value="private">Private messages</option></select></label><button class="btn alt" id="tmRef">🔄 Refresh</button><span class="dim" id="tmMsg"></span></div>
       <div id="tmlist"></div></div>
@@ -117,7 +122,7 @@ function drawIslands(){const g=+$('#islG').value||1,on=spawnedOf(g);
     if(c.checked){if(ids.length>=MAXS){c.checked=false;$('#islMsg').textContent=`⚠️ Up to ${MAXS} islands per grade. Untick one first.`;return}ids.push(c.dataset.id)}else ids=ids.filter(x=>x!==c.dataset.id);
     if(!ids.length){c.checked=true;$('#islMsg').textContent='⚠️ Keep at least one island.';return}
     SPAWNED[g]=ids;$('#islMsg').textContent='Not saved yet.';$('#islCount').textContent=` ${ids.length}/${MAXS} islands spawned`})}
-async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok){SPAWNED=o.spawned||{};FOCUS=o.focus||{};gkStatus(o.gimkit)}}catch(e){}
+async function loadIslands(url){try{const o=await (await fetch(`${url}?type=settings`)).json();if(o.ok){SPAWNED=o.spawned||{};FOCUS=o.focus||{};gkStatus(o.gimkit);modStatus(o.mod)}}catch(e){}
   if(!$('#islG').options.length){$('#islG').innerHTML=GRADE_LIST.map(g=>`<option value="${g}">${gName(g)} · ${GRADE_NAMES[g-1]}</option>`).join('');$('#islG').value=String(GRADE_LIST.includes(1)?1:GRADE_LIST[0]);$('#islG').onchange=drawIslands}drawIslands()}
 async function saveIslands(){const m=$('#islMsg');m.textContent='Saving…';
   try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'settings',key:$('#key').value,spawned:SPAWNED,focus:FOCUS})})).json();
@@ -196,6 +201,10 @@ function csv(){
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
 $('#anG').innerHTML=(GRADE_LIST.length>1?'<option value="0">📢 All grades</option>':'')+GRADE_LIST.map(g=>`<option value="${g}">📢 ${gName(g)}</option>`).join('');
+const MODN={none:'🌍 Normal (no mod)',realm:'🧙 Wizard Realm'};
+function modStatus(m){const e=$('#modMsg');if(!e)return;e.textContent=m&&m.mod?`🟢 ${MODN[m.mod]||m.mod} is on for everyone until ${new Date(m.until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.`:'🔄 The mods are taking turns every hour.'}
+$('#modGo').onclick=async()=>{const e=$('#modMsg');e.textContent='Switching…';try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'mod',key:$('#key').value,mod:$('#modSel').value,mins:+$('#modMin').value})})).json();
+  if(o.ok)modStatus(o.mod);else e.textContent='⚠️ '+o.error}catch(err){e.textContent='⚠️ Could not reach the class sheet.'}};
 function gkStatus(g){const m=$('#gkMsg');if(!m)return;m.textContent=g&&g.code?`🟢 Live now: code ${g.code} for ${gName(g.grade)} until ${new Date(g.until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`:'No Gimkit game shared right now.'}
 $('#gkG').innerHTML=GRADE_LIST.map(g=>`<option value="${g}" ${g===6?'selected':''}>${gName(g)}</option>`).join('');
 $('#gkGo').onclick=async()=>{const code=$('#gkCode').value.replace(/\s/g,'');if(!/^\d{4,8}$/.test(code)){$('#gkMsg').textContent='⚠️ Type the game code from Gimkit (4 to 8 digits).';return}

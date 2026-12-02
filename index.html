@@ -985,9 +985,9 @@ const GEN={
 // accounts.js (made by make-codes.py) holds usernames + HASHED codes. No accounts.js = open play, no login.
 const ACCOUNTS=window.QUEST_ACCOUNTS||null;
 async function freshAccounts(){try{const t=await (await fetch('accounts.js?t='+Date.now(),{cache:'no-store'})).text();const d=JSON.parse(t.split('/*JSON*/')[1].split('/*END*/')[0]);if(d&&d.salt){Object.keys(ACCOUNTS).forEach(k=>delete ACCOUNTS[k]);Object.assign(ACCOUNTS,d);return true}}catch(e){}return false}
-let KEY='questlings.v8',USER=null;
-// v8 = another fresh start for everyone (Dec 2026). Older saves (v4-v7) are cleared off this computer.
-try{Object.keys(localStorage).filter(k=>/^questlings\.v[4-7](\.|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+let KEY='questlings.v9',USER=null;
+// v9 = another fresh start for everyone (Dec 2026). Older saves (v4-v8) are cleared off this computer.
+try{Object.keys(localStorage).filter(k=>/^questlings\.v[4-8](\.|$)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
 function fresh(){return{ev:null,tm:null,gems:30,streak:0,bestStreak:0,totalRight:0,skills:{},progress:Array(WORLDS.length).fill(0),zp:{},unlocked:1,grade:0,lessonSeen:{},found:{},col:{},puz:{},adv:{},ct:{},fame:{},fish:{},vip:0,saga:null,logp:0,
   eggs:[{w:0,boss:false,warm:0,need:5}],slots:1,pets:{},team:[],review:[],daily:{d:today(),c:0,claimed:false,ka:0},sound:true,seen:0,placed:false,playSec:0,savedAt:0,look:null,owned:{}}}
 let S=fresh();
@@ -3743,8 +3743,8 @@ function villageFun(){[1,3,5,8].forEach((i,k)=>makeBounceAt(polar(58,homeAng(i)+
   const A=base.clone().setY(10.8),B=land.clone().setY(3.2);g.add(mesh(CYL(.2,.25,3.6,6),mat('#8a5a33'),0,0,0));
   const lp=new THREE.Group();lp.position.copy(land);lp.add(mesh(CYL(.18,.22,3.6,6),mat('#8a5a33'),0,1.8,0),mesh(BOX(1.6,.15,.15),mat('#8a5a33'),0,3.5,0));G.scene.add(lp);
   const len=A.distanceTo(B),cab=mesh(CYL(.05,.05,len,4),mat('#3a3a44'),0,0,0,false);cab.position.copy(A).add(B).multiplyScalar(.5);cab.lookAt(B);cab.rotateX(Math.PI/2);G.scene.add(cab);
-  const l=labelSprite('🚡 Big zipline');l.position.copy(base).setY(14);l.scale.multiplyScalar(.7);G.scene.add(l);addSolid(base.x,base.z,1.9);addSolid(land.x,land.z,.4);
-  G.staticTriggers.push({id:'vzip',kind:'zip',pos:base.clone().add(polar(2.6,a+Math.PI)),r:1.5,from:A,to:B})}
+  const l=labelSprite('🚡 Big zipline: walk up to the tower!');l.position.copy(base).setY(14);l.scale.multiplyScalar(.7);G.scene.add(l);addSolid(base.x,base.z,1.9);addSolid(land.x,land.z,.4);
+  G.staticTriggers.push({id:'vzip',kind:'zip',pos:base.clone(),r:4.4,from:A,to:B})}   // the whole tower starts the ride, from any side
 // ================= ✋ things to use inside every house and shop =================
 // [name, icon, x, z (room layout before it was made bigger), what happens]
 const USES={baker:[['Oven','🔥',-4.5,-3.6,'bake'],['Bread counter','🥖',2,-3.5,'taste']],gardener:[['Flower pots','🌷',-3.8,-2.5,'water'],['Watering can','🚿',3,-3.5,'water']],
@@ -3870,7 +3870,7 @@ const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerC
 const normCode=c=>String(c).toLowerCase().replace(/[^a-z0-9]/g,'');
 const niceName=n=>String(n).trim().replace(/\s+/g,' ').replace(/(^|\s)\S/g,m=>m.toUpperCase());
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function enterAs(id,name,k){USER=name;KEY='questlings.v8.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
+async function enterAs(id,name,k){USER=name;KEY='questlings.v9.'+id.slice(0,20);loadSave();lastJ=JSON.stringify({...S,savedAt:0});dirty=false;
   SYNC=id!=='guest'&&k?{id,k}:null;
   try{localStorage.setItem('questlings.user',JSON.stringify({id,name,k}))}catch(e){}
   const chip=$('#who');chip.style.display='';chip.querySelector('span').textContent=name;

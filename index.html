@@ -42,6 +42,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #boo.booshake .monster{animation:lunge2 .45s cubic-bezier(.1,1.8,.3,1),booshake .08s .45s 14}#boo.booshake .booface{animation:boozoom .35s cubic-bezier(.2,2,.4,1),booshake .25s .35s 4}@keyframes booshake{25%{transform:translate(-12px,6px)}75%{transform:translate(12px,-6px)}}
 #useBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #modBar{position:fixed;left:12px;bottom:150px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;color:#fff;background:linear-gradient(90deg,#5a3fb0,#b03f9a);box-shadow:0 4px 14px #2b235055;cursor:pointer}#modBar span{opacity:.85;margin-left:4px}
+#flyBtns{position:fixed;right:16px;bottom:220px;z-index:7;display:flex;flex-direction:column;gap:10px}#flyBtns button{width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#ffffffdd;font-size:26px;touch-action:none;box-shadow:0 4px 12px #2b235044}
 #rideBtn{position:fixed;left:12px;bottom:196px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;background:#ffffffee;color:#2b2350;box-shadow:0 4px 14px #2b235044;cursor:pointer}#rideBtn span{opacity:.6}
 #goBtn{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:7;font-size:19px;padding:12px 22px;box-shadow:0 6px 20px #2b235055;animation:goPop .25s ease-out}@keyframes goPop{from{transform:translateX(-50%) scale(.6)}}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
@@ -257,7 +258,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="moreBtn"><span>☰</span>More</button>
 </div>
 <div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -2321,7 +2322,7 @@ function seaMonsters(i,z,zone,T,rng){const n=7;for(let k=0;k<n;k++){const [em,na
 G.monCool=0;
 function monTick(t,dt){if(!G.mons.length||!G.P)return;const P=G.P.position,pa=areaAt(P),atSea=pa&&pa.sea&&!pa.ocean&&!onRope(P)&&P.y>-5,now=performance.now();
   for(const m of G.mons){const dx=m.c.x-P.x,dz=m.c.z-P.z,far=dx*dx+dz*dz>260*260;m.sp.visible=!far&&isOpen(m.i)&&now>m.gone;if(!m.sp.visible)continue;
-    const home=m.c.clone().add(polar(m.R,m.a+=m.spd*dt)),d=Math.hypot(m.pos.x-P.x,m.pos.z-P.z),hunt=atSea&&now>G.monCool&&d<26&&home.distanceTo(P)<45&&!modalOpen();
+    const home=m.c.clone().add(polar(m.R,m.a+=m.spd*dt)),d=Math.hypot(m.pos.x-P.x,m.pos.z-P.z),hunt=atSea&&!(flyingRide()&&G.alt>6)&&now>G.monCool&&d<26&&home.distanceTo(P)<45&&!modalOpen();
     m.chase=hunt?Math.min(1,m.chase+dt*1.5):Math.max(0,m.chase-dt*.6);
     const want=m.chase>0?home.lerp(P,m.chase):home;m.pos.x+=(want.x-m.pos.x)*Math.min(1,dt*(m.chase?1.6:3));m.pos.z+=(want.z-m.pos.z)*Math.min(1,dt*(m.chase?1.6:3));
     m.sp.position.set(m.pos.x,.6+Math.abs(Math.sin(t*3+m.R))*(m.chase?.9:.35),m.pos.z);
@@ -2720,6 +2721,8 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
   x.restore();x.strokeStyle='#ffffff';x.lineWidth=4;x.beginPath();x.arc(o,o,W/2-2,0,7);x.stroke();
 }
 // ---- 🛹 rides: broom, eagle, X-wing, speeder bike, jeep, teacup. V (or the ride button) hops on and off ----
+G.alt=0;
+const flyingRide=()=>{const r=rideOn();return !!(r&&RIDES[r].fly)};
 const RIDES={broom:{fly:1,lift:2.4,speed:1.7},eagle:{fly:1,lift:3.6,speed:1.9},xwing:{fly:1,lift:4,speed:2.3},speeder:{lift:.8,speed:2},jeep:{lift:.55,speed:1.6},teacup:{lift:.45,speed:1.3}};
 G.walk=false;
 const rideOn=()=>{const r=S&&S.look&&S.look.ride;return r&&RIDES[r]&&!G.walk&&G.P&&G.P.position.y>-5?r:null};
@@ -2736,11 +2739,15 @@ function makeRide(id){const g=new THREE.Group(),A=(geo,c,x,y,z,o)=>{const m=mesh
     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>{const w=A(CYL(.38,.38,.3,12),'#22222a',x*.98,-.45,z*1.05);w.rotation.z=Math.PI/2})}
   if(id==='teacup'){A(CYL(.95,.7,1,16),'#ffffff',0,-.05,0);A(CYL(.97,.97,.14,16),'#ff7ac3',0,.3,0);A(CYL(1.4,1.4,.1,18),'#ffffff',0,-.5,0);const h=A(new THREE.TorusGeometry(.32,.08,6,12),'#ffffff',1.05,.05,0);h.rotation.y=Math.PI/2}
   return g}
-function rideTick(t,dt,boat){const r=boat?null:rideOn();if(G.rideId!==r){if(G.rideObj)G.P.remove(G.rideObj);G.rideObj=r?makeRide(r):null;if(G.rideObj)G.P.add(G.rideObj);G.rideId=r;rideBtn()}
-  if(!r)return 0;const R=RIDES[r],bob=R.fly?Math.sin(t*2)*.25:r==='teacup'?0:Math.sin(t*9)*.03;G.rideObj.position.y=R.lift+bob-(r==='broom'?.72:0);
+function rideTick(t,dt,boat){const r=boat?null:rideOn();
+  if(r&&RIDES[r].fly&&!modalOpen()){const k=G.keys,up=k[' ']||G.flyUp,down=k.c||k.control||G.flyDown;if(up)G.alt=Math.min(70,G.alt+16*dt);else if(down)G.alt=Math.max(0,G.alt-20*dt)}
+  else G.alt=Math.max(0,G.alt-40*dt);if(G.rideId!==r){if(G.rideObj)G.P.remove(G.rideObj);G.rideObj=r?makeRide(r):null;if(G.rideObj)G.P.add(G.rideObj);G.rideId=r;rideBtn();if(r&&RIDES[r].fly&&!G.flyTip){G.flyTip=1;toast('🪽 You can fly! Hold <b>Space</b> (or ⬆️) to go up, <b>C</b> (or ⬇️) to come down. Up high you fly over everything!')}}
+  if(!r)return 0;const R=RIDES[r],bob=R.fly?Math.sin(t*2)*.25:r==='teacup'?0:Math.sin(t*9)*.03,alt=R.fly?G.alt:0;G.rideObj.position.y=R.lift+alt+bob-(r==='broom'?.72:0);
   if(r==='teacup')G.rideObj.rotation.y+=dt*3;if(r==='eagle')G.rideObj.userData.wings.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*5)*.35);
-  if(R.fly&&SET.motion&&Math.random()<dt*8)puff(G.P.position,R.lift-.4,r==='xwing'?'🔥':'✨',1,1);return R.lift+bob}
-function rideBtn(){let b=$('#rideBtn');const r=S&&S.look&&S.look.ride;if(!r||!RIDES[r]){if(b)b.remove();return}
+  if(R.fly&&SET.motion&&Math.random()<dt*8)puff(G.P.position,R.lift+alt-.4,r==='xwing'?'🔥':'✨',1,1);return R.lift+alt+bob}
+function flyBtns(){let f=$('#flyBtns');const on=flyingRide();if(!on){if(f)f.remove();return}if(f)return;f=document.createElement('div');f.id='flyBtns';f.innerHTML='<button id="flyU">⬆️</button><button id="flyD">⬇️</button>';document.body.appendChild(f);
+  const hold=(id,k)=>{const b=$('#'+id);const on=e=>{e.preventDefault();G[k]=true},off=()=>{G[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))};hold('flyU','flyUp');hold('flyD','flyDown')}
+function rideBtn(){flyBtns();let b=$('#rideBtn');const r=S&&S.look&&S.look.ride;if(!r||!RIDES[r]){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='rideBtn';document.body.appendChild(b);b.onclick=toggleRide}
   const it=WARDROBE.ride.find(x=>x[0]===r);b.innerHTML=`${it[2]} ${rideOn()?'<b>Get off</b>':'<b>Ride</b>'} <span>(V)</span>`}
 function toggleRide(){const r=S.look&&S.look.ride;if(!r||!RIDES[r]){toast('🛹 Pick a ride in the 👕 Wardrobe first (🛹 Rides tab).');return}G.walk=!G.walk;beep(G.walk?440:660,.08);beep(G.walk?330:880,.1,'triangle',.08,.06);rideBtn()}
@@ -2753,7 +2760,7 @@ const STUNTS=['Jump','Front flip','Backflip','Side flip','Tornado spin','Ground 
 function stuntDir(){const k=G.keys,j=G.joy;let x=0,z=0;if(k.w||k.arrowup)z-=1;if(k.s||k.arrowdown)z+=1;if(k.a||k.arrowleft)x-=1;if(k.d||k.arrowright)x+=1;if(j){x+=j.x;z+=j.z}
   if(Math.abs(z)>=Math.abs(x)&&Math.abs(z)>.4)return z<0?1:2;if(Math.abs(x)>.4)return 3;return G.target?1:4}
 function stuntName(k){const l=labelSprite(STUNTS[k]+'!','#ffd166ee');l.scale.multiplyScalar(.5);l.position.y=4;l.userData.t=1.2;G.P.add(l);(G.emotes||(G.emotes=[])).push(l)}
-function doJump(){if(SET.jump===false||modalOpen()||G.ride||!G.P)return;const a=areaAt(G.P.position);if(a&&a.sea&&!onRope(G.P.position))return;  // no jumping out of the boat
+function doJump(){if(SET.jump===false||modalOpen()||G.ride||!G.P||flyingRide())return;const a=areaAt(G.P.position);if(a&&a.sea&&!onRope(G.P.position))return;  // no jumping out of the boat
   if(G.jumps===0){const run=(G.keys.shift||G.joyFast)&&(G.target||G.keys.w||G.keys.a||G.keys.s||G.keys.d||G.keys.arrowup||G.keys.arrowdown||G.keys.arrowleft||G.keys.arrowright||G.joy);
     const mega=G.hop&&G.clock.elapsedTime-G.hop<1.1;   // jump while bouncing on a mushroom
     G.jv=mega?19:run?11:12;G.jumps=1;G.longJ=run?1:0;G.combo=[];if(run){G.combo.push(6);stuntName(6)}if(mega){G.hop=0;G.flip=1;G.flipK=1;G.combo.push(7);stuntName(7)}
@@ -2801,7 +2808,7 @@ function tick(){
   else if(G.target&&!busy){mv.subVectors(G.target,P.position);mv.y=0;if(mv.length()<.3){G.target=null;G.marker.visible=false;mv.set(0,0,0)}}
   const flyR=rideOn()&&RIDES[rideOn()].fly,moving=mv.lengthSq()>1e-4,pa=areaAt(P.position),boat0=pa&&pa.sea&&!onRope(P.position)&&!flyR;
   if(moving){const fast=k.shift||G.joyFast,speed=boat0?(fast?75:42)*shipSpeed():(fast?30:17)*(((S.buff||{}).speedUntil||0)>Date.now()?1.3:1)*(G.longJ&&G.jumps?1.7:1)*(!boat0&&rideOn()?RIDES[rideOn()].speed:1);const len=Math.min(1,mv.length());mv.normalize().multiplyScalar(speed*dt*(G.joy?len:1));const prev=P.position.clone();
-    const ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1&&(!solidAt(q)||solidAt(prev))&&(!personAt(q)||personAt(prev))};
+    const high=flyingRide()&&G.alt>7,ok=q=>{const a=areaAt(q);return !!a&&Math.hypot(q.x,q.z)<VIP_R+VIP_W/2-1&&(high||((!solidAt(q)||solidAt(prev))&&(!personAt(q)||personAt(prev))))};
     let nx=prev.clone().add(mv);
     if(!ok(nx)){const a=prev.clone().add(v3(mv.x,0,0)),b=prev.clone().add(v3(0,0,mv.z));nx=ok(a)?a:ok(b)?b:prev;if(nx===prev){G.target=null;G.marker.visible=false}}
     const na=areaAt(nx);
@@ -2826,7 +2833,7 @@ function tick(){
     if(inRm){s.position.x=Math.max(inRm.x-inRm.w/2+1,Math.min(inRm.x+inRm.w/2-1,s.position.x));s.position.z=Math.max(inRm.z-inRm.d/2+1,Math.min(inRm.z+inRm.d/2-1,s.position.z))}
     s.userData.mv=(s.userData.mv||0)*.85+go*.15;const sy=groundY(s.position);s.position.y=Math.abs(sy-s.position.y)>6?sy:s.position.y+(sy-s.position.y)*Math.min(1,dt*12);
     if(sy<-.5&&sy>-2)s.position.y=sy+Math.sin(t*3+i)*.1;else if(G.petHop){const u=(t-G.petHop-i*.12)/.5;if(u>0&&u<1)s.position.y=sy+Math.sin(u*Math.PI)*.6}animOf(s)(t+i*.7,s.userData.mv);if(G.dance)s.position.y+=Math.abs(Math.sin(t*7.5+i))*.35;lead=s.position});
-  if(!busy){let inside=null;for(const tr of G.triggers){if(Math.abs(P.position.y-(tr.pos.y||0))<20&&Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
+  if(!busy){let inside=null;const aloft=flyingRide()&&G.alt>3;for(const tr of G.triggers){if(!aloft&&Math.abs(P.position.y-(tr.pos.y||0))<20&&Math.hypot(P.position.x-tr.pos.x,P.position.z-tr.pos.z)<tr.r){inside=tr;break}}
     if(inside&&G.inside!==inside.id){G.inside=inside.id;if(askFirst(inside))showGo(inside);else fire(inside)}else if(!inside){G.inside=null;showGo(null)}
     else if(inside&&!G.goT&&askFirst(inside)&&!G.ride)showGo(inside);   // back from a window while still standing here: offer it again
     for(const c of G.collects){if(!c.sp.visible)continue;const dx=P.position.x-c.pos.x,dz=P.position.z-c.pos.z;if(dx*dx+dz*dz<3.2&&Math.abs(P.position.y-c.pos.y)<3.5){collect(c);break}}}
@@ -2836,8 +2843,8 @@ function tick(){
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
-  const want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));
-  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6,P.position.z-2);
+  const camUp=flyingRide()?G.alt:0,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;
+  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
   {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
     if(rr>VIP_R-1200)vipNear(rr)}

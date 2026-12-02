@@ -1589,6 +1589,7 @@ function makeHuman(o={}){
   }
   const hat=o.hat,afroUp=o.hairStyle==='afro'&&hat&&hat!=='none'&&!['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','madhat','sortinghat','safarihat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(hat)&&!robot&&!rock;
   const HH=pivot(H,0,afroUp?.24:0,0);if(afroUp)HH.scale.setScalar(1.25);
+  if(typeof hat==='string'&&hat.startsWith('m_')&&MODITEM[hat]){const e=sprite(MODITEM[hat].em,.85);e.position.set(0,.72,0);HH.add(e)}
   if(hat==='cone'){const c=M(HH,CONE(.32,.7,6),o.hatC||'#3fae5a',0,.5,-.05);c.rotation.x=-.25}
   if(hat==='wizard'){M(HH,CYL(.55,.55,.05,8),o.hatC||'#5a47c9',0,.3,0);M(HH,CONE(.32,1,7),o.hatC||'#5a47c9',0,.8,-.05).rotation.x=-.2;M(HH,ICO(.06,0),'#ffd166',.12,.6,.24,{emissive:'#ffd166',emissiveIntensity:.8})}
   if(hat==='cowboy'){M(HH,CYL(.6,.6,.05,9),o.hatC||'#8a5a33',0,.3,0);M(HH,CYL(.3,.35,.35,8),o.hatC||'#8a5a33',0,.48,0)}
@@ -1624,6 +1625,7 @@ function makeHuman(o={}){
   if(hat==='antlerband'){M(HH,new THREE.TorusGeometry(.38,.03,4,14,Math.PI),'#5a4636',0,.1,0).rotation.y=Math.PI/2;[-1,1].forEach(k=>{const p2=pivot(HH,k*.3,.35,0);p2.rotation.z=-k*.4;M(p2,CYL(.03,.04,.4,5),'#8a5a33',0,.2,0);M(p2,CYL(.02,.03,.18,5),'#8a5a33',k*.08,.3,0).rotation.z=-k*1})}
   if(hat==='cap'){M(HH,new THREE.SphereGeometry(.39,8,4,0,Math.PI*2,0,Math.PI/2),o.hatC||'#e84a5f',0,.08,-.02);M(HH,BOX(.4,.04,.3),o.hatC||'#e84a5f',0,.1,.35)}
   const back=o.back||(o.wings?'wings':'');let cape=null,flames=[],wingP=[];
+  if(typeof back==='string'&&back.startsWith('m_')&&MODITEM[back]){const e=sprite(MODITEM[back].em,.95);e.position.set(0,1.3,-.5);b.add(e)}
   if(back==='wings')[-1,1].forEach(k=>{const p=pivot(b,k*.12,1.35,-.3);const w=M(p,ICO(.4,1),'#e8f6ff',k*.3,.1,0,{transparent:true,opacity:.75});w.scale.set(.15,1,.6);w.rotation.z=k*.5;wingP.push(p)});
   if(back==='backpack'){M(b,BOX(.5,.6,.25),o.packC||'#ff9f43',0,1.15,-.35);M(b,BOX(.4,.2,.08),shade(o.packC||'#ff9f43'),0,1,-.5);[-1,1].forEach(k=>M(b,BOX(.06,.6,.06),'#5a4636',k*.18,1.2,.08))}
   if(back==='scarf'){M(b,new THREE.TorusGeometry(.26,.08,5,12),'#e84a5f',0,1.52,0).rotation.x=Math.PI/2;const t=M(b,BOX(.14,.45,.06),'#e84a5f',.12,1.3,.25);t.rotation.z=.15}
@@ -1648,6 +1650,7 @@ function makeHuman(o={}){
   // something held in the right hand
   const hand=o.hand,HP=A.arms[1]?pivot(A.arms[1],0,-.68,.1):null;
   if(HP&&hand&&hand!=='none'){
+    if(typeof hand==='string'&&hand.startsWith('m_')&&MODITEM[hand]){const e=sprite(MODITEM[hand].em,.62);e.position.set(0,.12,.22);HP.add(e)}
     if(hand==='elfbow'){const bow=M(HP,new THREE.TorusGeometry(.42,.03,5,14,Math.PI),'#a0743c',0,.1,.12);bow.rotation.z=Math.PI/2;M(HP,CYL(.008,.008,.84,3),'#f2eee0',0,.1,.12);M(HP,ICO(.04,0),'#ffd166',0,.52,.12);M(HP,ICO(.04,0),'#ffd166',0,-.32,.12)}
     if(hand==='glowsword'){M(HP,CYL(.03,.03,.2,5),'#5a3a22',0,-.02,.12);M(HP,BOX(.26,.04,.06),'#ffd166',0,.09,.12);M(HP,BOX(.07,.75,.025),'#bfe9ff',0,.48,.12,{emissive:'#5ec8ff',emissiveIntensity:.9})}
     if(hand==='crystalstaff'){M(HP,CYL(.03,.035,1.5,6),'#e8e4da',0,.3,.12);M(HP,new THREE.OctahedronGeometry(.13,0),'#ffffff',0,1.12,.12,{emissive:'#dfe8ff',emissiveIntensity:1})}
@@ -2721,6 +2724,7 @@ const RIDES={broom:{fly:1,lift:2.4,speed:1.7},eagle:{fly:1,lift:3.6,speed:1.9},x
 G.walk=false;
 const rideOn=()=>{const r=S&&S.look&&S.look.ride;return r&&RIDES[r]&&!G.walk&&G.P&&G.P.position.y>-5?r:null};
 function makeRide(id){const g=new THREE.Group(),A=(geo,c,x,y,z,o)=>{const m=mesh(geo,mat(c,o),x,y,z);g.add(m);return m};
+  if(RIDES[id]&&RIDES[id].em){const e=sprite(RIDES[id].em,2.8);e.position.y=-.55;g.add(e);return g}
   if(id==='broom'){A(CYL(.05,.05,2.4,6),'#8a5a33',0,.72,.2).rotation.x=Math.PI/2;const br=A(CONE(.22,.7,8),'#d9b56a',0,.72,-1.25);br.rotation.x=-Math.PI/2}
   if(id==='eagle'){const bd=A(ICO(.75,1),'#7a5230',0,-.15,0);bd.scale.set(1,.75,1.6);A(ICO(.38,1),'#f2eee0',0,.25,1.2);const bk=A(CONE(.12,.35,5),'#ffb627',0,.2,1.6);bk.rotation.x=Math.PI/2;
     g.userData.wings=[-1,1].map(k=>{const w=pivot(g,k*.6,0,0);const f=mesh(BOX(2.6,.08,1),mat('#6b4520'),k*1.3,0,0);w.add(f);return w})}
@@ -3867,8 +3871,8 @@ function useTick(){if(!G.rooms||!G.P)return;const P=G.P.position;let best=null,b
 // ================= 🎪 more village fun: balloons, chickens, a disco floor, a wishing well, a golden duck =================
 const vf=()=>(S.vf&&S.vf.d===today())?S.vf:(S.vf={d:today(),bal:0,chick:0,dance:0,wish:0,duck:0});
 // a free place in the village: away from houses and other solid things, triggers and the dock paths
-function freeSpot(r0,a0,rad){for(let k=0;k<400;k++){const a=a0+Math.ceil(k/2)*.025*(k%2?1:-1),r=r0+((k>>3)%3-1)*3,q=polar(r,a).add(PLZ);
-    if(SOLIDS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<s.r+rad+1.2))continue;if(G.staticTriggers.some(t=>t.pos&&Math.hypot(q.x-t.pos.x,q.z-t.pos.z)<rad+3))continue;
+function freeSpot(r0,a0,rad,only){for(let k=0;k<400;k++){const a=a0+Math.ceil(k/2)*.025*(k%2?1:-1),r=r0+((k>>3)%3-1)*3,q=polar(r,a).add(PLZ);
+    if(SOLIDS.some(s=>(!s.mod||s.mod===only)&&Math.hypot(q.x-s.x,q.z-s.z)<s.r+rad+1.2))continue;if(G.staticTriggers.some(t=>t.pos&&Math.hypot(q.x-t.pos.x,q.z-t.pos.z)<rad+3))continue;
     if(WORLDS.some((w,i)=>{let d=Math.atan2(Math.sin(a-homeAng(i)),Math.cos(a-homeAng(i)));return Math.abs(d)*r<rad+2.6}))continue;if(r<36+rad&&r>36-rad-4)continue;return q}
   return polar(r0,a0).add(PLZ)}
 const inVillage=()=>{const a=G.P&&areaAt(G.P.position);return !!(a&&a.plaza)&&G.P.position.y>-5};
@@ -3969,7 +3973,7 @@ function modSet(m){const was=modNow();MOD_PICK=m&&m.mod&&m.until>Date.now()?m:nu
 G.mod='none';G.modG={};
 const modSolid=(x,z,r,mod)=>SOLIDS.push({x,z,r,mod});   // only solid while that mod is on
 function buildMods(){const rng=mulberry(777);
-  Object.keys(MODS).forEach(id=>{if(id==='none')return;const g=new THREE.Group();g.visible=false;G.scene.add(g);G.modG[id]=g;
+  Object.keys(MODS).forEach(id=>{if(id==='none')return;if(MODS[id].kit){buildKitMod(id);return}const g=new THREE.Group();g.visible=false;G.scene.add(g);G.modG[id]=g;
     const lab=(t,p,y,s=.6)=>{const l=labelSprite(t,'#fff3dcee');l.position.copy(p).setY(y);l.scale.multiplyScalar(s);g.add(l)};
     const sol=(p,r)=>modSolid(p.x,p.z,r,id),goal=(p,r=2.2)=>G.staticTriggers.push({id:'m-goal-'+id,mod:id,kind:'vfun',go:MODS[id].q.go,fn:modDeliver,pos:p,r});
     const anim=f=>G.anim.push(tt=>{if(g.visible)f(tt)}),face=p=>Math.atan2(PLZ.x-p.x,PLZ.z-p.z);
@@ -4066,6 +4070,171 @@ function openModInfo(){const m=G.mod,M=MODS[m];if(!M||m==='none')return;const it
     <div class="card"><b>${Q.em} Quest:</b> ${status} Prize: ${rit[2]} <b>${rit[1]}</b>.</div>
     <div class="card"><b>🎁 Mod items</b> (only while this mod is on, but you keep them forever):<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">${items.map(([s,it])=>`<span class="pillb">${it[2]} ${it[1]} ${S.owned[s+':'+it[0]]?'✔':`· ${it[3].gems} 💎`}</span>`).join('')}</div><p class="dim" style="margin:6px 0 0">Get them in the 👕 Wardrobe.</p></div>
     <div class="center"><button class="btn" id="miOk">Cool!</button></div>`);$('#miOk').onclick=()=>closeModal()}
+
+// ================= 🎭 24 more mods, built from a kit: landmarks, floating things, monsters, a quest and 2 items each =================
+// land: [kind, {c colour, roof, h, em, s, label, goal}] — the landmark with goal:1 is where carried quest items go.
+// items: [slot, id, emoji, name, gems, ride] — slot 'ride' is a rideable (fly:1 = flies over the sea).
+const MORE_MODS=[
+ ['lionking','🦁','The Lion King','#ffc46b','The Pride Lands! Pride Rock rises over the village, giraffes stroll around and butterflies fill the air.',
+  [['🐺','hyena'],['🐊','crocodile'],['🦛','grumpy hippo'],['🐍','snake'],['🦏','rhino'],['🐃','stampeding wildebeest']],
+  [['rock',{c:'#b08a5a',label:'🪨 Pride Rock'}],['tree',{c:'#6b8f3a',label:'🌳 Rafiki\'s tree',goal:1}],['statue',{em:'🦒',s:9,label:'🦒 Giraffes'}]],{em:['🦋','🐦'],mode:'circle'},
+  {type:'carry',em:'🐛',n:5,thing:'juicy bugs for Timon and Pumbaa',goal:'Rafiki\'s tree',go:'🐛 Leave the bugs at the tree',found:'A juicy bug! Hakuna matata.',done:'Timon and Pumbaa are full and happy! No worries!',reward:'ride:m_lk_lion'},
+  [['ride','m_lk_lion','🦁','Lion ride',700,{lift:1.3,speed:1.9}],['back','m_lk_cub','🦁','Lion cub on your back',300]]],
+ ['frozen','❄️','Frozen','#bfe6ff','Let it snow! An ice palace sparkles on the hill, snowflakes fall everywhere and a snowman is waiting for summer.',
+  [['⛄','angry snow monster'],['🐋','ice whale'],['🦭','walrus'],['🐻‍❄️','polar bear'],['🧊','iceberg troll'],['🐧','penguin gang']],
+  [['castle',{c:'#bfe9ff',roof:'#8fd3ff',label:'🏰 Ice palace'}],['statue',{em:'⛄',s:5,label:'⛄ Olaf'}],['statue',{em:'🦌',s:6,label:'🦌 Sven',goal:1}]],{em:['❄️'],mode:'fall',n:40},
+  {type:'carry',em:'🥕',n:5,thing:'carrots for Sven',goal:'Sven',go:'🥕 Feed Sven the carrots',found:'A crunchy carrot!',done:'Sven is happy! Reindeers are better than people!',reward:'ride:m_fz_sled'},
+  [['ride','m_fz_sled','🛷','Ice sled',650,{lift:.5,speed:2}],['hand','m_fz_magic','❄️','Snowflake magic',350]]],
+ ['toystory','🧸','Toy Story','#9fd0ff','You\'re a toy now! A giant block tower, the Pizza Planet rocket and a toy sheriff guard the village.',
+  [['🦖','Rex'],['👽','little green alien'],['🐷','piggy bank'],['🤖','evil robot'],['🕷️','spider toy'],['🧸','grumpy bear']],
+  [['tower',{c:'#ff5d6c',roof:'#ffd166',h:12,label:'🧱 Toy block tower'}],['rocket',{c:'#e84a5f',label:'🚀 Pizza Planet rocket',goal:1}],['statue',{em:'🤠',s:6,label:'🤠 The sheriff'}]],{em:['🎈','⭐'],mode:'float'},
+  {type:'carry',em:'👽',n:3,thing:'lost little green aliens',goal:'the Pizza Planet rocket',go:'👽 Return the aliens',found:'A little green alien! "Ooooh!"',done:'The aliens are home! They are eternally grateful!',reward:'ride:m_ts_rc'},
+  [['ride','m_ts_rc','🏎️','RC car',650,{lift:.6,speed:2.2}],['back','m_ts_wings','🚀','Space ranger wings',400]]],
+ ['nemo','🐠','Finding Nemo','#7fd6ff','Just keep swimming! A coral reef grows in the village, bubbles float up and a surfer turtle says hi.',
+  [['🦈','Bruce the shark'],['🐡','grumpy pufferfish'],['🪼','jellyfish swarm'],['🐙','octopus'],['🦀','crab'],['🐢','surfer turtle']],
+  [['coral',{c:'#ff7ac3',label:'🪸 Coral reef'}],['statue',{em:'🐢',s:7,label:'🐢 Crush'}],['dome',{c:'#5ec8ff',label:'🫧 The fish tank'}]],{em:['🫧'],mode:'rise',n:30},
+  {type:'catch',em:'🐠',thing:'Nemo',fly:false,speed:.35,hint:'He swims around the village. Just keep swimming!',done:'You found Nemo! Fish are friends!',reward:'ride:m_nm_turtle'},
+  [['ride','m_nm_turtle','🐢','Sea turtle',700,{fly:1,lift:2.2,speed:1.8}],['hand','m_nm_dory','🐟','Blue tang plush',300]]],
+ ['spiderman','🕷️','Spider-Man','#9fb8ff','Your friendly neighbourhood! Skyscrapers rise around the plaza and a giant web hangs between them.',
+  [['🦎','the Lizard'],['🐙','Doc Ock'],['🦂','Scorpion'],['🦏','Rhino'],['🦅','Vulture'],['🤡','Mysterio']],
+  [['tower',{c:'#8a93a8',roof:'#5a6478',h:16,label:'🏙️ Skyscraper'}],['tower',{c:'#a8b0c0',roof:'#3a4458',h:20,label:'📰 Daily Bugle',goal:1}],['statue',{em:'🕸️',s:9,label:'🕸️ Giant web'}]],{em:['🕸️'],mode:'float'},
+  {type:'carry',em:'📸',n:4,thing:'photos of Spider-Man',goal:'the Daily Bugle',go:'📸 Sell the photos',found:'Great shot of Spider-Man!',done:'The Daily Bugle prints your photos on the front page!',reward:'hand:m_sp_web'},
+  [['hand','m_sp_web','🕸️','Web shooter',400],['ride','m_sp_swing','🕷️','Web swing',800,{fly:1,lift:3.4,speed:2.1}]]],
+ ['avengers','🦸','Avengers','#ffb0a0','Assemble! The Avengers Tower stands over the village, and a giant shield and hammer are on show.',
+  [['👾','alien invader'],['🤖','killer robot'],['🐉','space dragon'],['💀','skull soldier'],['🦍','giant gorilla'],['🛸','alien ship']],
+  [['tower',{c:'#e8e8ee',roof:'#2f5ab0',h:22,label:'🗼 Avengers Tower',goal:1}],['statue',{em:'🛡️',s:6,label:'🛡️ The shield'}],['statue',{em:'🔨',s:6,label:'🔨 The mighty hammer'}]],{em:['⚡','✨'],mode:'circle'},
+  {type:'carry',em:'💎',n:6,thing:'Infinity Stones',goal:'Avengers Tower',go:'💎 Lock the stones away',found:'An Infinity Stone!',done:'All six Infinity Stones are safe. The universe thanks you!',reward:'hand:m_av_hammer'},
+  [['hand','m_av_hammer','🔨','Mighty hammer',500],['back','m_av_shield','🛡️','Star shield',450]]],
+ ['pirates','🏴‍☠️','Pirates of the Caribbean','#ffcf8a','Yo ho! A pirate ship is anchored in the village, treasure is piled up and cursed pirates sail the sea.',
+  [['💀','cursed pirate'],['🐙','the Kraken'],['🦜','pirate parrot'],['🦈','shark'],['🐒','cursed monkey'],['👻','ghost ship']],
+  [['ship',{c:'#3a2a22',sail:'#2b2b33',label:'🏴‍☠️ The Black Pearl',goal:1}],['statue',{em:'💰',s:5,label:'💰 Treasure pile'}],['house',{c:'#c9a66b',roof:'#8a5a33',label:'⚓ Tortuga inn'}]],{em:['🦜'],mode:'circle'},
+  {type:'carry',em:'🪙',n:5,thing:'cursed gold coins',goal:'the Black Pearl',go:'🪙 Return the cursed coins',found:'A cursed gold coin… spooky!',done:'The curse is lifted! Savvy?',reward:'hand:m_pc_compass'},
+  [['hand','m_pc_compass','🧭','Magic compass',400],['back','m_pc_parrot','🦜','Shoulder parrot',350]]],
+ ['chocolate','🍫','Charlie and the Chocolate Factory','#ffb3d9','A world of pure imagination! A chocolate river, a giant lollipop and the chocolate factory itself.',
+  [['🍬','sour candy'],['🦑','gummy squid'],['🐿️','nut-sorting squirrel'],['🫐','blueberry blob'],['🍭','lollipop monster'],['🐟','chocolate eel']],
+  [['pool',{c:'#6b3f1f',label:'🍫 Chocolate river'}],['statue',{em:'🍭',s:9,label:'🍭 Giant lollipop'}],['house',{c:'#a0522d',roof:'#ff7ac3',label:'🏭 The chocolate factory',goal:1}]],{em:['🍬','🍭','🍫'],mode:'float'},
+  {type:'carry',em:'🎫',n:5,thing:'golden tickets',goal:'the chocolate factory',go:'🎫 Show your golden tickets',found:'A GOLDEN TICKET!',done:'Welcome to the chocolate factory! Everything here is eatable!',reward:'ride:m_ch_lift'},
+  [['ride','m_ch_lift','🛗','Glass elevator',800,{fly:1,lift:3.2,speed:1.8}],['hand','m_ch_bar','🍫','Chocolate bar',250]]],
+ ['mermaid','🧜','The Little Mermaid','#9ff0e8','Under the sea! A sea palace, a giant shell and a royal crab, with bubbles everywhere.',
+  [['🐙','sea witch'],['🦈','shark'],['🐍','moray eel'],['🦀','grumpy crab'],['🪼','jellyfish'],['🐡','pufferfish']],
+  [['castle',{c:'#ffb3d1',roof:'#5ec8ff',label:'🏰 Sea palace',goal:1}],['statue',{em:'🐚',s:6,label:'🐚 Giant shell'}],['statue',{em:'🦀',s:5,label:'🦀 The royal crab'}]],{em:['🫧','🐠'],mode:'rise'},
+  {type:'carry',em:'🍴',n:5,thing:'human treasures (like a fork!)',goal:'the sea palace',go:'🍴 Add them to your collection',found:'A human treasure!',done:'What a collection of gadgets and gizmos!',reward:'hand:m_mm_trident'},
+  [['hand','m_mm_trident','🔱','Trident',500],['ride','m_mm_dolphin','🐬','Dolphin',700,{fly:1,lift:1.6,speed:1.9}]]],
+ ['dragons','🐉','How to Train Your Dragon','#a8c8e8','Vikings and dragons! A great hall, dragon stables and friendly dragons flying overhead.',
+  [['🐉','wild dragon'],['🐲','sea dragon'],['🦖','boulder dragon'],['🐍','tunnel dragon'],['🦅','raven'],['🐗','wild boar']],
+  [['house',{c:'#8a5a33',roof:'#5a3a22',label:'🛖 The Great Hall'}],['tower',{c:'#7a7a86',roof:'#8a5a33',h:10,label:'🐉 Dragon stables',goal:1}],['statue',{em:'🐉',s:10,label:'🐉 Toothless'}]],{em:['🐉','🐲'],mode:'circle'},
+  {type:'carry',em:'🐟',n:5,thing:'fish for the dragons',goal:'the dragon stables',go:'🐟 Feed the dragons',found:'A fresh fish! Dragons love these.',done:'The dragons are fed and happy!',reward:'ride:m_dr_dragon'},
+  [['ride','m_dr_dragon','🐉','Night dragon',900,{fly:1,lift:3.6,speed:2.2}],['hand','m_dr_torch','🔥','Dragon fire torch',350]]],
+ ['oz','🌪️','The Wizard of Oz','#b6f0a0','Follow the yellow brick road! The Emerald City glows green and a tornado spins over the village.',
+  [['🐒','flying monkey'],['🧙','wicked witch'],['🦁','cowardly lion'],['🌪️','tornado'],['🐺','wolf'],['🐝','bee swarm']],
+  [['castle',{c:'#3fbf6a',roof:'#2f8f5a',label:'💚 Emerald City',goal:1}],['statue',{em:'🌪️',s:10,label:'🌪️ The tornado'}],['house',{c:'#c9b37e',roof:'#8a5a33',label:'🏠 Dorothy\'s house'}]],{em:['💚','✨'],mode:'float'},
+  {type:'carry',em:'💎',n:4,thing:'emeralds',goal:'the Emerald City',go:'💎 Bring the emeralds to the Wizard',found:'A shiny emerald!',done:'The Wizard is pleased! There\'s no place like home!',reward:'ride:m_oz_balloon'},
+  [['ride','m_oz_balloon','🎈','Wizard\'s balloon',800,{fly:1,lift:3.8,speed:1.6}],['back','m_oz_dog','🐕','Little dog in a basket',350]]],
+ ['jungle','🐻','The Jungle Book','#8fe08a','The bare necessities! Jungle trees, ancient ruins and a big friendly bear.',
+  [['🐅','Shere Khan'],['🐍','Kaa'],['🐒','monkey gang'],['🐊','crocodile'],['🦇','bat'],['🐘','elephant patrol']],
+  [['tree',{c:'#2f8f3a',label:'🌴 Jungle tree'}],['arch',{c:'#9a8a6a',label:'🏛️ Ancient ruins'}],['statue',{em:'🐻',s:7,label:'🐻 Baloo'}]],{em:['🦜','🦋'],mode:'circle'},
+  {type:'catch',em:'🐒',thing:'King Louie\'s cheeky monkey',fly:false,speed:.4,hint:'He grabbed the bananas and runs away from you!',done:'Got the monkey! Back to the bare necessities.',reward:'ride:m_jb_elephant'},
+  [['ride','m_jb_elephant','🐘','Elephant ride',700,{lift:1.6,speed:1.6}],['hand','m_jb_banana','🍌','Banana',200]]],
+ ['cars','🏎️','Cars','#ffd08a','Ka-chow! A race finish line, the Radiator Springs gas station and the shiny Piston Cup.',
+  [['🚗','racing car'],['🚜','grumpy tractor'],['🚚','truck'],['🏍️','biker'],['🚓','sheriff car'],['🚌','bus']],
+  [['arch',{c:'#e84a5f',label:'🏁 Race finish line',goal:1}],['house',{c:'#5ec8ff',roof:'#ff9f43',label:'⛽ Radiator Springs'}],['statue',{em:'🏆',s:6,label:'🏆 The Piston Cup'}]],{em:['🏁'],mode:'float'},
+  {type:'carry',em:'🛞',n:4,thing:'racing tires',goal:'the finish line',go:'🛞 Change the tires',found:'A racing tire!',done:'New tires! Speed. I am speed. Ka-chow!',reward:'ride:m_cr_racer'},
+  [['ride','m_cr_racer','🏎️','Race car',800,{lift:.6,speed:2.5}],['back','m_cr_flag','🏁','Checkered flag',300]]],
+ ['shrek','🧅','Shrek','#c8e08a','Ogres are like onions! A swamp house, a fairy-tale castle and a smelly green swamp.',
+  [['🐉','dragon'],['🧚','fairy godmother'],['🐴','donkey'],['🍪','gingerbread man'],['👑','tiny lord'],['🐺','big bad wolf']],
+  [['house',{c:'#8a6a3a',roof:'#5a7a3a',label:'🛖 Shrek\'s swamp house'}],['castle',{c:'#9a8a9a',roof:'#c0392b',label:'🏰 Far Far Away castle'}],['pool',{c:'#6f8f3a',label:'🟢 The swamp'}]],{em:['🦋','✨'],mode:'float'},
+  {type:'catch',em:'🍪',thing:'the Gingerbread Man',fly:false,speed:.4,hint:'Run, run, as fast as you can… he\'s fast!',done:'You caught the Gingerbread Man! "Not my gumdrop buttons!"',reward:'ride:m_sh_donkey'},
+  [['ride','m_sh_donkey','🐴','Donkey ride',600,{lift:1.1,speed:1.8}],['hand','m_sh_onion','🧅','Onion',200]]],
+ ['walle','🤖','WALL-E','#ffd9a0','Earth is covered in junk! Trash towers, a space shuttle and a little robot looking for a plant.',
+  [['🤖','security robot'],['🪳','cockroach'],['🛸','scanner drone'],['🗑️','trash cube'],['⚙️','gear monster'],['🛰️','satellite']],
+  [['tower',{c:'#a0845a',roof:'#7a6a4a',h:11,label:'🗑️ Trash tower'}],['rocket',{c:'#ffffff',label:'🚀 The space shuttle',goal:1}],['statue',{em:'🤖',s:6,label:'🤖 WALL-E'}]],{em:['⚙️','🔩'],mode:'float'},
+  {type:'carry',em:'🌱',n:1,thing:'the last green plant',goal:'the space shuttle',go:'🌱 Give the plant to EVE',found:'You found the last green plant on Earth! Take it to the space shuttle.',done:'The plant is safe! The humans can come home to Earth!',reward:'back:m_we_bot'},
+  [['back','m_we_bot','🤖','Robot buddy',400],['ride','m_we_chair','🛸','Hover chair',650,{fly:1,lift:2.4,speed:1.7}]]],
+ ['panda','🐼','Kung Fu Panda','#ffd0a0','Skadoosh! The Jade Palace, peach blossom trees and the best noodle shop in the valley.',
+  [['🐆','snow leopard'],['🦚','evil peacock'],['🐊','croc bandit'],['🐺','wolf boss'],['🐍','viper'],['🦍','gorilla guard']],
+  [['castle',{c:'#c0392b',roof:'#2f8f5a',label:'🏯 Jade Palace',goal:1}],['tree',{c:'#ffb3d1',label:'🌸 Peach tree'}],['statue',{em:'🍜',s:5,label:'🍜 Noodle shop'}]],{em:['🌸'],mode:'fall'},
+  {type:'carry',em:'🥟',n:5,thing:'dumplings',goal:'the Jade Palace',go:'🥟 Share the dumplings',found:'A tasty dumpling!',done:'The Furious Five love the dumplings! Skadoosh!',reward:'hand:m_kp_scroll'},
+  [['hand','m_kp_scroll','📜','Dragon scroll',450],['back','m_kp_panda','🐼','Panda backpack',300]]],
+ ['iceage','🦣','Ice Age','#cfe8ff','Brrr! A glacier, woolly mammoths and one very important acorn.',
+  [['🐅','sabre-tooth tiger'],['🦖','dinosaur'],['🐋','ice whale'],['🦭','walrus'],['🦅','prehistoric bird'],['🐿️','squirrel thief']],
+  [['rock',{c:'#dfefff',label:'🧊 Glacier'}],['statue',{em:'🦣',s:10,label:'🦣 Manny'}],['statue',{em:'🌰',s:4,label:'🌰 The acorn'}]],{em:['❄️'],mode:'fall'},
+  {type:'catch',em:'🐿️',thing:'the acorn squirrel',fly:false,speed:.45,hint:'He only cares about his acorn. Catch him!',done:'You caught the squirrel! He still won\'t let go of his acorn.',reward:'ride:m_ia_mammoth'},
+  [['ride','m_ia_mammoth','🦣','Woolly mammoth',750,{lift:1.8,speed:1.5}],['hand','m_ia_acorn','🌰','Acorn',200]]],
+ ['peterpan','🧚','Peter Pan','#c8b0ff','Second star to the right! A pirate ship, Skull Rock and fairy dust floating everywhere.',
+  [['🐊','tick-tock crocodile'],['🏴‍☠️','pirate crew'],['🧜','mermaid'],['🦜','parrot'],['👻','runaway shadow'],['🦈','shark']],
+  [['ship',{c:'#5a3a22',sail:'#ffffff',label:'🏴‍☠️ The Jolly Roger'}],['rock',{c:'#c9c9d0',label:'💀 Skull Rock'}],['tree',{c:'#3f8f3a',label:'🌳 The hideout tree'}]],{em:['✨','🧚'],mode:'float'},
+  {type:'catch',em:'✨',thing:'Tinker Bell',fly:true,speed:.2,hint:'She flies around the village. Jump when she comes low!',done:'You caught Tinker Bell! A sprinkle of fairy dust and… you can fly!',reward:'ride:m_pp_fly'},
+  [['ride','m_pp_fly','✨','Fairy dust flight',800,{fly:1,lift:3.2,speed:2}],['hat','m_pp_feather','🪶','Feather cap',300]]],
+ ['bttf','⏰','Back to the Future','#ffb070','Great Scott! The clock tower, the time machine car and lightning in the sky.',
+  [['🚗','time car'],['⚡','lightning bolt'],['🐶','time-travelling dog'],['🛹','hoverboard gang'],['🦖','dinosaur from the past'],['🤖','robot from the future']],
+  [['tower',{c:'#e8d8b0',roof:'#8a5a33',h:14,label:'🕰️ Clock tower',goal:1}],['statue',{em:'🚗',s:6,label:'🚗 Time machine'}],['statue',{em:'⚡',s:8,label:'⚡ Lightning'}]],{em:['⚡'],mode:'circle'},
+  {type:'carry',em:'🔋',n:3,thing:'power cells for the time machine',goal:'the clock tower',go:'🔋 Power up the time machine',found:'A glowing power cell!',done:'The time machine is powered up! Where we\'re going, we don\'t need roads.',reward:'ride:m_bf_hover'},
+  [['ride','m_bf_hover','🛹','Hoverboard',700,{lift:.7,speed:2.2}],['hand','m_bf_flux','⚡','Flux gadget',350]]],
+ ['narnia','🌲','The Chronicles of Narnia','#e0f0ff','Through the wardrobe! A snowy forest with a lamppost, the White Witch\'s ice castle and talking animals.',
+  [['🐺','wolf guard'],['🧙','White Witch'],['🦫','beaver'],['🦅','eagle'],['🐻','bear'],['🦌','reindeer']],
+  [['statue',{em:'🏮',s:6,label:'🏮 The lamppost'}],['castle',{c:'#e8f4ff',roof:'#9ad0ff',label:'🏰 Ice castle',goal:1}],['house',{c:'#6b4a2b',roof:'#ffffff',label:'🚪 The wardrobe'}]],{em:['❄️'],mode:'fall'},
+  {type:'carry',em:'🔑',n:4,thing:'keys to the ice castle',goal:'the ice castle',go:'🔑 Unlock the ice castle',found:'An icy key!',done:'The castle is open and spring comes back to Narnia!',reward:'ride:m_nr_lion'},
+  [['ride','m_nr_lion','🦁','The Great Lion',850,{lift:1.4,speed:2.1}],['hand','m_nr_horn','📯','Magic horn',350]]],
+ ['paddington','🐻','Paddington','#ffd6a0','Please look after this bear! A red double-decker bus, a big clock tower and a marmalade shop.',
+  [['🐦','pigeon gang'],['🚌','runaway bus'],['🐈','alley cat'],['🌧️','storm cloud'],['🦆','grumpy duck'],['🐕','barking dog']],
+  [['house',{c:'#e84a5f',roof:'#2b2350',label:'🚌 Double-decker bus'}],['tower',{c:'#d8c8a0',roof:'#2f5a8a',h:18,label:'🕰️ Big clock tower'}],['house',{c:'#ff9f43',roof:'#5a3a22',label:'🍊 Marmalade shop',goal:1}]],{em:['☂️','🍊'],mode:'float'},
+  {type:'carry',em:'🍊',n:5,thing:'oranges for marmalade',goal:'the marmalade shop',go:'🍊 Make marmalade',found:'A juicy orange!',done:'Fresh marmalade sandwiches for everyone!',reward:'hand:m_pd_sandwich'},
+  [['hand','m_pd_sandwich','🥪','Marmalade sandwich',250],['hat','m_pd_hat','👒','Red bush hat',350]]],
+ ['et','👽','E.T.','#b0a8ff','Phone home! A spaceship has landed, a huge moon fills the sky and a little alien wants to go home.',
+  [['🛸','UFO'],['👾','space blob'],['🕵️','agent'],['🐕','barking dog'],['🦉','owl'],['🌑','moon shadow']],
+  [['dome',{c:'#c9c9d0',label:'🛸 The spaceship',goal:1}],['statue',{em:'🌕',s:14,label:'🌕 The big moon'}],['statue',{em:'📞',s:5,label:'📞 Phone home'}]],{em:['⭐'],mode:'float'},
+  {type:'carry',em:'📻',n:4,thing:'radio parts for the alien\'s phone',goal:'the spaceship',go:'📻 Build the phone',found:'A radio part!',done:'He phoned home! The spaceship is coming!',reward:'ride:m_et_bike'},
+  [['ride','m_et_bike','🚲','Flying bike',800,{fly:1,lift:3,speed:1.9}],['back','m_et_alien','👽','Alien buddy',350]]],
+ ['up','🎈','Up','#a8e0ff','Adventure is out there! A house flying on thousands of balloons, a waterfall cliff and a giant colourful bird.',
+  [['🐕','talking dog'],['🦤','giant bird'],['🦅','bird of prey'],['🐊','crocodile'],['🦜','parrot'],['🐍','snake']],
+  [['balloonhouse',{c:'#ff9fc0',label:'🎈 The flying house'}],['rock',{c:'#7a9a5a',label:'🏞️ Paradise Falls'}],['statue',{em:'🦤',s:7,label:'🦤 Kevin the bird',goal:1}]],{em:['🎈'],mode:'float',n:30},
+  {type:'carry',em:'🍫',n:6,thing:'chocolates for Kevin the bird',goal:'Kevin the bird',go:'🍫 Feed Kevin',found:'A chocolate!',done:'Kevin LOVES chocolate! Adventure is out there!',reward:'ride:m_up_house'},
+  [['ride','m_up_house','🏠','Balloon house',900,{fly:1,lift:4,speed:1.5}],['back','m_up_badge','🎖️','Explorer badge',300]]],
+ ['ratatouille','🐭','Ratatouille','#ffe0b0','Anyone can cook! A Paris restaurant, the Eiffel Tower and a little rat chef.',
+  [['🐀','rat gang'],['🦞','lobster'],['🐟','fish'],['🧀','cheese monster'],['🐈','cat'],['🦀','crab']],
+  [['tower',{c:'#7a6a5a',roof:'#7a6a5a',h:22,label:'🗼 Eiffel Tower'}],['house',{c:'#fff3dc',roof:'#e84a5f',label:'🍽️ The restaurant',goal:1}],['statue',{em:'🧀',s:5,label:'🧀 Cheese'}]],{em:['🥖','🧀'],mode:'float'},
+  {type:'carry',em:'🍅',n:5,thing:'ingredients',goal:'the restaurant',go:'🍅 Cook ratatouille',found:'A fresh ingredient!',done:'The food critic loves your ratatouille! Anyone can cook!',reward:'hat:m_rt_rat'},
+  [['hat','m_rt_rat','🐭','Little chef rat',400],['hand','m_rt_spoon','🥄','Chef\'s spoon',200]]],
+ ['batman','🦇','Batman','#5a5f7a','Gotham City at night! Dark towers, the bat-signal in the sky and villains on the loose.',
+  [['🤡','Joker'],['🐧','Penguin'],['❓','Riddler'],['🐈‍⬛','Catwoman'],['🦇','bat swarm'],['🌿','Poison Ivy']],
+  [['tower',{c:'#3a3d46',roof:'#1c1a22',h:18,label:'🏙️ Gotham tower'}],['statue',{em:'🦇',s:12,label:'🦇 The bat-signal'}],['dome',{c:'#2b2b33',label:'🦇 The Batcave',goal:1}]],{em:['🦇'],mode:'circle'},
+  {type:'carry',em:'❓',n:4,thing:'Riddler clues',goal:'the Batcave',go:'❓ Solve the riddles',found:'A Riddler clue!',done:'Riddles solved! Gotham is safe tonight.',reward:'back:m_bt_cape'},
+  [['back','m_bt_cape','🦇','Bat cape',500],['ride','m_bt_glider','🦇','Bat glider',850,{fly:1,lift:3.4,speed:2.2}]]]];
+const MODITEM={};
+MORE_MODS.forEach(([id,icon,name,sky,about,mons,land,amb,q,items])=>{MODS[id]={name,icon,sky,about,mons,land,amb,q,kit:1};
+  items.forEach(([slot,iid,em,iname,gems,ride])=>{MODITEM[iid]={slot,em,name:iname,mod:id};WARDROBE[slot].push([iid,iname,em,{need:'mod',mod:id,gems}]);if(slot==='ride')RIDES[iid]={...ride,em}})});
+// the hourly order: every mod once, with the normal game now and then
+MOD_ROT.length=0;Object.keys(MODS).filter(k=>k!=='none').forEach((k,i)=>{MOD_ROT.push(k);if(i%6===5)MOD_ROT.push('none')});
+// the landmark kit
+function kitLand(kind,o,g){const k=new THREE.Group(),A=(geo,c,x,y,z,op)=>{const m=mesh(geo,mat(c,op),x,y,z);k.add(m);return m};let r=3;
+  if(kind==='tower'){const h=o.h||12;A(CYL(1.8,2.1,h,8),o.c,0,h/2,0);A(CONE(2.4,3.6,8),o.roof||o.c,0,h+1.8,0);for(let j=0;j<Math.floor(h/3);j++)A(BOX(.5,.7,.1),'#ffe9a8',0,2+j*3,1.95);r=2.3}
+  if(kind==='house'){A(BOX(6,3.6,4.6),o.c,0,1.8,0);const rf=A(CONE(4.6,2.4,4),o.roof||'#8a5a33',0,4.8,0);rf.rotation.y=Math.PI/4;A(BOX(1.2,2,.1),'#5a3a22',0,1,2.35);[-1,1].forEach(s=>A(BOX(.9,.9,.1),'#bfe9ff',s*1.8,2.2,2.35));r=3.6}
+  if(kind==='castle'){A(BOX(9,5,6),o.c,0,2.5,0);[[-4.5,-3],[4.5,-3],[-4.5,3],[4.5,3]].forEach(([x,z])=>{A(CYL(1.3,1.4,9,8),o.c,x,4.5,z);A(CONE(1.8,3,8),o.roof||o.c,x,10.5,z)});A(BOX(2,3,.2),'#5a3a22',0,1.5,3.05);r=6.4}
+  if(kind==='rock'){const m=A(new THREE.DodecahedronGeometry(5,0),o.c,0,3,0);m.scale.set(1.3,1,1);const t=A(BOX(7,.8,2.6),o.c,2.5,6.2,1.2);t.rotation.z=-.12;r=6}
+  if(kind==='tree'){A(CYL(.9,1.3,9,8),'#6b4a2b',0,4.5,0);[[0,10,0,4.2],[2.4,8.6,1,3],[-2.4,8.8,-1,3.2],[0,8.4,2.4,2.8]].forEach(([x,y,z,s])=>A(ICO(s,1),o.c,x,y,z));r=1.6}
+  if(kind==='statue'){A(CYL(1.6,1.9,1,10),'#c9c2b4',0,.5,0);const sp=sprite(o.em,o.s||6);sp.position.y=1+(o.s||6)/2;k.add(sp);r=1.9}
+  if(kind==='rocket'){A(CYL(1.4,1.6,9,12),o.c,0,4.5,0);A(CONE(1.4,3,12),'#e84a5f',0,10.5,0);[0,1,2].forEach(j=>{const f=A(BOX(.2,3,2),'#2f5ab0',Math.sin(j*2.1)*1.6,1.5,Math.cos(j*2.1)*1.6);f.rotation.y=j*2.1});A(CYL(.6,.6,.1,12),'#bfe9ff',0,6.5,1.45).rotation.x=Math.PI/2;r=2.2}
+  if(kind==='ship'){A(BOX(3.6,2,10),o.c,0,1,0);A(BOX(3.2,.3,9.4),'#b07a4a',0,2.05,0);A(CYL(.18,.18,10,6),'#5a3a22',0,7,0);A(BOX(5,3.6,.1),o.sail||'#ffffff',0,8,.2);A(BOX(3.6,2.4,.1),o.sail||'#ffffff',0,4.6,.2);const fl=sprite('🏴‍☠️',1.4);fl.position.y=12.6;k.add(fl);r=5}
+  if(kind==='dome'){A(new THREE.SphereGeometry(4.2,20,10,0,Math.PI*2,0,Math.PI/2),o.c,0,0,0);A(CYL(4.4,4.4,.5,20),shade(o.c,.8),0,.25,0);A(BOX(1.6,2.2,.3),'#2b2350',0,1.1,4.1);r=4.4}
+  if(kind==='pool'){A(CYL(5,5,.3,24),o.c,0,.12,0);A(new THREE.TorusGeometry(5,.35,6,24),'#c9c2b4',0,.2,0).rotation.x=Math.PI/2;r=0}
+  if(kind==='arch'){[-3.5,3.5].forEach(x=>A(BOX(1.4,7,1.4),o.c,x,3.5,0));A(BOX(9,1.2,1.6),o.c,0,7.4,0);r=0}
+  if(kind==='coral'){[['#ff7ac3',0,0,3],['#ffb347',2,1,2.2],['#7b5cff',-2,.5,2.6],['#5ec8ff',.5,-2,2]].forEach(([c,x,z,h])=>{A(CYL(.25,.4,h,6),c,x,h/2,z);A(ICO(.8,0),c,x,h,z)});r=2.6}
+  if(kind==='balloonhouse'){A(BOX(4,3,3.4),o.c,0,9,0);const rf=A(CONE(3.4,2,4),'#5a7ab0',0,11.5,0);rf.rotation.y=Math.PI/4;A(CYL(.03,.03,4,3),'#ffffff',0,14.5,0);
+    for(let j=0;j<40;j++)A(ICO(.6,1),['#ff5d6c','#ffd166','#5ec8ff','#7be0a8','#ff7ac3','#9b6bff'][j%6],Math.sin(j*2.4)*(1+j%4*.7),16+Math.cos(j*1.7)*1.6+j%3*.8,Math.cos(j*2.4)*(1+j%4*.7));
+    g.userData.float=k;r=0}
+  return {k,r}}
+function buildKitMod(id){const M=MODS[id],g=new THREE.Group();g.visible=false;G.scene.add(g);G.modG[id]=g;const rng=mulberry(hashStr(id));
+  const big=labelSprite(M.icon+' '+M.name,'#fff3dcee');big.position.set(PLZ.x,16,PLZ.z);big.scale.multiplyScalar(1.1);g.add(big);
+  M.land.forEach(([kind,o],j)=>{const rad=kind==='castle'?7:kind==='rock'||kind==='ship'?6:4.5,p=freeSpot(kind==='castle'||kind==='rock'?86:58+j*6,homeAng(j*3+1)+.5+rng()*.3,rad,id);
+    const {k,r}=kitLand(kind,o,g);k.position.copy(p);k.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);g.add(k);if(r)modSolid(p.x,p.z,r,id);
+    if(o.label){const l=labelSprite(o.label,'#fff3dcee');l.position.copy(p).setY(kind==='balloonhouse'?20:kind==='tower'?(o.h||12)+5:kind==='statue'?(o.s||6)+2.5:kind==='castle'?13.5:9);l.scale.multiplyScalar(.6);g.add(l)}
+    if(o.goal)G.staticTriggers.push({id:'m-goal-'+id,mod:id,kind:'vfun',go:M.q.go,fn:modDeliver,pos:p.clone().add(polar(r+2.6,Math.atan2(PLZ.x-p.x,PLZ.z-p.z))),r:2.4})});
+  if(g.userData.float){const f=g.userData.float;G.anim.push(tt=>{if(g.visible)f.position.y=Math.sin(tt*.8)*.8})}
+  const a=M.amb||{em:['✨'],mode:'float'},n=a.n||22,sps=[];for(let j=0;j<n;j++){const s=sprite(a.em[j%a.em.length],a.mode==='circle'?1.6:1);s.userData={ph:rng()*6,r:10+rng()*80,a:rng()*7,y:a.mode==='circle'?14+rng()*16:1+rng()*9};g.add(s);sps.push(s)}
+  G.anim.push(tt=>{if(!g.visible)return;sps.forEach(s=>{const u=s.userData;
+    if(a.mode==='circle')s.position.copy(polar(u.r,u.a+tt*.12)).add(PLZ).setY(u.y+Math.sin(tt+u.ph)*2);
+    else if(a.mode==='fall'||a.mode==='rise'){const cyc=((tt*(a.mode==='fall'?-1.2:1)+u.ph*3)%14+14)%14;s.position.copy(polar(u.r,u.a)).add(PLZ).setY(a.mode==='fall'?14-cyc:cyc)}
+    else s.position.copy(polar(u.r,u.a)).add(PLZ).setY(u.y+Math.sin(tt*1.2+u.ph)*.8)})})}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

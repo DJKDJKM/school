@@ -64,6 +64,8 @@ function cleanLook(l) {
   if (!l || typeof l !== 'object') return out;
   for (const k of ['skin', 'hair', 'shirt', 'pants', 'shoes', 'eyeColor', 'patternColor']) if (typeof l[k] === 'string' && COLOUR.test(l[k])) out[k] = l[k];
   for (const k in LOOK_ITEMS) if (LOOK_ITEMS[k].includes(l[k])) out[k] = l[k];
+  // mod items and rides (m_xx_name): just an id the game turns into an emoji, never shown as text
+  for (const k of ['hat', 'back', 'hand', 'ride']) if (typeof l[k] === 'string' && /^m_[a-z]{2}_[a-z0-9]{1,12}$/.test(l[k])) out[k] = l[k];
   return out;
 }
 const cleanPets = p => Array.isArray(p) ? p.filter(x => PETS.has(x)).slice(0, 3) : [];

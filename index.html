@@ -1856,7 +1856,7 @@ function initWorld(){
   for(let i=0;i<N;i++){G.cs.push(homeC(i));G.tis.push([]);G.isls.push([])}
   const rng=mulberry(42);
   // the open sea, with gentle waves around the player and little sandbars to sail past
-  const sea=add(mesh(new THREE.CircleGeometry(SEA_LIMIT+900,64),mat('#4fb3ee'),0,-1.7,0,false));sea.rotation.x=-Math.PI/2;
+  const sea=add(mesh(new THREE.CircleGeometry(SEA_LIMIT+900,64),mat('#4fb3ee'),0,-1.7,0,false));sea.rotation.x=-Math.PI/2;sea.material=sea.material.clone();G.seaMesh=sea;
   const wg=new THREE.PlaneGeometry(320,320,64,64);wg.rotateX(-Math.PI/2);const water=add(new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:'#4cb5f0',flatShading:true})));water.position.y=-1.25;
   const wpos=wg.attributes.position,wbase=Float32Array.from(wpos.array);
   G.anim.push(t=>{const px=Math.round(G.P.position.x/5)*5,pz=Math.round(G.P.position.z/5)*5;water.position.x=px;water.position.z=pz;water.visible=G.P.position.y>-20;
@@ -1887,7 +1887,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildMods();setTimeout(()=>{G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildMods();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -4055,7 +4055,7 @@ function modReward(){const M=MODS[G.mod],q=modQ();if(q.done)return;q.done=1;cons
 function modApply(){const m=modNow();if(!G.scene||m===G.mod)return;G.mod=m;
   Object.entries(G.modG).forEach(([k,g])=>g.visible=k===m);
   const list=MODS[m].mons;(G.mons||[]).forEach((x,k)=>{if(!x.base)x.base=[x.em,x.name];const [em,name]=list?list[k%list.length]:x.base;x.em=em;x.name=name;x.sp.material.map=emojiTex(em);x.sp.material.needsUpdate=true});
-  G.triggers=G.staticTriggers.filter(t=>(t.w===undefined||isOpen(t.w))&&(!t.mod||t.mod===G.mod));if(G.qthings)G.qthings.placed=null;
+  G.triggers=G.staticTriggers.filter(t=>(t.w===undefined||isOpen(t.w))&&(!t.mod||t.mod===G.mod));if(G.qthings)G.qthings.placed=null;worldModApply(m);
   modBar();
   if(m!=='none'){jingle([392,523,659,784]);toast(`${MODS[m].icon} The <b>${MODS[m].name}</b> mod is on! Tap the ${MODS[m].icon} button to see the quest.`)}}
 function modBar(){let b=$('#modBar');const m=G.mod;if(!m||m==='none'){if(b)b.remove();return}
@@ -4236,6 +4236,32 @@ function buildKitMod(id){const M=MODS[id],g=new THREE.Group();g.visible=false;G.
     else if(a.mode==='fall'||a.mode==='rise'){const cyc=((tt*(a.mode==='fall'?-1.2:1)+u.ph*3)%14+14)%14;s.position.copy(polar(u.r,u.a)).add(PLZ).setY(a.mode==='fall'?14-cyc:cyc)}
     else s.position.copy(polar(u.r,u.a)).add(PLZ).setY(u.y+Math.sin(tt*1.2+u.ph)*.8)})})}
 
+// ================= 🌍 mods reach the whole world: props on every island, effects that follow you, a new sea colour =================
+const MOD_EXTRA={lotr:{props:['🧝','🧙','💍','🐉','🏰','🗡️'],amb:{em:['✨','🍃'],mode:'float'},sea:'#3f8fae'},hp:{props:['🦉','🧹','⚡','🪄','🧙','🐈‍⬛'],amb:{em:['🕯️','🦉'],mode:'float'},sea:'#4a5fae'},
+  sw:{props:['🤖','🚀','🛸','👽','⭐','🪐'],amb:{em:['⭐','✨'],mode:'float'},sea:'#2b3b6a'},jp:{props:['🦖','🦕','🌴','🥚','🦴','🌋'],amb:{em:['🍃','🦋'],mode:'float'},sea:'#3fa08a'},
+  alice:{props:['🍄','🐇','🎩','🃏','🫖','🌹'],amb:{em:['🃏','🌹'],mode:'fall'},sea:'#c88ad8'},
+  chocolate:{sea:'#7a4a2a'},frozen:{sea:'#bfe9ff'},batman:{sea:'#2b3b5a'},shrek:{sea:'#6f9f5a'},oz:{sea:'#4fbf7a'},nemo:{sea:'#2fb0d8'},mermaid:{sea:'#2fc8c0'},
+  lionking:{sea:'#5fa8c8'},up:{sea:'#5fc8f0'},et:{sea:'#3a4a8a'},walle:{sea:'#7a8a6a'},iceage:{sea:'#a8d8f0'},narnia:{sea:'#a8c8e8'},pirates:{sea:'#2f8fae'},panda:{sea:'#4fb0b0'}};
+function modProps(m){const M=MODS[m];if(!M||m==='none')return[];if(MOD_EXTRA[m]&&MOD_EXTRA[m].props)return MOD_EXTRA[m].props;
+  const l=[...(M.land||[]).filter(x=>x[0]==='statue').map(x=>x[1].em),...((M.amb&&M.amb.em)||[]),...M.mons.slice(0,3).map(x=>x[0]),M.q.em];return[...new Set(l)]}
+function buildWorldMod(){G.mprops=[];const rng=mulberry(99);
+  const place=(c,r0,r1,n,isl)=>{for(let k=0,t=0;k<n&&t<n*20;t++){const q=c.clone().add(polar(r0+rng()*(r1-r0),rng()*Math.PI*2));
+      if(solidAt(q,1.5)||G.staticTriggers.some(x=>x.pos&&Math.hypot(q.x-x.pos.x,q.z-x.pos.z)<5)||G.mprops.some(x=>x.position.distanceTo(q)<6))continue;
+      q.y=isl?heightAt(isl,q):0;const sp=sprite('✨',3.4);sp.position.copy(q).setY(q.y+1.9);sp.visible=false;sp.userData={y:q.y+1.9,ph:rng()*6};G.scene.add(sp);G.mprops.push(sp);k++}};
+  G.isls.forEach(row=>row.forEach(isl=>{if(isl)place(isl.c,isl.r*.35,isl.r*.85,6,isl)}));
+  G.cs.forEach(c=>place(c,GH_R*.55,GH_R*.85,2,null));
+  G.mamb=[];for(let k=0;k<26;k++){const s=sprite('✨',1.1);s.visible=false;s.userData={ph:rng()*6,r:4+rng()*22,a:rng()*7,y:1+rng()*8};G.scene.add(s);G.mamb.push(s)}
+  G.anim.push(tt=>{if(!G.P||!G.mod||G.mod==='none')return;const P=G.P.position;
+    G.mprops.forEach(sp=>{if(!sp.visible)return;const d=Math.abs(sp.position.x-P.x)+Math.abs(sp.position.z-P.z);if(d<160)sp.position.y=sp.userData.y+Math.sin(tt*1.5+sp.userData.ph)*.3});
+    const a=G.mambMode,here=inVillage(),show=!here&&P.y>-5;G.mamb.forEach(s=>{s.visible=show;if(!show)return;const u=s.userData;
+      if(a==='circle')s.position.set(P.x+Math.sin(u.a+tt*.3)*u.r,P.y+8+u.y+Math.sin(tt+u.ph),P.z+Math.cos(u.a+tt*.3)*u.r);
+      else if(a==='fall'||a==='rise'){const c=((tt*(a==='fall'?-1.4:1)+u.ph*3)%12+12)%12;s.position.set(P.x+Math.sin(u.a)*u.r,P.y+(a==='fall'?12-c:c),P.z+Math.cos(u.a)*u.r)}
+      else s.position.set(P.x+Math.sin(u.a+tt*.05)*u.r,P.y+u.y+Math.sin(tt*1.2+u.ph)*.8,P.z+Math.cos(u.a+tt*.05)*u.r)})})}
+function worldModApply(m){if(!G.mprops)return;const props=modProps(m),on=m&&m!=='none';
+  G.mprops.forEach((sp,k)=>{sp.visible=on&&props.length>0;if(sp.visible){sp.material.map=emojiTex(props[k%props.length]);sp.material.needsUpdate=true}});
+  const a=on?((MOD_EXTRA[m]&&MOD_EXTRA[m].amb)||MODS[m].amb||{em:['✨'],mode:'float'}):null;G.mambMode=a?a.mode:'float';
+  G.mamb.forEach((s,k)=>{s.visible=false;if(a){s.material.map=emojiTex(a.em[k%a.em.length]);s.material.needsUpdate=true}});
+  if(G.seaMesh){const base=new THREE.Color('#4fb3ee'),x=on&&MOD_EXTRA[m]&&MOD_EXTRA[m].sea?new THREE.Color(MOD_EXTRA[m].sea):on&&MODS[m].sky?base.clone().lerp(new THREE.Color(MODS[m].sky),.3):base;G.seaMesh.material.color.copy(x);if(G.ocean)G.ocean.material.color.copy(x)}}
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();

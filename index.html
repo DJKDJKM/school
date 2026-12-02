@@ -1183,7 +1183,7 @@ function renderHUD(){
 // ================= wardrobe (avatar customisation) =================
 // Prices: 0 = free, a number = gems, {need,...} = earned by learning progress.
 const WARDROBE={
-  ride:[['none','Walk','🚶',0],['broom','Firebolt broomstick','🧹',{need:'mod',mod:'hp',gems:700}],['eagle','Great Eagle','🦅',{need:'mod',mod:'lotr',gems:800}],['xwing','X-wing','🚀',{need:'mod',mod:'sw',gems:900}],['speeder','Speeder bike','🏍️',{need:'mod',mod:'sw',gems:600}],['jeep','Park jeep','🚙',{need:'mod',mod:'jp',gems:700}],['teacup','Spinning teacup','☕',{need:'mod',mod:'alice',gems:500}]],
+  ride:[['none','Walk','🚶',0],['scooter','Scooter','🛴',0],['glider','Glider (flies!)','🪂',150],['broom','Firebolt broomstick','🧹',{need:'mod',mod:'hp',gems:350}],['eagle','Great Eagle','🦅',{need:'mod',mod:'lotr',gems:350}],['xwing','X-wing','🚀',{need:'mod',mod:'sw',gems:350}],['speeder','Speeder bike','🏍️',{need:'mod',mod:'sw',gems:250}],['jeep','Park jeep','🚙',{need:'mod',mod:'jp',gems:250}],['teacup','Spinning teacup','☕',{need:'mod',mod:'alice',gems:250}]],
   hat:[['none','No hat','🙂',0],['cap','Cap','🧢',0],['beanie','Beanie','🧶',60],['headphones','Headphones','🎧',120],['cowboy','Cowboy hat','🤠',150],['flower','Flower crown','🌸',150],
     ['wizard','Wizard hat','🧙',250],['pirate','Pirate hat','🏴‍☠️',300],['grad','Graduation cap','🎓',{need:'placed',txt:'Finish the level check'}],
     ['bandana','Bandana','🧣',80],['beret','Beret','🎨',100],['catears','Cat ears','🐱',120],['mushroom','Mushroom cap','🍄',140],['chef','Chef hat','👨‍🍳',150],['antlerband','Antler headband','🦌',160],
@@ -1253,7 +1253,8 @@ function renderWardrobe(){
   if(wardTab==='face')body=`<h4>Eye colour</h4>${sw('eyeColor',EYES)}<h4>Mouth</h4>${pills('mouth',MOUTHS,'smile')}<h4>Cheeks</h4>${pills('cheeks',CHEEKS,'none')}`;
   if(wardTab==='body')body=`<h4>Height</h4>${pills('height',HEIGHTS,'normal')}<h4>Skin tone</h4>${sw('skin',SKINS)}<h4>Hairstyle</h4><div class="swatches">${HAIRSTYLES.map(([k,n])=>`<button class="pillb ${L.hairStyle===k?'on':''}" data-k="hairStyle" data-v="${k}">${n}</button>`).join('')}</div><h4>Hair colour</h4>${sw('hair',HAIRS)}`;
   if(wardTab==='clothes')body=`<h4>Shirt</h4>${sw('shirt',SWATCH.shirt)}<h4>Shirt pattern</h4>${pills('pattern',PATTERNS,'none')}${L.pattern&&L.pattern!=='none'&&L.pattern!=='star'&&L.pattern!=='heart'?`<h4>Pattern colour</h4>${sw('patternColor',PCOLS)}`:''}<h4>Top style</h4>${pills('top',TOPS,'tee')}${L.top==='jacket'?`<h4>Shirt under the jacket</h4>${sw('patternColor',PCOLS)}`:''}<h4>Bottoms</h4>${pills('bottom',BOTTOMS,'pants')}<h4>Pants / shorts / skirt colour</h4>${sw('pants',SWATCH.pants)}<h4>Shoes</h4>${sw('shoes',SWATCH.shoes)}`;
-  if(wardTab==='ride')body=`<p class="dim" style="margin-top:0">Pick a ride, then press <b>V</b> (or the ride button) to hop on and off. 🧹 🦅 🚀 fly over the sea! Rides come from the 🎭 mods: you can only get one while its mod is on, but you keep it forever.</p>${items('ride')}`;
+  if(wardTab==='ride'){const cur=WARDROBE.ride.filter(it=>it[3]&&it[3].mod===G.mod);body=`<p class="dim" style="margin-top:0">Tap a ride to get on it. Press <b>V</b> (or the ride button) to hop on and off. Flying rides: hold <b>Space</b> to fly up, <b>C</b> to come down.</p>
+    <div class="card" style="margin:0 0 8px">🛴 The <b>Scooter</b> is free and the 🪂 <b>Glider</b> flies for 150 💎, any time.${cur.length?`<br>${MODS[G.mod].icon} <b>This hour</b> (${MODS[G.mod].name} mod) you can get: ${cur.map(it=>`${it[2]} ${it[1]} (${it[3].gems} 💎)`).join(', ')}. Mod rides are only sold during their mod, but you keep them forever.`:''}</div>${items('ride')}`}
   if(wardTab==='hat')body=items('hat');
   if(wardTab==='extras')body=`<h4>Glasses</h4>${items('glasses')}<h4>On your back</h4>${items('back')}`;
   if(wardTab==='hand')body=`<p class="dim" style="margin-top:0">Something to hold in your hand.</p>${items('hand')}`;
@@ -2723,7 +2724,7 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
 // ---- 🛹 rides: broom, eagle, X-wing, speeder bike, jeep, teacup. V (or the ride button) hops on and off ----
 G.alt=0;
 const flyingRide=()=>{const r=rideOn();return !!(r&&RIDES[r].fly)};
-const RIDES={broom:{fly:1,lift:2.4,speed:1.7},eagle:{fly:1,lift:3.6,speed:1.9},xwing:{fly:1,lift:4,speed:2.3},speeder:{lift:.8,speed:2},jeep:{lift:.55,speed:1.6},teacup:{lift:.45,speed:1.3}};
+const RIDES={scooter:{lift:.45,speed:1.5,em:'🛴'},glider:{fly:1,lift:3,speed:1.6,em:'🪂'},broom:{fly:1,lift:2.4,speed:1.7},eagle:{fly:1,lift:3.6,speed:1.9},xwing:{fly:1,lift:4,speed:2.3},speeder:{lift:.8,speed:2},jeep:{lift:.55,speed:1.6},teacup:{lift:.45,speed:1.3}};
 G.walk=false;
 const rideOn=()=>{const r=S&&S.look&&S.look.ride;return r&&RIDES[r]&&!G.walk&&G.P&&G.P.position.y>-5?r:null};
 function makeRide(id){const g=new THREE.Group(),A=(geo,c,x,y,z,o)=>{const m=mesh(geo,mat(c,o),x,y,z);g.add(m);return m};
@@ -4209,7 +4210,7 @@ const MORE_MODS=[
   [['back','m_bt_cape','🦇','Bat cape',500],['ride','m_bt_glider','🦇','Bat glider',850,{fly:1,lift:3.4,speed:2.2}]]]];
 const MODITEM={};
 MORE_MODS.forEach(([id,icon,name,sky,about,mons,land,amb,q,items])=>{MODS[id]={name,icon,sky,about,mons,land,amb,q,kit:1};
-  items.forEach(([slot,iid,em,iname,gems,ride])=>{MODITEM[iid]={slot,em,name:iname,mod:id};WARDROBE[slot].push([iid,iname,em,{need:'mod',mod:id,gems}]);if(slot==='ride')RIDES[iid]={...ride,em}})});
+  items.forEach(([slot,iid,em,iname,gems,ride])=>{MODITEM[iid]={slot,em,name:iname,mod:id};if(slot==='ride')gems=ride.fly?350:250;WARDROBE[slot].push([iid,iname,em,{need:'mod',mod:id,gems}]);if(slot==='ride')RIDES[iid]={...ride,em}})});
 // the hourly order: every mod once, with the normal game now and then
 MOD_ROT.length=0;Object.keys(MODS).filter(k=>k!=='none').forEach((k,i)=>{MOD_ROT.push(k);if(i%6===5)MOD_ROT.push('none')});
 // the landmark kit

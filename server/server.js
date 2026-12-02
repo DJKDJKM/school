@@ -26,7 +26,7 @@ const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gem
 const LOOK_ITEMS = {
   hairStyle: ['short','spiky','long','curly','bun','mohawk','afro','pigtails','ponytail','none','wavy','bangs','bob','spacebuns','topknot','braids','dreads','sidepart','mullet','buzz'],
   top: ['tee','tank','hoodie','jacket','sweater','suit','dress','armor'], bottom: ['pants','shorts','skirt'],
-  ride: ['none','broom','eagle','xwing','speeder','jeep','teacup'],
+  ride: ['none','scooter','glider','broom','eagle','xwing','speeder','jeep','teacup'],
   mouth: ['smile','grin','open','tongue','cool'], cheeks: ['none','blush','freckles'], height: ['small','normal','tall'], pattern: ['none','stripes','dots','star','heart'],
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut','madhat','sortinghat','safarihat'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],

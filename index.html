@@ -260,7 +260,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="moreBtn"><span>☰</span>More</button>
 </div>
 <div id="emotes"><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -1893,7 +1893,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildMods();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -1912,7 +1912,7 @@ function initWorld(){
     v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);plane.constant=-G.P.position.y;
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
-  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
     if(e.key===' '&&!e.repeat)doJump();if(e.key.toLowerCase()==='p'&&!e.repeat)takePhoto();if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
@@ -2430,6 +2430,7 @@ const modalOpen=()=>!$('#modal').classList.contains('hidden');
 function segDist(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)}
 // where is a point? plaza, a grade's home island, a topic island, a treasure islet, a cave, or the open sea
 function areaAt(p){
+  if(G.inDream&&G.dreamC){return Math.hypot(p.x-G.dreamC.x,p.z-G.dreamC.z)<DREAM_R?{dream:1,key:'dream'}:null}
   if(p.y<CAVE_Y/2){if(p.y<ROOM_Y/2+20)for(const r of (G.rooms||[]))if(Math.abs(p.x-r.x)<r.w/2-.6&&Math.abs(p.z-r.z)<r.d/2-.6)return{room:1,r,key:'room'+r.k};
     for(const c of G.caves)if(Math.hypot(p.x-c.c.x,p.z-c.c.z)<CAVE_R-.6)return{cave:1,i:c.i,z:c.z,key:`c${c.i}-${c.z}`};return null}
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
@@ -2437,7 +2438,7 @@ function areaAt(p){
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,pk:s.pk,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
   const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor((rr-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8))}}
   return{sea:1,key:'sea'+gradeAt(p)}}
-const areaOpen=a=>!a||a.plaza||a.room||a.sea||a.vip||a.cave||isOpen(a.i);
+const areaOpen=a=>!a||a.dream||a.plaza||a.room||a.sea||a.vip||a.cave||isOpen(a.i);
 const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
@@ -2466,6 +2467,7 @@ function renderZone(force){
   if(!G.P)return;const a=areaAt(G.P.position);if(!a)return;
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
+  if(a.dream){Z.innerHTML='🌙 <b>Dreamland</b> <span class="dim">· collect ⭐ dream stars · bounce on the pink clouds · count the 🐑 sheep · press N or 😴 to wake up</span>';return}
   if(a.room){const V=a.r.v;Z.innerHTML=`🏠 <b>${V.name}'s ${V.place}</b><br><span class="dim">${V.name} ${V.title} lives here · walk to the 🚪 door to go back outside</span>`;return}
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
   if(a.vip){Z.innerHTML='🎟️ <b>The VIP Ring</b> <span class="dim">· a secret island that goes all the way around the world · shh 🤫</span>';return}
@@ -2725,15 +2727,52 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
   x.beginPath();x.moveTo(px+Math.sin(h)*9,py+Math.cos(h)*9);x.lineTo(px+Math.sin(h+2.5)*7,py+Math.cos(h+2.5)*7);x.lineTo(px+Math.sin(h-2.5)*7,py+Math.cos(h-2.5)*7);x.closePath();x.fill();x.stroke();
   x.restore();x.strokeStyle='#ffffff';x.lineWidth=4;x.beginPath();x.arc(o,o,W/2-2,0,7);x.stroke();
 }
+// ---- 💍 sky rings: fly through them (chain them quickly for a combo). They come back every day ----
+function buildRings(){G.rings2=[];const rng=mulberry(4711);
+  for(let k=0;k<40;k++){const far=k>=15,p=polar(far?150+rng()*550:30+rng()*70,rng()*Math.PI*2).add(PLZ);p.y=far?15+rng()*35:10+rng()*25;
+    const m=mesh(new THREE.TorusGeometry(2.4,.28,8,24),new THREE.MeshLambertMaterial({color:'#ffd166',emissive:'#ffb627',emissiveIntensity:.7}),p.x,p.y,p.z,false);m.rotation.y=rng()*Math.PI;G.scene.add(m);G.rings2.push(m)}
+  G.anim.push(t=>{if(!G.P)return;const d=today();if(!S.skyr||S.skyr.d!==d)S.skyr={d,got:{}};const P=G.P.position,py=P.y+(G.model?G.model.position.y:0)+1;
+    G.rings2.forEach((m,k)=>{m.visible=!S.skyr.got[k]&&P.y>-5&&!G.inDream;if(!m.visible)return;const dx=m.position.x-P.x,dz=m.position.z-P.z;if(dx*dx+dz*dz>2e4)return;m.rotation.y+=.01;
+      if(dx*dx+dz*dz<2.7*2.7&&Math.abs(m.position.y-py)<2.7){S.skyr.got[k]=1;const now=t,c=now-(G.ringT||0)<4?(G.ringC||1)+1:1;G.ringT=now;G.ringC=c;S.gems+=1+c;renderHeader();dirty=true;
+        puff(m.position,-m.position.y+m.position.y,'✨',8,5);[880,1175,1568].forEach((f,j)=>beep(f*(1+c*.06),.08,'triangle',.09,j*.05));
+        const left=G.rings2.filter((x,j)=>!S.skyr.got[j]).length;toast(`💍 Sky ring! +${1+c} 💎${c>1?` · <b>${c}× combo!</b>`:''} (${left} left today)`)}})})}
+// ---- 🌙 Dreamland: sleep a few seconds and you dream yourself into a cloud world. 😴 / N wakes you up again ----
+const DREAM_R=46;
+function buildDream(){const C=G.dreamC=v3(0,0,-5200),rng=mulberry(31337),g=new THREE.Group();g.position.copy(C);G.scene.add(g);
+  const A=(geo,c,x,y,z,o)=>{const m=mesh(geo,mat(c,o),x,y,z);g.add(m);return m};
+  A(CYL(DREAM_R+2,DREAM_R-2,1.6,48),'#fdfbff',0,-.8,0);
+  for(let k=0;k<46;k++){const a=k/46*Math.PI*2,r=DREAM_R+1+rng()*2;A(ICO(2+rng()*2,1),'#ffffff',Math.sin(a)*r,-.2+rng(),Math.cos(a)*r)}
+  ['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#5ec8ff','#9b6bff'].forEach((c,k)=>{const r=A(new THREE.TorusGeometry(30-k*1.1,.55,6,48,Math.PI),c,0,0,-20,{emissive:c,emissiveIntensity:.3});r.rotation.y=0});
+  const moon=sprite('🌙',26);moon.position.set(0,46,-70);g.add(moon);const lb=labelSprite('🌙 Dreamland · press N or 😴 to wake up','#e8d4ffee');lb.position.set(0,9,10);lb.scale.multiplyScalar(.8);g.add(lb);
+  G.dream={stars:[],sheep:[],bounce:[],floaty:[]};
+  for(let k=0;k<12;k++){const s=sprite('⭐',1.4),q=polar(8+rng()*34,rng()*7);s.position.set(q.x,1.3,q.z);s.userData.k=k;g.add(s);G.dream.stars.push(s)}
+  for(let k=0;k<6;k++){const s=sprite('🐑',2.2),q=polar(10+rng()*30,rng()*7);s.position.set(q.x,1.1,q.z);s.userData={a:rng()*7,r:10+rng()*28,sp:.1+rng()*.15};g.add(s);G.dream.sheep.push(s)}
+  for(let k=0;k<6;k++){const q=polar(14+rng()*26,k/6*Math.PI*2+.3),b=A(ICO(1.8,1),'#ffb3e6',q.x,.2,q.z,{emissive:'#ff7ac3',emissiveIntensity:.25});b.scale.y=.55;G.dream.bounce.push(b)}
+  ['🦄','🐳','🐉','🎈','🧸','🍭'].forEach((e,k)=>{const s=sprite(e,4);s.userData={a:k,r:22+k*3,y:8+k*2};g.add(s);G.dream.floaty.push(s)});
+  G.anim.push(t=>{if(!G.inDream||!G.P)return;const P=G.P.position,lx=P.x-C.x,lz=P.z-C.z,D=G.dream,V=vf();
+    D.floaty.forEach(s=>{const u=s.userData;s.position.set(Math.sin(u.a+t*.2)*u.r,u.y+Math.sin(t+u.a)*2,Math.cos(u.a+t*.2)*u.r)});
+    D.stars.forEach(s=>{s.visible=!(V.dstar||[])[s.userData.k];if(!s.visible)return;s.position.y=1.3+Math.sin(t*3+s.userData.k)*.3;
+      if(Math.hypot(s.position.x-lx,s.position.z-lz)<1.8){(V.dstar=V.dstar||[])[s.userData.k]=1;S.gems+=2;renderHeader();dirty=true;beep(1318,.08);beep(1760,.1,'triangle',.08,.06);
+        const n=V.dstar.filter(Boolean).length;toast(n<12?`⭐ Dream star! +2 💎 (${n}/12)`:'🌟 You found all 12 dream stars! +2 💎')}});
+    D.sheep.forEach((s,k)=>{const u=s.userData;u.a+=u.sp*.016;s.position.x=Math.sin(u.a)*u.r;s.position.z=Math.cos(u.a)*u.r;s.position.y=1.1+Math.abs(Math.sin(t*4+k))*.5;
+      if(Math.hypot(s.position.x-lx,s.position.z-lz)<1.8&&t-(s.userData.c||0)>4){s.userData.c=t;G.sheepN=(G.sheepN||0)+1;beep(500,.15,'square',.04);beep(420,.2,'square',.04,.12);
+        toast(`🐑 ${G.sheepN} sheep… ${G.sheepN>=6?'so… sleepy… 😪':'baa!'}`);if(G.sheepN===6&&!V.sheep){V.sheep=1;S.gems+=5;renderHeader();toast('🐑 You counted 6 sheep! +5 💎')}}});
+    D.bounce.forEach(b=>{if(Math.hypot(b.position.x-lx,b.position.z-lz)<2&&!G.hop){G.hop=t;beep(330,.08);beep(660,.15,'sine',.12,.06);b.scale.y=.3;setTimeout(()=>b.scale.y=.55,180)}})})}
+function enterDream(){if(G.inDream||!G.dreamC)return;G.dreamFrom=G.P.position.clone();G.sleep=0;$('#sleepShade')?.classList.remove('on');G.model.rotation.set(0,0,0);G.inDream=true;G.sheepN=0;netSend({t:'sl',on:0});
+  const d=today();if(S.sleptDay!==d){S.sleptDay=d;petsXP(5);warm(1);save(true)}jingle([523,659,784,988,1175]);
+  warp(G.dreamC.clone().add(v3(0,0,18)),'🌙 You drift off into <b>Dreamland</b>… Collect dream stars, bounce on the pink clouds and count the sheep! Press <b>N</b> or 😴 to wake up.')}
+function wakeDream(){if(!G.inDream)return;G.inDream=false;G.hop=0;warp(G.dreamFrom||v3(0,0,12),'☀️ You wake up. What a dream!')}
+// ---- 🌀 barrel roll: R while riding ----
+function rollTick(dt){if(!G.roll)return;G.roll=Math.max(0,G.roll-dt*1.8);const r=G.roll?(1-G.roll)*Math.PI*2:0;G.model.rotation.z=r;if(G.rideObj)G.rideObj.rotation.z=r}
 // ---- 😴 sleeping: lie down anywhere (button or N). Any move wakes you up. Sleep 15 seconds for a little bonus once a day ----
 G.sleep=0;
-function toggleSleep(force){const on=force!==undefined?force:!G.sleep;if(on===!!G.sleep)return;if(on&&(modalOpen()||G.ride||G.jumps))return;
+function toggleSleep(force){if(G.inDream&&force===undefined){wakeDream();return}const on=force!==undefined?force:!G.sleep;if(on===!!G.sleep)return;if(on&&(modalOpen()||G.ride||G.jumps))return;
   G.sleep=on?G.clock.elapsedTime:0;G.target=null;let sh=$('#sleepShade');if(!sh){sh=document.createElement('div');sh.id='sleepShade';document.body.appendChild(sh)}sh.classList.toggle('on',on);
-  if(on){[392,330,262,330,392,330].forEach((f,k)=>beep(f,.5,'sine',.06,k*.55));toast('😴 Zzz… Sweet dreams! Move to wake up.')}else{G.model.rotation.set(0,0,0);beep(660,.1);beep(880,.12,'triangle',.08,.1)}
+  if(on){[392,330,262,330,392,330].forEach((f,k)=>beep(f,.5,'sine',.06,k*.55));toast('😴 Zzz… Keep still and you\'ll start to dream… (move to wake up)')}else{G.model.rotation.set(0,0,0);beep(660,.1);beep(880,.12,'triangle',.08,.1)}
   netSend({t:'sl',on:on?1:0})}
 function sleepTick(t,dt,moving){if(!G.sleep)return;if(moving||G.ride){toggleSleep(false);return}
   G.model.rotation.x=-Math.PI/2;G.model.position.y+=.35;if(t-(G.zzT||0)>.9){G.zzT=t;const z=sprite('💤',1);z.position.set(.3,1.2,0);z.userData.t=1.2;G.P.add(z);(G.emotes||(G.emotes=[])).push(z)}
-  if(t-G.sleep>15&&!G.sleepDone){const d=today();if(S.sleptDay!==d){S.sleptDay=d;petsXP(5);warm(1);save(true);toast('☀️ What a nice nap! Your pets got +5 XP and your eggs +1 warmth.')}G.sleepDone=1}}
+  if(t-G.sleep>6&&!G.inDream&&G.P.position.y>-5)enterDream()}
 // ---- 🛹 rides: broom, eagle, X-wing, speeder bike, jeep, teacup. V (or the ride button) hops on and off ----
 G.alt=0;
 const flyingRide=()=>{const r=rideOn();return !!(r&&RIDES[r].fly)};
@@ -2838,7 +2877,7 @@ function tick(){
   const base=boat?(shipOf()==='speed'?.55:.68):rideTick(t,dt,boat);
   animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance&&!moving){danceAnim(G.model,G.danceSt,t,dt,base);if(SET.motion&&t-(G.noteT||0)>.42){G.noteT=t;showNote(G.P)}}else{if(G.dance){G.dance=0;danceEnd(G.model)}G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
   if(!boat&&!G.dance&&onRope(P.position)&&areaAt(P.position)&&areaAt(P.position).sea)G.model.rotation.z=Math.sin(t*6)*.08*(moving?1:.4);else if(!G.dance)G.model.rotation.z=0;
-  jumpTick(dt);fxTick(dt);monTick(t,dt);sleepTick(t,dt,moving);if(!G.sleep)G.sleepDone=0;{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
+  jumpTick(dt);fxTick(dt);monTick(t,dt);sleepTick(t,dt,moving);rollTick(dt);{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
   if(G.hop){const u=(t-G.hop)/1.2;if(u>=1){G.hop=0;G.model.rotation.x=0}else{G.model.position.y+=Math.sin(u*Math.PI)*7;G.model.rotation.x=-u*Math.PI*2}}
   if(G.lastMoving&&!moving&&!boat)G.petHop=t;trailTick(t,dt,moving&&!boat);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   const inRm=P.position.y<ROOM_Y/2?(areaAt(P.position)||{}).r:null;
@@ -2860,7 +2899,7 @@ function tick(){
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
   G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;
   G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
-  {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
+  {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600&&!G.inDream){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
     if(rr>VIP_R-1200)vipNear(rr)}
   G.sun.position.set(P.position.x+25,P.position.y+55,P.position.z+20);G.sun.target.position.copy(P.position);
@@ -3472,7 +3511,7 @@ function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).le
   if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
   else if(p<.9){c.copy(SKY.night);dark=1}else{const u=(p-.9)/.1;u<.5?L(SKY.night,SKY.dawn,u*2):L(SKY.dawn,SKY.day,u*2-1);dark=1-u}return{c,dark}}
 function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%9)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
-function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MODS[G.mod].skyC||(MODS[G.mod].skyC=new THREE.Color(MODS[G.mod].sky)),.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
+function skyTick(){if(!G.scene||G.inCave)return;if(G.inDream){G.wasDream=true;const c=new THREE.Color('#e3c8ff');G.scene.background.copy(c);G.scene.fog.color.copy(c);G.scene.fog.near=60;G.scene.fog.far=220;return}if(G.wasDream!==undefined&&G.wasDream){G.scene.fog.near=(G.fogFar||430)*.35;G.scene.fog.far=G.fogFar||430}G.wasDream=false;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MODS[G.mod].skyC||(MODS[G.mod].skyC=new THREE.Color(MODS[G.mod].sky)),.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
   G.scene.background.copy(c);G.scene.fog.color.copy(c);if(G.hemi)G.hemi.intensity=.78-.42*dark-(wx?.1:0);G.sun.intensity=.85-.7*dark-(wx?.25:0);
   // stars and moon at night
   if(!G.stars){const n=500,pos=new Float32Array(n*3);for(let k=0;k<n;k++){const v=v3(Math.random()-.5,Math.random()*.6+.15,Math.random()-.5).normalize().multiplyScalar(380);pos.set([v.x,v.y,v.z],k*3)}
@@ -4275,7 +4314,7 @@ function buildWorldMod(){G.mprops=[];const rng=mulberry(99);
   G.mamb=[];for(let k=0;k<26;k++){const s=sprite('✨',1.1);s.visible=false;s.userData={ph:rng()*6,r:4+rng()*22,a:rng()*7,y:1+rng()*8};G.scene.add(s);G.mamb.push(s)}
   G.anim.push(tt=>{if(!G.P||!G.mod||G.mod==='none')return;const P=G.P.position;
     G.mprops.forEach(sp=>{if(!sp.visible)return;const d=Math.abs(sp.position.x-P.x)+Math.abs(sp.position.z-P.z);if(d<160)sp.position.y=sp.userData.y+Math.sin(tt*1.5+sp.userData.ph)*.3});
-    const a=G.mambMode,here=inVillage(),show=!here&&P.y>-5;G.mamb.forEach(s=>{s.visible=show;if(!show)return;const u=s.userData;
+    const a=G.mambMode,here=inVillage(),show=!here&&P.y>-5&&!G.inDream;G.mamb.forEach(s=>{s.visible=show;if(!show)return;const u=s.userData;
       if(a==='circle')s.position.set(P.x+Math.sin(u.a+tt*.3)*u.r,P.y+8+u.y+Math.sin(tt+u.ph),P.z+Math.cos(u.a+tt*.3)*u.r);
       else if(a==='fall'||a==='rise'){const c=((tt*(a==='fall'?-1.4:1)+u.ph*3)%12+12)%12;s.position.set(P.x+Math.sin(u.a)*u.r,P.y+(a==='fall'?12-c:c),P.z+Math.cos(u.a)*u.r)}
       else s.position.set(P.x+Math.sin(u.a+tt*.05)*u.r,P.y+u.y+Math.sin(tt*1.2+u.ph)*.8,P.z+Math.cos(u.a+tt*.05)*u.r)})})}

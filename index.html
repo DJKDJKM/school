@@ -1321,6 +1321,7 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
+  else if(m.t==='dgl'){DG_TOP=Array.isArray(m.top)?m.top.slice(0,5):[];drawDgBoard()}
   else if(m.t==='fw'){if(typeof m.x==='number'&&typeof m.z==='number')fireworkAt(v3(m.x,0,m.z),m.s|0)}
   else if(m.t==='sl'){const o=NET.others.get(m.id);if(o){o.sleep=!!m.on;if(o.model&&!o.sleep)o.model.rotation.x=0}}
   else if(m.t==='jp'){const o=NET.others.get(m.id);if(o){const f=m.f|0;if(f===5){o.jv=-34;o.flip=0;o.model&&o.model.rotation.set(0,0,0)}else if(f>=1&&f<=4){o.jv=11.5;o.flip=1;o.flipK=f}else{o.jv=f===7?19:12;o.jy=Math.max(o.jy||0,.001);if(f===7){o.flip=1;o.flipK=7}}}}
@@ -1895,7 +1896,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildRainbow();buildNight();buildDive();{let l=0;G.anim.push(t=>{const dt=Math.min(.1,t-(l||t));l=t;diveTick(t,dt)})}buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildRainbow();buildNight();buildDive();buildDungeon();buildLemonade();{let l=0;G.anim.push(t=>{const dt=Math.min(.1,t-(l||t));l=t;diveTick(t,dt)})}buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -4466,6 +4467,67 @@ function diveTick(t,dt){const P=G.P.position,a=areaAt(P),atSea=a&&a.sea&&!onRope
   const V=vf(),got=V.dchest||(V.dchest={});G.diveChests.forEach((s,k)=>{s.visible=false;if(!on)return;const cx=Math.round(P.x/40)*40+((k%2)?40:0)-20,cz=Math.round(P.z/40)*40+((k>>1)?40:0)-20,key=cx+':'+cz;
     if(got[key])return;const q=mulberry(hashStr('ch'+key));s.position.set(cx+q()*30-15,-10.2,cz+q()*30-15);s.visible=true;
     if(Math.hypot(s.position.x-P.x,s.position.z-P.z)<2.2){got[key]=1;const n=Object.keys(got).length;if(n<=12){S.gems+=6;renderHeader()}save(true);puff(s.position,0,'💎',8,3);jingle([659,880,1175]);toast(n<=12?`🧰 Sunken treasure! +6 💎 (${n} today)`:'🧰 Sunken treasure! (no more gems today, but keep exploring)')}})}
+
+// ================= 🏰 maths dungeon and 🍋 lemonade stand =================
+const gradeQ=()=>{const i=myG()-1,zs=WORLDS[i].zones,z=pick(zs);return qFor(z,level(z[0]))};
+// 🏰 a new dungeon every day (the same one for everybody): doors, traps, a key chest and a boss. Fastest runs go on the class board
+const DROOMS=[['door','🚪','A locked door! The lock is a maths puzzle.'],['trap','🕳️','A trap floor! Answer quickly or you fall in (and lose a ❤️).'],['key','🗝️','A treasure chest with a key inside.'],
+  ['door','🧱','A wall of moving bricks blocks the way.'],['trap','🔥','Fire jets! Answer to switch them off (or lose a ❤️).'],['bats','🦇','A swarm of bats! Answer to scare them away.']];
+function buildDungeon(){const p=freeSpot(66,homeAng(0)+.55,5),g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);G.scene.add(g);
+  g.add(mesh(BOX(8,6,6),mat('#7a7a86'),0,3,-1));[-3.2,3.2].forEach(x=>{g.add(mesh(CYL(1,1.1,8,8),mat('#8a8a96'),x,4,1.6));g.add(mesh(CONE(1.3,2,8),mat('#5a3fb0'),x,9,1.6))});
+  g.add(mesh(BOX(2.6,3.6,.3),mat('#1a1420'),0,1.8,2.05));const sk=sprite('💀',1.4);sk.position.set(0,4.6,2.3);g.add(sk);
+  addSolid(p.x,p.z,4.5);const l=labelSprite('🏰 Maths dungeon');l.position.copy(p).setY(11.5);l.scale.multiplyScalar(.65);G.scene.add(l);
+  G.staticTriggers.push({id:'dungeon',kind:'vfun',go:'🏰 Enter the maths dungeon',fn:openDungeon,pos:p.clone().add(polar(5.2,g.rotation.y)),r:2})}
+function openDungeon(){const rr=mulberry(hashStr('dg'+today())),rooms=[];for(let k=0;k<6;k++)rooms.push(DROOMS[Math.floor(rr()*DROOMS.length)]);rooms.push(['boss','🐲','The dungeon boss! Answer 3 in a row to win.']);
+  if(DG&&DG.on)return;netSend({t:'dgq'});
+  openModal(`<div class="center"><div class="big">🏰</div><h2 style="margin:0">The maths dungeon</h2><p>Today's dungeon has <b>7 rooms</b>: doors, traps, a key chest and a boss at the end. You have <b>❤️❤️❤️</b>. Be quick: the fastest runs go on the board!</p>
+    ${S.dgBest?`<p class="dim">Your best time: <b>${(S.dgBest/1000).toFixed(1)} s</b></p>`:''}<div id="dgBoard" class="card dim">🏆 Loading today's fastest runs…</div>
+    <div class="row" style="justify-content:center"><button class="btn alt" id="dgNo">Not now</button><button class="btn gold" id="dgGo">⚔️ Enter!</button></div></div>`);
+  drawDgBoard();$('#dgNo').onclick=()=>closeModal();$('#dgGo').onclick=()=>{DG={on:1,rooms,i:0,hearts:3,keys:0,t0:Date.now(),boss:0};dgRoom()}}
+let DG=null,DG_TOP=null;
+function drawDgBoard(){const b=$('#dgBoard');if(!b)return;b.innerHTML=DG_TOP&&DG_TOP.length?`<b>🏆 Today's fastest runs</b><br>${DG_TOP.map((r,k)=>`${['🥇','🥈','🥉'][k]||(k+1)+'.'} ${mesc(r.n)} · ${(r.ms/1000).toFixed(1)} s`).join('<br>')}`:'🏆 No runs yet today. Be the first!'}
+function dgRoom(){const [kind,em,txt]=DG.rooms[DG.i],q=gradeQ(),secs=Math.round((Date.now()-DG.t0)/1000);
+  openModal(`<div class="qtop"><span>🏰 Room ${DG.i+1}/7</span><span class="dim">${'❤️'.repeat(DG.hearts)}${'🖤'.repeat(3-DG.hearts)} · 🗝️ ${DG.keys} · ⏱️ ${secs}s</span></div>
+    <div class="center"><div class="big">${em}</div><p style="font-size:18px">${kind==='boss'?`${txt} <b>${DG.boss}/3</b>`:txt}</p></div>
+    <div class="card">${exampleHtml(q)}<div class="choices" style="margin-top:10px">${q.choices.map((c,k)=>`<button class="ch" data-dg="${k}">${c}</button>`).join('')}</div><div id="dgfb"></div></div>
+    <div class="center"><button class="btn alt" id="dgQuit">Run away (give up)</button></div>`);
+  $('#dgQuit').onclick=()=>{DG=null;closeModal();toast('🏃 You ran out of the dungeon. Try again any time!')};
+  document.querySelectorAll('[data-dg]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.dg]===String(q.ans);document.querySelectorAll('[data-dg]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.dg]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
+    let msg='';if(ok){beep(880,.1);if(kind==='key')DG.keys++;if(kind==='boss'){DG.boss++;msg=DG.boss>=3?'🐲 The boss is beaten!':'💥 Hit!'}else msg={door:'🚪 The door swings open!',trap:'😅 You jump over the trap!',key:'🗝️ You got a key!',bats:'🦇 The bats fly away!'}[kind]}
+    else{beep(180,.25,'sawtooth',.06);if(kind==='trap'||kind==='boss'){DG.hearts--;msg=kind==='boss'?'🐲 The boss hits you! −1 ❤️':'💥 Ouch! −1 ❤️'}else msg='❌ Not that one… try the next question.';if(kind==='boss')DG.boss=0}
+    const lost=DG.hearts<=0,won=kind==='boss'&&DG.boss>=3;
+    $('#dgfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${msg}${q.explain?'<br>'+q.explain:''}</div><div class="center"><button class="btn" id="dgNext">${lost?'😵 Out…':won?'🏆 Finish!':'Next →'}</button></div>`;
+    $('#dgNext').onclick=()=>{if(lost){DG=null;closeModal();toast('😵 You ran out of hearts! The dungeon kicks you out. Try again!');return}
+      if(won)return dgWin();if(ok&&kind!=='boss')DG.i++;else if(ok&&kind==='boss'){}if(DG.i>=7)return dgWin();dgRoom()}})}
+function dgWin(){const ms=Date.now()-DG.t0,best=!S.dgBest||ms<S.dgBest,V=vf(),first=!V.dungeon;if(best)S.dgBest=ms;if(first){V.dungeon=1;S.gems+=25+DG.keys*5+DG.hearts*5}save(true);renderHeader();
+  netSend({t:'dg',ms});confetti(50,['🏆','🗝️','💎']);jingle([523,659,784,1047,1319]);
+  openModal(`<div class="center"><div class="big">🏆</div><h2 style="margin:0">You escaped the dungeon!</h2><p style="font-size:20px">⏱️ <b>${(ms/1000).toFixed(1)} seconds</b>${best?' · 🎉 your best ever!':''}</p>
+    <p>${first?`+${25+DG.keys*5+DG.hearts*5} 💎 (25 + ${DG.keys} keys + ${DG.hearts} hearts left)`:'You already won gems today. Go again to beat your time!'}</p><div id="dgBoard" class="card dim">🏆 Loading…</div><button class="btn" id="dgOk">Yay!</button></div>`);
+  DG=null;setTimeout(()=>{netSend({t:'dgq'})},600);drawDgBoard();$('#dgOk').onclick=()=>closeModal()}
+// 🍋 the lemonade stand: serve customers and give the right change
+function buildLemonade(){const p=freeSpot(54,homeAng(6)+.5,3),g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);G.scene.add(g);
+  g.add(mesh(BOX(3.4,1.2,1.4),mat('#ffd166'),0,.6,0),mesh(BOX(3.6,.1,1.6),mat('#ffffff'),0,1.25,0));[-1.6,1.6].forEach(x=>g.add(mesh(CYL(.08,.08,2.6,5),mat('#8a5a33'),x,1.3,-.5)));
+  const aw=mesh(BOX(3.8,.15,1.8),mat('#ff5d6c'),0,2.6,-.1);aw.rotation.x=-.25;g.add(aw);const jug=sprite('🍋',1.2);jug.position.set(-.8,1.9,0);g.add(jug);const cup=sprite('🥤',1);cup.position.set(.8,1.8,0);g.add(cup);
+  addSolid(p.x,p.z,2);const l=labelSprite('🍋 Lemonade stand');l.position.copy(p).setY(4.2);l.scale.multiplyScalar(.55);G.scene.add(l);
+  G.staticTriggers.push({id:'lemon',kind:'vfun',go:'🍋 Run the lemonade stand',fn:openLemonade,pos:p.clone().add(polar(2.6,g.rotation.y+Math.PI)),r:1.8})}
+function openLemonade(){const gr=S.grade===9?0:(S.grade||1),cust=['🧒','👵','🧑‍🚒','👩‍🍳','🧙','🤠','👨‍🚀','🧑‍🎨'],L={n:0,right:0,coins:0};
+  const money=c=>gr<=2?`${c}¢`:`$${(c/100).toFixed(2)}`;
+  const serve=()=>{if(L.n>=6)return done();L.n++;const who=pick(cust),price=gr<=1?pick([5,10]):gr<=2?pick([10,15,20,25]):pick([35,50,65,75,85,125,150]),cups=gr<=1?ri(1,3):ri(1,4),total=price*cups;
+    const paid=gr<=2?[50,100].find(v=>v>total)||100:[100,200,500,1000].find(v=>v>total),ans=paid-total;
+    const wrong=new Set();while(wrong.size<3){const d=pick([5,10,20,25,50,100])*(Math.random()<.5?-1:1);const v=ans+d;if(v>0&&v!==ans)wrong.add(v)}const ch=shuffle([ans,...wrong]);
+    openModal(`<div class="qtop"><span>🍋 Lemonade stand · customer ${L.n}/6</span><span class="dim">✅ ${L.right}</span></div>
+      <div class="center"><div class="big">${who}</div><p style="font-size:19px">"I'd like <b>${cups} cup${cups>1?'s':''}</b> of lemonade, please!"</p>
+      <p>One cup costs <b>${money(price)}</b>. They pay with <b>${money(paid)}</b>.</p><p style="font-size:18px"><b>How much change do you give back?</b></p></div>
+      <div class="choices">${ch.map((c,k)=>`<button class="ch" data-lm="${k}">${money(c)}</button>`).join('')}</div><div id="lmfb"></div>
+      <div class="center"><button class="btn alt" id="lmNo">Close the stand</button></div>`);
+    $('#lmNo').onclick=()=>{closeModal();if(L.right)done(true)};
+    document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{const ok=ch[+b.dataset.lm]===ans;document.querySelectorAll('[data-lm]').forEach(x=>{x.disabled=true;if(ch[+x.dataset.lm]===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');
+      if(ok){L.right++;beep(1046,.08);beep(1318,.1,'triangle',.08,.06)}else beep(200,.2,'sawtooth',.05);
+      $('#lmfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'😊 "Thank you!"':'😕 "Hmm, that\'s not right…"'} ${cups} × ${money(price)} = ${money(total)}. ${money(paid)} − ${money(total)} = <b>${money(ans)}</b> change.</div><div class="center"><button class="btn" id="lmNext">Next customer →</button></div>`;
+      $('#lmNext').onclick=serve})};
+  const done=quiet=>{const V=vf(),left=Math.max(0,12-(V.lemon||0)),g=Math.min(left,L.right*2);V.lemon=(V.lemon||0)+g;S.gems+=g;save(true);renderHeader();if(quiet&&!g)return;
+    openModal(`<div class="center"><div class="big">🍋</div><h2 style="margin:0">Stand closed!</h2><p style="font-size:18px">You served <b>${L.right}/${L.n}</b> customers the right change.</p><p>${g?`+${g} 💎`:'No more gems from lemonade today, but great maths practice!'}</p><button class="btn" id="lmOk">Done</button></div>`);$('#lmOk').onclick=()=>closeModal();if(L.right>=5)confetti(25,['🍋','💎'])};
+  serve()}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

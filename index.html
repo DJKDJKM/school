@@ -43,6 +43,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #useBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #modBar{position:fixed;left:12px;bottom:150px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;color:#fff;background:linear-gradient(90deg,#5a3fb0,#b03f9a);box-shadow:0 4px 14px #2b235055;cursor:pointer}#modBar span{opacity:.85;margin-left:4px}
 #flyBtns{position:fixed;right:16px;bottom:220px;z-index:7;display:flex;flex-direction:column;gap:10px}#flyBtns button{width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#ffffffdd;font-size:26px;touch-action:none;box-shadow:0 4px 12px #2b235044}
+#diveBtn{position:fixed;left:12px;bottom:240px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;background:#5ec8ffee;color:#05324a;box-shadow:0 4px 14px #2b235044;cursor:pointer}
 #rideBtn{position:fixed;left:12px;bottom:196px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;background:#ffffffee;color:#2b2350;box-shadow:0 4px 14px #2b235044;cursor:pointer}#rideBtn span{opacity:.6}
 #goBtn{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:7;font-size:19px;padding:12px 22px;box-shadow:0 6px 20px #2b235055;animation:goPop .25s ease-out}@keyframes goPop{from{transform:translateX(-50%) scale(.6)}}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
@@ -260,7 +261,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="moreBtn"><span>☰</span>More</button>
 </div>
 <div id="emotes"><button id="fwBtn" class="roundb" title="Firework (F)">🎆</button><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>F</b> = firework 🎆, <b>K</b> = selfie 🤳, <b>T</b> = pet trick, <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>F</b> = firework 🎆, <b>B</b> = dive 🤿 (at sea), <b>K</b> = selfie 🤳, <b>T</b> = pet trick, <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -1894,7 +1895,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildRainbow();buildNight();buildDive();{let l=0;G.anim.push(t=>{const dt=Math.min(.1,t-(l||t));l=t;diveTick(t,dt)})}buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -1913,7 +1914,7 @@ function initWorld(){
     v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);plane.constant=-G.P.position.y;
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
-  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(!e.repeat){const kk=e.key.toLowerCase();if(kk==='f')launchFirework();if(kk==='k')selfie();if(kk==='t')petTrick()}if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(!e.repeat){const kk=e.key.toLowerCase();if(kk==='f')launchFirework();if(kk==='b')diveToggle();if(kk==='k')selfie();if(kk==='t')petTrick()}if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
     if(e.key===' '&&!e.repeat)doJump();if(e.key.toLowerCase()==='p'&&!e.repeat)takePhoto();if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
@@ -2328,7 +2329,7 @@ function seaMonsters(i,z,zone,T,rng){const n=7;for(let k=0;k<n;k++){const [em,na
 G.monCool=0;
 function monTick(t,dt){if(!G.mons.length||!G.P)return;const P=G.P.position,pa=areaAt(P),atSea=pa&&pa.sea&&!pa.ocean&&!onRope(P)&&P.y>-5,now=performance.now();
   for(const m of G.mons){const dx=m.c.x-P.x,dz=m.c.z-P.z,far=dx*dx+dz*dz>260*260;m.sp.visible=!far&&isOpen(m.i)&&now>m.gone;if(!m.sp.visible)continue;
-    const home=m.c.clone().add(polar(m.R,m.a+=m.spd*dt)),d=Math.hypot(m.pos.x-P.x,m.pos.z-P.z),hunt=atSea&&!(flyingRide()&&G.alt>6)&&now>G.monCool&&d<26&&home.distanceTo(P)<45&&!modalOpen();
+    const home=m.c.clone().add(polar(m.R,m.a+=m.spd*dt)),d=Math.hypot(m.pos.x-P.x,m.pos.z-P.z),hunt=atSea&&!G.dive&&!(flyingRide()&&G.alt>6)&&now>G.monCool&&d<26&&home.distanceTo(P)<45&&!modalOpen();
     m.chase=hunt?Math.min(1,m.chase+dt*1.5):Math.max(0,m.chase-dt*.6);
     const want=m.chase>0?home.lerp(P,m.chase):home;m.pos.x+=(want.x-m.pos.x)*Math.min(1,dt*(m.chase?1.6:3));m.pos.z+=(want.z-m.pos.z)*Math.min(1,dt*(m.chase?1.6:3));
     m.sp.position.set(m.pos.x,.6+Math.abs(Math.sin(t*3+m.R))*(m.chase?.9:.35),m.pos.z);
@@ -2878,9 +2879,9 @@ function tick(){
       if(t-G.lockMsgT>2.5){G.lockMsgT=t;toast("🔮 A magic wall! Fix 🧌 Grumble's bridge to reach the treasure islet.")}}
     P.position.copy(nx);P.rotation.y=Math.atan2(mv.x,mv.z)}
   const gy=riding?P.position.y:groundY(P.position);P.position.y+=Math.abs(gy-P.position.y)>6?gy-P.position.y:(gy-P.position.y)*Math.min(1,dt*14);
-  const boat=(areaAt(P.position)||{}).sea&&!onRope(P.position)&&!flyR;G.boat.visible=!!boat;
+  const boat=(areaAt(P.position)||{}).sea&&!onRope(P.position)&&!flyR;G.boat.visible=!!boat&&!G.dive;
   if(boat){G.boat.position.y=Math.sin(t*2.2)*.08;G.boat.rotation.z=Math.sin(t*1.7)*.04}
-  const base=boat?(shipOf()==='speed'?.55:.68):rideTick(t,dt,boat);
+  const base=boat?(G.dive?-7.5:(shipOf()==='speed'?.55:.68)):rideTick(t,dt,boat);
   animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance&&!moving){danceAnim(G.model,G.danceSt,t,dt,base);if(SET.motion&&t-(G.noteT||0)>.42){G.noteT=t;showNote(G.P)}}else{if(G.dance){G.dance=0;danceEnd(G.model)}G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
   if(!boat&&!G.dance&&onRope(P.position)&&areaAt(P.position)&&areaAt(P.position).sea)G.model.rotation.z=Math.sin(t*6)*.08*(moving?1:.4);else if(!G.dance)G.model.rotation.z=0;
   jumpTick(dt);fxTick(dt);monTick(t,dt);sleepTick(t,dt,moving);rollTick(dt);{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
@@ -2903,8 +2904,8 @@ function tick(){
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
-  G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;const sfy=G.selfieT&&performance.now()<G.selfieT;if(sfy){const fw=v3(Math.sin(P.rotation.y),0,Math.cos(P.rotation.y));want.copy(P.position).addScaledVector(fw,5.5);want.y=P.position.y+2.6+camUp}
-  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));if(sfy)G.cam.lookAt(P.position.x,P.position.y+1.7+camUp,P.position.z);else G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
+  G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;if(G.dive)want.copy(P.position).add(v3(0,-4.5,10*zm));const sfy=G.selfieT&&performance.now()<G.selfieT;if(sfy){const fw=v3(Math.sin(P.rotation.y),0,Math.cos(P.rotation.y));want.copy(P.position).addScaledVector(fw,5.5);want.y=P.position.y+2.6+camUp}
+  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));if(G.dive)G.cam.lookAt(P.position.x,P.position.y-6,P.position.z);else if(sfy)G.cam.lookAt(P.position.x,P.position.y+1.7+camUp,P.position.z);else G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
   {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600&&!G.inDream&&!G.inHome){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
     if(rr>VIP_R-1200)vipNear(rr)}
@@ -3517,7 +3518,7 @@ function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).le
   if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
   else if(p<.9){c.copy(SKY.night);dark=1}else{const u=(p-.9)/.1;u<.5?L(SKY.night,SKY.dawn,u*2):L(SKY.dawn,SKY.day,u*2-1);dark=1-u}return{c,dark}}
 function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%9)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
-function skyTick(){if(!G.scene||G.inCave)return;if(G.inDream){G.wasDream=true;const c=new THREE.Color('#e3c8ff');G.scene.background.copy(c);G.scene.fog.color.copy(c);G.scene.fog.near=60;G.scene.fog.far=220;return}if(G.wasDream!==undefined&&G.wasDream){G.scene.fog.near=(G.fogFar||430)*.35;G.scene.fog.far=G.fogFar||430}G.wasDream=false;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MODS[G.mod].skyC||(MODS[G.mod].skyC=new THREE.Color(MODS[G.mod].sky)),.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
+function skyTick(){if(!G.scene||G.inCave)return;if(G.inDream||G.dive){G.wasDream=true;const c=new THREE.Color(G.dive?'#0f3a5a':'#e3c8ff');G.scene.background.copy(c);G.scene.fog.color.copy(c);G.scene.fog.near=G.dive?4:60;G.scene.fog.far=G.dive?45:220;return}if(G.wasDream!==undefined&&G.wasDream){G.scene.fog.near=(G.fogFar||430)*.35;G.scene.fog.far=G.fogFar||430}G.wasDream=false;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MODS[G.mod].skyC||(MODS[G.mod].skyC=new THREE.Color(MODS[G.mod].sky)),.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
   G.scene.background.copy(c);G.scene.fog.color.copy(c);if(G.hemi)G.hemi.intensity=.78-.42*dark-(wx?.1:0);G.sun.intensity=.85-.7*dark-(wx?.25:0);
   // stars and moon at night
   if(!G.stars){const n=500,pos=new Float32Array(n*3);for(let k=0;k<n;k++){const v=v3(Math.random()-.5,Math.random()*.6+.15,Math.random()-.5).normalize().multiplyScalar(380);pos.set([v.x,v.y,v.z],k*3)}
@@ -4417,6 +4418,54 @@ function openTalent(){if(!S.team||!S.team.length){toast('🐾 Bring a pet! Put o
       openModal(`<div class="center"><div class="big">🧑‍⚖️🦉🐱</div><h2 style="margin:0">The judges say…</h2><div style="font-size:40px;font-weight:900;margin:8px 0">${sc.join(' · ')}</div><p style="font-size:18px">Total: <b>${tot}/30</b> ${tot>=27?'🏆 A star act!':tot>=21?'👏 Great show!':'😊 Nice try!'}</p>
         <p>${first?`+${tot} 💎 for today's show!`:'You already won gems today. Perform again just for fun!'}</p><button class="btn" id="tsOk">Bow 🙇</button></div>`);$('#tsOk').onclick=()=>closeModal()},4800)}};
   draw()}
+
+// ================= 🌈 rainbow pot of gold, 🌙 night creatures, 🤿 diving =================
+// 🌈 after it rains, a rainbow appears over one island for 6 minutes. Walk to its foot for the pot of gold
+const wxAt=slot=>SET.weather&&!(hashStr('wx'+slot)%9);
+function rainbowSlot(){const s=Math.floor(Date.now()/360000);return wxAt(s-1)&&!wxAt(s)?s:0}
+function buildRainbow(){const g=new THREE.Group();g.visible=false;G.scene.add(g);G.rbow=g;
+  ['#ff5d6c','#ff9f43','#ffd166','#7be0a8','#5ec8ff','#9b6bff'].forEach((c,k)=>{const r=mesh(new THREE.TorusGeometry(34-k*1.6,.8,6,48,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.75}),0,0,0,false);g.add(r)});
+  const pot=new THREE.Group();pot.add(mesh(CYL(1.1,.8,1.2,12),mat('#2b2b33'),0,.6,0));for(let k=0;k<9;k++)pot.add(mesh(ICO(.32,0),mat('#ffd166',{emissive:'#ffb627',emissiveIntensity:.6}),Math.sin(k)*.6,1.25+(k%3)*.15,Math.cos(k*1.7)*.6));
+  pot.position.set(34,0,0);g.add(pot);G.rpot=pot;const l=labelSprite('🌈 Pot of gold!');l.position.set(34,3.4,0);l.scale.multiplyScalar(.6);g.add(l);
+  G.anim.push(t=>{if(!G.P)return;const s=rainbowSlot();if(s!==G.rbS){G.rbS=s;if(s){const rr=mulberry(s);const open=[];G.isls.forEach((row,i)=>row.forEach(isl=>{if(isl&&isOpen(i))open.push(isl)}));
+        const isl=open.length?open[Math.floor(rr()*open.length)]:null;if(isl){const a=rr()*Math.PI*2,foot=isl.c.clone().add(polar(isl.r*.45,a));g.position.copy(foot).sub(v3(34,0,0).applyAxisAngle(v3(0,1,0),a));g.rotation.y=a;G.rbFoot=foot;
+          if(S.rainbow!==s)toast('🌈 A rainbow appeared over one of the islands! Find the pot of gold at its end.')}}}
+    g.visible=!!s&&!!G.rbFoot&&S.rainbow!==s&&!G.inDream&&!G.inHome;if(!g.visible)return;G.rpot.rotation.y=t;
+    const P=G.P.position;if(Math.hypot(P.x-G.rbFoot.x,P.z-G.rbFoot.z)<2.4){S.rainbow=s;S.gems+=30;save(true);renderHeader();confetti(40,['🌈','💰','✨']);jingle([523,659,784,1047,1319]);toast('🌈 You found the pot of gold! +30 💎')}})}
+// 🌙 at night, fireflies float around you and shy night creatures come out. Walk up to them to make friends
+const NIGHT=[['🦉','owl'],['🦊','fox'],['🦇','bat'],['🦔','hedgehog'],['🐸','frog'],['🦋','moth'],['🐌','snail'],['🦝','raccoon']];
+function buildNight(){G.flies=[];for(let k=0;k<18;k++){const s=sprite('✨',.55);s.material.color.set('#fff27a');s.visible=false;s.userData={a:Math.random()*7,r:3+Math.random()*16,y:.6+Math.random()*3,ph:Math.random()*6};G.scene.add(s);G.flies.push(s)}
+  G.nightC=[];for(let k=0;k<5;k++){const s=sprite('🦉',1.6);s.material.color.set('#c8e8ff');s.visible=false;G.scene.add(s);G.nightC.push(s)}
+  G.anim.push(t=>{if(!G.P)return;const dark=skyNow().dark,on=dark>.45&&G.P.position.y>-5&&!G.inDream&&!G.inHome&&!G.dive,P=G.P.position;
+    G.flies.forEach(s=>{s.visible=on;if(!on)return;const u=s.userData;s.position.set(P.x+Math.sin(u.a+t*.3)*u.r,P.y+u.y+Math.sin(t*2+u.ph)*.4,P.z+Math.cos(u.a+t*.3)*u.r);s.material.opacity=.4+.6*Math.abs(Math.sin(t*3+u.ph))});
+    const a=areaAt(P),land=a&&!a.sea;G.nightC.forEach((s,k)=>{if(!on||!land){s.visible=false;s.userData.p=null;return}
+      if(!s.userData.p||s.userData.p.distanceTo(P)>40){const q=P.clone().add(polar(12+Math.random()*16,Math.random()*Math.PI*2));const qa=areaAt(q);if(!qa||qa.sea||solidAt(q)){s.visible=false;return}const c=NIGHT[Math.floor(Math.random()*NIGHT.length)];
+        s.material.map=emojiTex(c[0]);s.material.needsUpdate=true;s.userData={p:q,c};s.position.copy(q).setY((qa.isl?heightAt(qa.isl,q):0)+.9)}
+      s.visible=true;s.position.y+=Math.sin(t*3+k)*.004;
+      if(Math.hypot(s.position.x-P.x,s.position.z-P.z)<1.8){const c=s.userData.c,V=vf(),seen=S.nightBook||(S.nightBook={});const isNew=!seen[c[0]];seen[c[0]]=1;s.userData.p=null;
+        if((V.night||0)<10){V.night=(V.night||0)+1;S.gems+=isNew?5:2}renderHeader();save(true);puff(s.position,0,'✨',6,2);beep(990,.08);beep(1320,.1,'triangle',.07,.07);
+        toast(`${c[0]} You made friends with a ${c[1]}!${isNew?` New in your night book! (${Object.keys(seen).length}/${NIGHT.length})`:''}`)}})})}
+// 🤿 diving: in your boat, press B (or 🤿) to dive under the sea. Find treasure, watch the fish, come up before your air runs out
+G.dive=0;
+function buildDive(){const fl=mesh(new THREE.CircleGeometry(90,32),mat('#1f4f7a'),0,-11,0,false);fl.rotation.x=-Math.PI/2;fl.visible=false;G.scene.add(fl);G.diveFloor=fl;
+  G.diveFish=[];['🐟','🐠','🐡','🐙','🦀','🪼','🐢','🦑','🐠','🐟'].forEach(e=>{const s=sprite(e,1.4);s.visible=false;s.userData={a:Math.random()*7,r:6+Math.random()*20,y:-9+Math.random()*6,sp:(Math.random()<.5?-1:1)*(.2+Math.random()*.3)};G.scene.add(s);G.diveFish.push(s)});
+  G.diveCoral=[];for(let k=0;k<14;k++){const s=sprite(pick(['🪸','🌿','🐚','🪨','🪸']),2);s.visible=false;G.scene.add(s);G.diveCoral.push(s)}
+  G.diveChests=[];for(let k=0;k<4;k++){const s=sprite('🧰',1.6);s.visible=false;G.scene.add(s);G.diveChests.push(s)}}
+function diveToggle(){if(G.dive){G.dive=0;$('#diveBtn')&&diveBtn();beep(660,.1);beep(990,.12,'triangle',.08,.08);toast('🌊 Splash! Back up for air.');return}
+  const a=G.P&&areaAt(G.P.position);if(!a||!a.sea||onRope(G.P.position)||flyingRide()){toast('🤿 Sail out to sea in your boat first, then dive!');return}
+  G.dive=G.clock.elapsedTime;G.diveSeen={};beep(300,.3,'sine',.1);puff(G.P.position,0,'🫧',10,3);toast('🤿 You dive under the sea! Find 🧰 treasure. Watch your 🫧 air. B to come up.');diveBtn()}
+function diveBtn(){let b=$('#diveBtn');const a=G.P&&areaAt(G.P.position),show=G.dive||(a&&a.sea&&!onRope(G.P.position)&&!flyingRide()&&G.P.position.y>-5);
+  if(!show){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='diveBtn';document.body.appendChild(b);b.onclick=()=>{diveToggle();b.blur()}}
+  const air=G.dive?Math.max(0,Math.ceil(40-(G.clock.elapsedTime-G.dive))):0;b.innerHTML=G.dive?`🫧 Air ${air}s · <b>Swim up</b> (B)`:'🤿 <b>Dive</b> (B)'}
+function diveTick(t,dt){const P=G.P.position,a=areaAt(P),atSea=a&&a.sea&&!onRope(P);if(G.dive&&(!atSea||t-G.dive>40)){if(t-G.dive>40)toast('🫧 Out of air! Up you go.');G.dive=0}
+  if(Math.floor(t*2)!==G.dbT){G.dbT=Math.floor(t*2);diveBtn()}
+  const on=!!G.dive;if(on){G.model.rotation.x=-1.1;G.wasDive=1}else if(G.wasDive){G.wasDive=0;G.model.rotation.x=0}G.diveFloor.visible=on;if(on)G.diveFloor.position.set(P.x,-11,P.z);
+  G.diveFish.forEach(s=>{s.visible=on;if(!on)return;const u=s.userData;u.a+=u.sp*dt;s.position.set(P.x+Math.sin(u.a)*u.r,u.y+Math.sin(t+u.r)*.3,P.z+Math.cos(u.a)*u.r)});
+  G.diveCoral.forEach((s,k)=>{s.visible=on;if(!on)return;const cx=Math.floor(P.x/12)*12,cz=Math.floor(P.z/12)*12,q=mulberry(hashStr(cx+':'+cz+':'+k));s.position.set(cx+(k%4-1.5)*12+q()*8,-10,cz+(Math.floor(k/4)-1.5)*12+q()*8)});
+  // treasure: each 40×40 patch of sea hides one chest (once a day)
+  const V=vf(),got=V.dchest||(V.dchest={});G.diveChests.forEach((s,k)=>{s.visible=false;if(!on)return;const cx=Math.round(P.x/40)*40+((k%2)?40:0)-20,cz=Math.round(P.z/40)*40+((k>>1)?40:0)-20,key=cx+':'+cz;
+    if(got[key])return;const q=mulberry(hashStr('ch'+key));s.position.set(cx+q()*30-15,-10.2,cz+q()*30-15);s.visible=true;
+    if(Math.hypot(s.position.x-P.x,s.position.z-P.z)<2.2){got[key]=1;const n=Object.keys(got).length;if(n<=12){S.gems+=6;renderHeader()}save(true);puff(s.position,0,'💎',8,3);jingle([659,880,1175]);toast(n<=12?`🧰 Sunken treasure! +6 💎 (${n} today)`:'🧰 Sunken treasure! (no more gems today, but keep exploring)')}})}
 
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.

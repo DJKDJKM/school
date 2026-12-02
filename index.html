@@ -57,6 +57,8 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .panelhead h2{margin:0}
 #mini{position:fixed;right:12px;top:72px;z-index:4;width:180px;height:180px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #2b235033;cursor:pointer;transition:width .2s,height .2s}
 #mini.big{width:min(420px,80vw);height:min(420px,80vw)}
+#sleepBtn{width:46px;height:46px;border-radius:50%;border:0;background:#ffffffee;font-size:24px;box-shadow:0 4px 12px #2b235033;cursor:pointer}
+#sleepShade{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,#1a1440 10%,#0a0820ee 90%);opacity:0;transition:opacity 1.2s}#sleepShade.on{opacity:.55}
 #emotes{position:fixed;left:12px;bottom:14px;z-index:4;display:flex;align-items:center;gap:6px}
 #emoteBtn{width:52px;height:52px;border-radius:50%;border:0;background:#ffffffe6;font-size:26px;box-shadow:0 6px 20px #2b235033}
 #emoteRow{display:none;gap:4px;background:#ffffffe6;border-radius:16px;padding:6px;box-shadow:0 6px 20px #2b235033}
@@ -257,8 +259,8 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="placeBtn"><span>🧭</span>Level check</button>
   <button id="moreBtn"><span>☰</span>More</button>
 </div>
-<div id="emotes"><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="emotes"><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -1318,6 +1320,7 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
+  else if(m.t==='sl'){const o=NET.others.get(m.id);if(o){o.sleep=!!m.on;if(o.model&&!o.sleep)o.model.rotation.x=0}}
   else if(m.t==='jp'){const o=NET.others.get(m.id);if(o){const f=m.f|0;if(f===5){o.jv=-34;o.flip=0;o.model&&o.model.rotation.set(0,0,0)}else if(f>=1&&f<=4){o.jv=11.5;o.flip=1;o.flipK=f}else{o.jv=f===7?19:12;o.jy=Math.max(o.jy||0,.001);if(f===7){o.flip=1;o.flipK=7}}}}
   else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8){o.dance=performance.now()+3400;o.danceSt=pick(DANCES)}}}
   else if(m.t==='gt'){const arr=(m.tot||{})[EV.id];const v=arr&&S.grade?arr[S.grade-1]:0;if(v!==TEAM_TOTAL){TEAM_TOTAL=v||0;renderHUD()}}
@@ -1353,6 +1356,7 @@ function netTick(t,dt){
     const oy=(o.mv&2)?CAVE_Y:groundY(v3(o.g.position.x,0,o.g.position.z)),sea=!(o.mv&2)&&oy<-.5;o.g.position.y=oy;
     const want=(o.look&&o.look.ship)||'dinghy';if(sea&&(!o.boat||o.boat.userData.ship!==want)){if(o.boat)o.g.remove(o.boat);o.boat=makeShip(want,'#5ec8ff');o.g.add(o.boat)}if(o.boat)o.boat.visible=sea;o.model.position.y=sea?(want==='speed'?.55:.68):0;
     animOf(o.model)(t+o.id,(o.mv&1)&&!sea?1:0);if(o.dance&&performance.now()<o.dance)danceAnim(o.model,o.danceSt||'spin',t,dt,o.lift||0);else{if(o.dance){o.dance=0;danceEnd(o.model)}o.model.rotation.y=0}
+    if(o.sleep&&o.model){o.model.rotation.x=-Math.PI/2;o.model.position.y=(o.lift||0)+.35;if(t-(o.zzT||0)>1.2){o.zzT=t;const z=sprite('💤',1);z.position.y=1.6;z.userData.t=1.2;o.g.add(z);(G.emotes||(G.emotes=[])).push(z)}}
     if(o.jy||o.jv){o.jv=(o.jv||0)-34*dt;o.jy=(o.jy||0)+o.jv*dt;if(o.jy<=0){o.jy=0;o.jv=0;o.flip=0;o.model.rotation.x=0;o.model.rotation.z=0}o.model.position.y=(o.lift||0)+o.jy;if(o.flip){o.flip=Math.max(0,o.flip-dt*1.9);if(o.flip)stuntPose(o.model,o.flipK||1,o.flip);else{o.model.rotation.x=0;o.model.rotation.z=0}}}
     let lead=o.g.position;o.petObjs.forEach((x,i)=>{if(jump)x.position.set(lead.x,0,lead.z+2);const w=v3(0,0,0).subVectors(x.position,lead);w.y=0;let go=0;
       if(w.length()>1.9){const ox=x.position.x,oz=x.position.z;w.setLength(1.9);x.position.x=lead.x+w.x;x.position.z=lead.z+w.z;const dx=x.position.x-ox,dz=x.position.z-oz;if(dx*dx+dz*dz>1e-6){x.rotation.y=Math.atan2(dx,dz);go=1}}
@@ -1908,7 +1912,7 @@ function initWorld(){
     v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);plane.constant=-G.P.position.y;
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
-  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();
     if(e.key===' '&&!e.repeat)doJump();if(e.key.toLowerCase()==='p'&&!e.repeat)takePhoto();if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
@@ -2721,6 +2725,15 @@ function drawMinimap(){const c=$('#mini');if(!c||!G.P)return;const big=c.classLi
   x.beginPath();x.moveTo(px+Math.sin(h)*9,py+Math.cos(h)*9);x.lineTo(px+Math.sin(h+2.5)*7,py+Math.cos(h+2.5)*7);x.lineTo(px+Math.sin(h-2.5)*7,py+Math.cos(h-2.5)*7);x.closePath();x.fill();x.stroke();
   x.restore();x.strokeStyle='#ffffff';x.lineWidth=4;x.beginPath();x.arc(o,o,W/2-2,0,7);x.stroke();
 }
+// ---- 😴 sleeping: lie down anywhere (button or N). Any move wakes you up. Sleep 15 seconds for a little bonus once a day ----
+G.sleep=0;
+function toggleSleep(force){const on=force!==undefined?force:!G.sleep;if(on===!!G.sleep)return;if(on&&(modalOpen()||G.ride||G.jumps))return;
+  G.sleep=on?G.clock.elapsedTime:0;G.target=null;let sh=$('#sleepShade');if(!sh){sh=document.createElement('div');sh.id='sleepShade';document.body.appendChild(sh)}sh.classList.toggle('on',on);
+  if(on){[392,330,262,330,392,330].forEach((f,k)=>beep(f,.5,'sine',.06,k*.55));toast('😴 Zzz… Sweet dreams! Move to wake up.')}else{G.model.rotation.set(0,0,0);beep(660,.1);beep(880,.12,'triangle',.08,.1)}
+  netSend({t:'sl',on:on?1:0})}
+function sleepTick(t,dt,moving){if(!G.sleep)return;if(moving||G.ride){toggleSleep(false);return}
+  G.model.rotation.x=-Math.PI/2;G.model.position.y+=.35;if(t-(G.zzT||0)>.9){G.zzT=t;const z=sprite('💤',1);z.position.set(.3,1.2,0);z.userData.t=1.2;G.P.add(z);(G.emotes||(G.emotes=[])).push(z)}
+  if(t-G.sleep>15&&!G.sleepDone){const d=today();if(S.sleptDay!==d){S.sleptDay=d;petsXP(5);warm(1);save(true);toast('☀️ What a nice nap! Your pets got +5 XP and your eggs +1 warmth.')}G.sleepDone=1}}
 // ---- 🛹 rides: broom, eagle, X-wing, speeder bike, jeep, teacup. V (or the ride button) hops on and off ----
 G.alt=0;
 const flyingRide=()=>{const r=rideOn();return !!(r&&RIDES[r].fly)};
@@ -2741,15 +2754,16 @@ function makeRide(id){const g=new THREE.Group(),A=(geo,c,x,y,z,o)=>{const m=mesh
   if(id==='teacup'){A(CYL(.95,.7,1,16),'#ffffff',0,-.05,0);A(CYL(.97,.97,.14,16),'#ff7ac3',0,.3,0);A(CYL(1.4,1.4,.1,18),'#ffffff',0,-.5,0);const h=A(new THREE.TorusGeometry(.32,.08,6,12),'#ffffff',1.05,.05,0);h.rotation.y=Math.PI/2}
   return g}
 function rideTick(t,dt,boat){const r=boat?null:rideOn();
-  if(r&&RIDES[r].fly&&!modalOpen()){const k=G.keys,up=k[' ']||G.flyUp,down=k.c||k.control||G.flyDown;if(up)G.alt=Math.min(70,G.alt+16*dt);else if(down)G.alt=Math.max(0,G.alt-20*dt)}
-  else G.alt=Math.max(0,G.alt-40*dt);if(G.rideId!==r){if(G.rideObj)G.P.remove(G.rideObj);G.rideObj=r?makeRide(r):null;if(G.rideObj)G.P.add(G.rideObj);G.rideId=r;rideBtn();if(r&&RIDES[r].fly&&!G.flyTip){G.flyTip=1;toast('🪽 You can fly! Hold <b>Space</b> (or ⬆️) to go up, <b>C</b> (or ⬇️) to come down. Up high you fly over everything!')}}
+  if(r&&RIDES[r].fly&&!modalOpen()){const k=G.keys,up=k[' ']||k.q||k.pageup||G.flyUp,down=k.c||k.z||k.control||k.pagedown||G.flyDown;if(up)G.alt=Math.min(70,G.alt+16*dt);else if(down)G.alt=Math.max(0,G.alt-20*dt)}
+  else G.alt=Math.max(0,G.alt-40*dt);if(G.rideId!==r){if(G.rideObj)G.P.remove(G.rideObj);G.rideObj=r?makeRide(r):null;if(G.rideObj)G.P.add(G.rideObj);G.rideId=r;rideBtn();if(r&&RIDES[r].fly&&!G.flyTip){G.flyTip=1;toast('🪽 You can fly! Hold <b>Space</b> or <b>Q</b> (or ⬆️) to go up, <b>C</b> or <b>Z</b> (or ⬇️) to come down. Up high you fly over everything!')}}
   if(!r)return 0;const R=RIDES[r],bob=R.fly?Math.sin(t*2)*.25:r==='teacup'?0:Math.sin(t*9)*.03,alt=R.fly?G.alt:0;G.rideObj.position.y=R.lift+alt+bob-(r==='broom'?.72:0);
   if(r==='teacup')G.rideObj.rotation.y+=dt*3;if(r==='eagle')G.rideObj.userData.wings.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*5)*.35);
-  if(R.fly&&SET.motion&&Math.random()<dt*8)puff(G.P.position,R.lift+alt-.4,r==='xwing'?'🔥':'✨',1,1);return R.lift+alt+bob}
+  if(R.fly&&SET.motion&&Math.random()<dt*8)puff(G.P.position,R.lift+alt-.4,r==='xwing'?'🔥':'✨',1,1);
+  if(R.fly){const m=Math.round(alt);if(m!==G.altShown){G.altShown=m;const s=$('#rideBtn span');if(s)s.textContent=`🪽 ${m} m · V`}}return R.lift+alt+bob}
 function flyBtns(){let f=$('#flyBtns');const on=flyingRide();if(!on){if(f)f.remove();return}if(f)return;f=document.createElement('div');f.id='flyBtns';f.innerHTML='<button id="flyU">⬆️</button><button id="flyD">⬇️</button>';document.body.appendChild(f);
   const hold=(id,k)=>{const b=$('#'+id);const on=e=>{e.preventDefault();G[k]=true},off=()=>{G[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,off))};hold('flyU','flyUp');hold('flyD','flyDown')}
-function rideBtn(){flyBtns();let b=$('#rideBtn');const r=S&&S.look&&S.look.ride;if(!r||!RIDES[r]){if(b)b.remove();return}
-  if(!b){b=document.createElement('button');b.id='rideBtn';document.body.appendChild(b);b.onclick=toggleRide}
+function rideBtn(){flyBtns();G.altShown=-1;let b=$('#rideBtn');const r=S&&S.look&&S.look.ride;if(!r||!RIDES[r]){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='rideBtn';document.body.appendChild(b);b.onclick=()=>{toggleRide();b.blur()}}
   const it=WARDROBE.ride.find(x=>x[0]===r);b.innerHTML=`${it[2]} ${rideOn()?'<b>Get off</b>':'<b>Ride</b>'} <span>(V)</span>`}
 function toggleRide(){const r=S.look&&S.look.ride;if(!r||!RIDES[r]){toast('🛹 Pick a ride in the 👕 Wardrobe first (🛹 Rides tab).');return}G.walk=!G.walk;beep(G.walk?440:660,.08);beep(G.walk?330:880,.1,'triangle',.08,.06);rideBtn()}
 addEventListener('keydown',e=>{if((e.key==='v'||e.key==='V')&&!modalOpen()&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))toggleRide()});
@@ -2824,7 +2838,7 @@ function tick(){
   const base=boat?(shipOf()==='speed'?.55:.68):rideTick(t,dt,boat);
   animOf(G.model)(t,moving&&!boat?1:0);if(G.dance&&performance.now()<G.dance&&!moving){danceAnim(G.model,G.danceSt,t,dt,base);if(SET.motion&&t-(G.noteT||0)>.42){G.noteT=t;showNote(G.P)}}else{if(G.dance){G.dance=0;danceEnd(G.model)}G.model.rotation.y=0;G.model.position.y=base+(boat?G.boat.position.y:0)}
   if(!boat&&!G.dance&&onRope(P.position)&&areaAt(P.position)&&areaAt(P.position).sea)G.model.rotation.z=Math.sin(t*6)*.08*(moving?1:.4);else if(!G.dance)G.model.rotation.z=0;
-  jumpTick(dt);fxTick(dt);monTick(t,dt);{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
+  jumpTick(dt);fxTick(dt);monTick(t,dt);sleepTick(t,dt,moving);if(!G.sleep)G.sleepDone=0;{if(SET.fps){G.fpsN=(G.fpsN||0)+1;G.fpsT=(G.fpsT||0)+dt;if(G.fpsT>=.5){$('#fps').textContent=Math.round(G.fpsN/G.fpsT)+' fps';G.fpsN=0;G.fpsT=0}}}
   if(G.hop){const u=(t-G.hop)/1.2;if(u>=1){G.hop=0;G.model.rotation.x=0}else{G.model.position.y+=Math.sin(u*Math.PI)*7;G.model.rotation.x=-u*Math.PI*2}}
   if(G.lastMoving&&!moving&&!boat)G.petHop=t;trailTick(t,dt,moving&&!boat);G.lastMoving=moving;netTick(t,dt);updateEmotes(dt);
   const inRm=P.position.y<ROOM_Y/2?(areaAt(P.position)||{}).r:null;
@@ -2844,7 +2858,7 @@ function tick(){
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
-  const camUp=flyingRide()?G.alt:0,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;
+  G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;
   G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
   {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
@@ -4308,7 +4322,7 @@ $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))ret
 
 // ================= boot =================
 $('#emoteRow').innerHTML=EMOTE_LIST.map((e,k)=>`<button data-em="${k}" title="Key ${k+1}">${e}</button>`).join('');
-$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');
+$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');$('#sleepBtn').onclick=e=>{toggleSleep();e.currentTarget.blur()};
 document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.dataset.em));
 const NICK_ADJ=['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];

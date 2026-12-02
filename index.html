@@ -1186,14 +1186,17 @@ const WARDROBE={
     ['bandana','Bandana','🧣',80],['beret','Beret','🎨',100],['catears','Cat ears','🐱',120],['mushroom','Mushroom cap','🍄',140],['chef','Chef hat','👨‍🍳',150],['antlerband','Antler headband','🦌',160],
     ['tophat','Top hat','🎩',200],['tiara','Tiara','👸',220],['propeller','Propeller cap','🚁',250],['viking','Viking helmet','⛑️',260],
     ['halo','Halo','😇',{need:'streak',n:20,txt:'Get 20 right in a row'}],['astronaut','Astronaut helmet','👩‍🚀',{need:'bosses',n:3,txt:'Beat 3 grade bosses'}],
-    ['hard','Hard hat','⛑️',{need:'bosses',n:2,txt:'Beat 2 bosses'}],['crown','Crown','👑',{need:'bosses',n:4,txt:'Beat 4 bosses'}]],
+    ['hard','Hard hat','⛑️',{need:'bosses',n:2,txt:'Beat 2 bosses'}],['crown','Crown','👑',{need:'bosses',n:4,txt:'Beat 4 bosses'}],
+    ['sortinghat','Sorting Hat','🎩',{need:'mod',mod:'hp',gems:400}],['safarihat','Park ranger hat','🤠',{need:'mod',mod:'jp',gems:300}],['madhat','Mad Hatter\'s hat','🎩',{need:'mod',mod:'alice',gems:450}]],
   glasses:[['none','No glasses','🙂',0],['round','Round glasses','👓',0],['sun','Sunglasses','🕶️',80],['nerd','Thick frames','🤓',60],['goggles','Goggles','🥽',120],['monocle','Monocle','🧐',150],['aviator','Aviators','🛩️',180],['pixel','Pixel shades','😎',200],['star','Star glasses','🤩',{need:'streak',n:10,txt:'Get 10 right in a row'}]],
   back:[['none','Nothing','🙂',0],['backpack','Backpack','🎒',0],['scarf','Scarf','🧣',80],['cape','Hero cape','🦸',200],['shell','Turtle shell','🐢',150],['kite','Kite','🪁',160],['balloons','Balloon bunch','🎈',180],['butterfly','Butterfly wings','🦋',220],
     ['dragonwings','Dragon wings','🐉',{need:'guardians',n:12,txt:'Beat 12 guardians'}],['angel','Angel wings','👼',{need:'treasures',n:20,txt:'Find 20 treasures'}],
-    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:6,txt:'Beat 6 bosses'}],['elfcloak','Elven cloak of Lórien','🍃',{need:'mod',mod:'lotr',gems:300}]],
+    ['wings','Fairy wings','🧚',{need:'treasures',n:10,txt:'Find 10 hidden treasures'}],['jetpack','Jetpack','🚀',{need:'bosses',n:6,txt:'Beat 6 bosses'}],['elfcloak','Elven cloak of Lórien','🍃',{need:'mod',mod:'lotr',gems:300}],
+    ['broom','Firebolt broomstick','🧹',{need:'mod',mod:'hp',gems:500}],['gryffscarf','Gryffindor scarf','🧣',{need:'mod',mod:'hp',gems:250}],['jedirobe','Jedi robe','🟫',{need:'mod',mod:'sw',gems:350}]],
   hand:[['none','Nothing','🙂',0],['book','Book','📕',50],['icecream','Ice cream','🍦',60],['flowerhand','Flower','🌷',60],['flag','Flag','🚩',70],['balloon','Balloon','🎈',80],['paintbrush','Paintbrush','🖌️',90],
     ['lantern','Lantern','🏮',140],['telescope','Telescope','🔭',180],['wand','Magic wand','🪄',200],['trophy','Team Trophy','🏆',{need:'team',txt:'Your grade reaches the 🥇 Gold team goal'}],
-    ['elfbow','Legolas\'s bow','🏹',{need:'mod',mod:'lotr',gems:400}],['glowsword','Sting (glowing sword)','🗡️',{need:'mod',mod:'lotr',gems:450}],['crystalstaff','Gandalf\'s staff','🪄',{need:'mod',mod:'lotr',gems:350}]],
+    ['elfbow','Legolas\'s bow','🏹',{need:'mod',mod:'lotr',gems:400}],['glowsword','Sting (glowing sword)','🗡️',{need:'mod',mod:'lotr',gems:450}],['crystalstaff','Gandalf\'s staff','🪄',{need:'mod',mod:'lotr',gems:350}],
+    ['elderwand','Elder Wand','🪄',{need:'mod',mod:'hp',gems:400}],['lightsaber','Lightsaber','⚔️',{need:'mod',mod:'sw',gems:500}],['ambercane','Amber cane','🦟',{need:'mod',mod:'jp',gems:350}],['pocketwatch','White Rabbit\'s pocket watch','⏱️',{need:'mod',mod:'alice',gems:300}]],
   trail:[['none','No trail','🙂',0],['sparkle','Sparkles','✨',100],['hearts','Hearts','💖',100],['bubbles','Bubbles','🫧',150],['notes','Music notes','🎵',150],['paws','Paw prints','🐾',100],['leaves','Leaves','🍃',100],['snow','Snowflakes','❄️',120],['stars','Stars','⭐',150],['confetti','Confetti','🎊',150],
     ['zap','Lightning','⚡',{need:'guardians',n:24,txt:'Beat 24 guardians'}],
     ['rainbow','Rainbow','🌈',{need:'bosses',n:9,txt:'Beat all 9 bosses'}],
@@ -1210,7 +1213,7 @@ const EYES=['#2b2350','#5a3a21','#2f6fdc','#2fbf71','#8a63d2','#ff7ac3','#6b7488
   HEIGHTS=[['small','Small'],['normal','Normal'],['tall','Tall']],PATTERNS=[['none','Plain'],['stripes','Stripes'],['dots','Dots'],['star','Star'],['heart','Heart']],PCOLS=['#ffffff','#2b2350','#ffd166','#ff5d6c','#5ec8ff','#2fbf71'];
 function progressCount(need){return need==='vip'?(S.vip?1:0):need==='story'?((S.saga&&S.saga.ch)||0):need==='logbook'?(S.logp||0):need==='guardians'?Object.values(S.zp||{}).filter(v=>v>=PER).length:need==='bosses'?S.progress.filter(p=>p>=BOSS_DONE).length:need==='treasures'?Object.keys(S.found||{}).length:need==='streak'?S.bestStreak:S.placed?1:0}
 function itemState(slot,it){const price=it[3];if(price===0||S.owned[slot+':'+it[0]])return{own:true};
-  if(price.need==='mod'){const M=MODS[price.mod];return modNow()===price.mod?{own:false,price:price.gems}:{own:false,locked:true,txt:`Only during the ${M.icon} ${M.name} mod${it[0]==='elfbow'?' (or destroy the One Ring 💍🌋)':''}`,have:0,n:1}}
+  if(price.need==='mod'){const M=MODS[price.mod];return modNow()===price.mod?{own:false,price:price.gems}:{own:false,locked:true,txt:`Only during the ${M.icon} ${M.name} mod${M.q&&M.q.reward===slot+':'+it[0]?` (or win it in the ${M.q.em} quest)`:''}`,have:0,n:1}}
   if(price.need==='event'){const ev=EVENTS[price.ev],now=price.ev===EV.key;return{own:false,locked:true,txt:now?`Win it in this month's ${ev.icon} ${ev.name} quest`:`Only from the ${ev.icon} ${ev.name} event`,have:now?Math.min(evState().c,EVENT_GOAL):0,n:now?EVENT_GOAL:1}}
   if(typeof price==='number')return{own:false,price};const have=progressCount(price.need),n=price.n||1;
   if(have>=n){S.owned[slot+':'+it[0]]=true;return{own:true,earned:true}}return{own:false,locked:true,txt:price.txt,have:Math.min(have,n),n}}
@@ -1535,7 +1538,7 @@ function makeHuman(o={}){
     if(o.ears==='pointy')[-1,1].forEach(k=>{const e=M(H,CONE(.08,.3,4),sk,k*.38,.08,0);e.rotation.z=-k*1.2});
     const hc=o.hair||'#3b2a20';
     // hats that cover the top of the head: spiky hair and mohawks tuck in, buns hide, an afro squashes down
-    const covered=['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(o.hat);
+    const covered=['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','madhat','sortinghat','safarihat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(o.hat);
     const hs=covered&&['spiky','mohawk'].includes(o.hairStyle)?'short':o.hairStyle;
     if(hs==='short'||hs==='long'||hs==='bun'){M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.75,1);if(hs==='long')M(H,BOX(.66,.6,.2),hc,0,-.25,-.22);if(hs==='bun'&&!covered)M(H,ICO(.16,1),hc,0,.38,-.22)}
     if(hs==='spiky'||hs==='curly')M(H,ICO(.39,1),hc,0,.1,-.05).scale.set(1,.78,1);
@@ -1558,7 +1561,7 @@ function makeHuman(o={}){
     if(gl==='star')[-1,1].forEach(k=>{const st=makeStar();st.scale.setScalar(.15);st.position.set(k*.14,.05,.36);H.add(st)});
     if(o.horns)[-1,1].forEach(k=>{const h=M(H,CONE(.08,.4,5),'#f3e9d2',k*.25,.35,0);h.rotation.z=-k*.4});
   }
-  const hat=o.hat,afroUp=o.hairStyle==='afro'&&hat&&hat!=='none'&&!['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(hat)&&!robot&&!rock;
+  const hat=o.hat,afroUp=o.hairStyle==='afro'&&hat&&hat!=='none'&&!['cap','beanie','hard','bandana','propeller','viking','cowboy','wizard','witch','tophat','madhat','sortinghat','safarihat','chef','sunhat','santa','pirate','grad','turban','mushroom','cone','astronaut'].includes(hat)&&!robot&&!rock;
   const HH=pivot(H,0,afroUp?.24:0,0);if(afroUp)HH.scale.setScalar(1.25);
   if(hat==='cone'){const c=M(HH,CONE(.32,.7,6),o.hatC||'#3fae5a',0,.5,-.05);c.rotation.x=-.25}
   if(hat==='wizard'){M(HH,CYL(.55,.55,.05,8),o.hatC||'#5a47c9',0,.3,0);M(HH,CONE(.32,1,7),o.hatC||'#5a47c9',0,.8,-.05).rotation.x=-.2;M(HH,ICO(.06,0),'#ffd166',.12,.6,.24,{emissive:'#ffd166',emissiveIntensity:.8})}
@@ -1578,6 +1581,9 @@ function makeHuman(o={}){
   if(hat==='party'){M(HH,CONE(.22,.6,8),'#5ec8ff',0,.62,0);M(HH,new THREE.TorusGeometry(.17,.03,4,10),'#ffd166',0,.55,0).rotation.x=Math.PI/2;M(HH,ICO(.08,0),'#ff7ac3',0,.94,0)}
   if(hat==='bunnyears')[-1,1].forEach(k=>{const e=M(HH,ICO(.12,1),'#ffffff',k*.16,.62,-.05);e.scale.set(.7,2.6,.5);const n=M(HH,ICO(.07,1),'#ffb3c7',k*.16,.62,0);n.scale.set(.6,2.3,.3)});
   if(hat==='sunhat'){M(HH,CYL(.75,.75,.04,12),'#f2deb0',0,.28,0);M(HH,CYL(.32,.36,.3,10),'#f2deb0',0,.42,0);M(HH,CYL(.37,.37,.08,10),'#ff7ac3',0,.32,0)}
+  if(hat==='madhat'){M(HH,CYL(.55,.55,.05,12),'#2f8f5a',0,.3,0);M(HH,CYL(.36,.3,.8,12),'#2f8f5a',0,.72,0);M(HH,CYL(.37,.37,.12,12),'#e84a5f',0,.42,0);M(HH,BOX(.16,.2,.02),'#ffffff',.18,.5,.3)}
+  if(hat==='sortinghat'){M(HH,CYL(.6,.62,.05,10),'#6b4a2b',0,.3,0);const c=M(HH,CONE(.34,1.1,8),'#6b4a2b',0,.82,-.06);c.rotation.x=-.35;c.rotation.z=.2;M(HH,BOX(.3,.04,.02),'#3a2a1a',0,.6,.3)}
+  if(hat==='safarihat'){M(HH,CYL(.62,.62,.05,12),'#c9b37e',0,.3,0);M(HH,CYL(.33,.36,.32,12),'#c9b37e',0,.48,0);M(HH,CYL(.37,.37,.08,12),'#6b4a2b',0,.38,0)}
   if(hat==='tophat'){M(HH,CYL(.55,.55,.05,12),'#2b2350',0,.3,0);M(HH,CYL(.32,.32,.6,12),'#2b2350',0,.62,0);M(HH,CYL(.33,.33,.1,12),'#e84a5f',0,.38,0)}
   if(hat==='chef'){M(HH,CYL(.34,.32,.35,10),'#ffffff',0,.42,0);M(HH,ICO(.38,1),'#ffffff',0,.7,0).scale.y=.7}
   if(hat==='propeller'){M(HH,new THREE.SphereGeometry(.39,9,5,0,Math.PI*2,0,Math.PI/2),'#5ec8ff',0,.06,0);M(HH,CYL(.03,.03,.2,5),'#2b2350',0,.52,0);const pr=pivot(HH,0,.62,0);M(pr,BOX(.7,.03,.1),'#ff5d6c');M(pr,BOX(.1,.03,.7),'#ffd166');G.anim&&G.anim.push(t=>pr.rotation.y=t*14)}
@@ -1596,6 +1602,9 @@ function makeHuman(o={}){
   if(back==='backpack'){M(b,BOX(.5,.6,.25),o.packC||'#ff9f43',0,1.15,-.35);M(b,BOX(.4,.2,.08),shade(o.packC||'#ff9f43'),0,1,-.5);[-1,1].forEach(k=>M(b,BOX(.06,.6,.06),'#5a4636',k*.18,1.2,.08))}
   if(back==='scarf'){M(b,new THREE.TorusGeometry(.26,.08,5,12),'#e84a5f',0,1.52,0).rotation.x=Math.PI/2;const t=M(b,BOX(.14,.45,.06),'#e84a5f',.12,1.3,.25);t.rotation.z=.15}
   if(back==='elfcloak'){cape=pivot(b,0,1.55,-.25);M(cape,BOX(.8,1.35,.05),'#2f6b3a',0,-.66,-.02);const lf=M(cape,ICO(.08,0),'#9be07a',0,0,.1);lf.scale.set(1,1.6,.6)}
+  if(back==='jedirobe'){cape=pivot(b,0,1.55,-.25);M(cape,BOX(.85,1.4,.06),'#7a5a3a',0,-.68,-.02)}
+  if(back==='broom'){const br=pivot(b,0,1.1,-.38);br.rotation.z=.75;M(br,CYL(.04,.04,1.7,5),'#8a5a33',0,.1,0);M(br,CONE(.16,.5,8),'#d9b56a',0,-.95,0).rotation.x=Math.PI}
+  if(back==='gryffscarf'){M(b,new THREE.TorusGeometry(.26,.08,5,12),'#9b1c2c',0,1.52,0).rotation.x=Math.PI/2;const t=M(b,BOX(.14,.45,.06),'#9b1c2c',.12,1.3,.25);t.rotation.z=.15;[1.4,1.2].forEach(y=>M(b,BOX(.15,.05,.065),'#ffc72c',.12+(1.3-y)*.15,y,.25).rotation.z=.15)}
   if(back==='cape'){cape=pivot(b,0,1.5,-.25);M(cape,BOX(.75,1.1,.05),'#e84a5f',0,-.55,-.02);M(cape,ICO(.07,0),'#ffd166',0,0,.1)}
   if(back==='shell'){const sh=M(b,new THREE.SphereGeometry(.42,7,4,0,Math.PI*2,0,Math.PI/2),'#3f8f3a',0,1.1,-.25);sh.rotation.x=-Math.PI/2}
   if(back==='kite'){M(b,CYL(.01,.01,1.6,3),'#ffffff',.25,1.9,-.4).rotation.z=-.3;const kt=M(b,new THREE.OctahedronGeometry(.4,0),'#ff5d6c',.55,2.7,-.45);kt.scale.set(1,1.3,.1);wingP.push(pivot(b))}
@@ -1616,6 +1625,10 @@ function makeHuman(o={}){
     if(hand==='elfbow'){const bow=M(HP,new THREE.TorusGeometry(.42,.03,5,14,Math.PI),'#a0743c',0,.1,.12);bow.rotation.z=Math.PI/2;M(HP,CYL(.008,.008,.84,3),'#f2eee0',0,.1,.12);M(HP,ICO(.04,0),'#ffd166',0,.52,.12);M(HP,ICO(.04,0),'#ffd166',0,-.32,.12)}
     if(hand==='glowsword'){M(HP,CYL(.03,.03,.2,5),'#5a3a22',0,-.02,.12);M(HP,BOX(.26,.04,.06),'#ffd166',0,.09,.12);M(HP,BOX(.07,.75,.025),'#bfe9ff',0,.48,.12,{emissive:'#5ec8ff',emissiveIntensity:.9})}
     if(hand==='crystalstaff'){M(HP,CYL(.03,.035,1.5,6),'#e8e4da',0,.3,.12);M(HP,new THREE.OctahedronGeometry(.13,0),'#ffffff',0,1.12,.12,{emissive:'#dfe8ff',emissiveIntensity:1})}
+    if(hand==='elderwand'){const w=M(HP,CYL(.03,.018,.75,5),'#3a2a1f',0,.15,.12);w.rotation.x=.6;[0,.15,.3].forEach(k=>M(HP,ICO(.035,0),'#3a2a1f',0,.05+k*.8,.18+k*.45))}
+    if(hand==='lightsaber'){M(HP,CYL(.045,.045,.28,8),'#b9c2d4',0,0,.12);M(HP,CYL(.03,.03,1.15,8),'#bfe9ff',0,.7,.12,{emissive:'#2f9bff',emissiveIntensity:1.2})}
+    if(hand==='ambercane'){M(HP,CYL(.03,.03,1.3,6),'#2b2016',0,-.1,.12);M(HP,ICO(.11,1),'#ffb347',0,.6,.12,{emissive:'#ff9a1f',emissiveIntensity:.6})}
+    if(hand==='pocketwatch'){const w=M(HP,CYL(.13,.13,.04,14),'#ffd166',0,0,.18,{emissive:'#ffb627',emissiveIntensity:.3});w.rotation.x=Math.PI/2;M(HP,CYL(.11,.11,.045,14),'#ffffff',0,0,.19).rotation.x=Math.PI/2}
     if(hand==='wand'){M(HP,CYL(.025,.025,.6,5),'#2b2350',0,.15,.1).rotation.x=.6;const st=makeStar();st.scale.setScalar(.14);st.position.set(0,.4,.28);HP.add(st)}
     if(hand==='balloon'){M(HP,CYL(.006,.006,1.6,3),'#ffffff',0,.8,0);const bl=M(HP,ICO(.28,1),'#ff5d6c',0,1.75,0);bl.scale.y=1.2}
     if(hand==='icecream'){const c=M(HP,CONE(.1,.3,6),'#e8c46a',0,.05,.1);c.rotation.x=Math.PI;M(HP,ICO(.12,1),'#ffb3d1',0,.24,.1)}
@@ -3382,7 +3395,7 @@ function skyNow(){const p=dayPhase(),c=new THREE.Color(),L=(a,b,u)=>c.copy(a).le
   if(p<.6){c.copy(SKY.day);dark=0}else if(p<.7){const u=(p-.6)/.1;u<.5?L(SKY.day,SKY.dusk,u*2):L(SKY.dusk,SKY.night,u*2-1);dark=u}
   else if(p<.9){c.copy(SKY.night);dark=1}else{const u=(p-.9)/.1;u<.5?L(SKY.night,SKY.dawn,u*2):L(SKY.dawn,SKY.day,u*2-1);dark=1-u}return{c,dark}}
 function weatherNow(){const slot=Math.floor(Date.now()/360000);if(!SET.weather||hashStr('wx'+slot)%9)return null;const m=new Date().getMonth();return[11,0,1].includes(m)?'snow':'rain'}
-function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MOD_SKY,.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
+function skyTick(){if(!G.scene||G.inCave)return;const {c,dark}=skyNow(),wx=weatherNow();if(G.mod&&MODS[G.mod]&&MODS[G.mod].sky)c.lerp(MODS[G.mod].skyC||(MODS[G.mod].skyC=new THREE.Color(MODS[G.mod].sky)),.3);if(wx)c.lerp(SKY.grey,.35*(1-dark*.6));
   G.scene.background.copy(c);G.scene.fog.color.copy(c);if(G.hemi)G.hemi.intensity=.78-.42*dark-(wx?.1:0);G.sun.intensity=.85-.7*dark-(wx?.25:0);
   // stars and moon at night
   if(!G.stars){const n=500,pos=new Float32Array(n*3);for(let k=0;k<n;k++){const v=v3(Math.random()-.5,Math.random()*.6+.15,Math.random()-.5).normalize().multiplyScalar(380);pos.set([v.x,v.y,v.z],k*3)}
@@ -3872,71 +3885,134 @@ function openWish(){const V=vf();if(V.wish){toast('⛲ The well is resting. Come
     openModal(`<div class="center"><div class="big">✨</div><h2 style="margin:0">Your wish came true!</h2><p style="font-size:18px">${msg}</p>${hint}<button class="btn" id="wOk">Yay!</button></div>`);$('#wOk').onclick=()=>closeModal();confetti(15,['🪙','✨','💧'])}}
 
 // ================= 🎭 mods: the whole world turns into a book or movie world for an hour =================
-// They take turns every hour; the teacher can pick one in teacher.html (stored in the class Google Sheet).
-// Mod items can only be won or bought while their mod is on, but you keep them forever.
-// (Fan tribute for a free school game: character and place names only, no text, pictures or music from the books or films.)
+// They take turns every hour (with the normal game in between now and then); the teacher can pick one in teacher.html.
+// Each mod has landmarks in the village, its own sea monsters, a quest and items you can only get while it's on (you keep them forever).
+// (Fan tributes for a free school game: names and story ideas only, no text, pictures or music from the books or films.)
 const MODS={none:{name:'Normal',icon:'🌍'},
-  lotr:{name:'Lord of the Rings',icon:'💍',sky:'#ffb58a',about:'Middle-earth has come to the village! Find the One Ring and throw it into the fire of Mount Doom before the Eye of Sauron sees you. Visit Bag End, look up at the white tower of Minas Tirith, and watch out for orcs, goblins and the Watcher in the Water at sea.',
-    mons:[['👹','orc'],['🐉','fell beast'],['🐙','Watcher in the Water'],['👺','goblin'],['🧌','cave troll'],['🕷️','giant spider from Mirkwood']]}};
-const MOD_ROT=['lotr','none'];
+  lotr:{name:'Lord of the Rings',icon:'💍',sky:'#ffb58a',about:'Middle-earth has come to the village! Visit Bag End and Minas Tirith, keep away from the Eye of Sauron, and watch out for orcs and the Watcher in the Water at sea.',
+    mons:[['👹','orc'],['🐉','fell beast'],['🐙','Watcher in the Water'],['👺','goblin'],['🧌','cave troll'],['🕷️','giant spider from Mirkwood']],
+    q:{type:'carry',em:'💍',n:1,thing:'the One Ring',goal:'Mount Doom',go:'🌋 Throw the One Ring into the fire',reward:'hand:elfbow',
+      found:'You found the One Ring! It is far too dangerous to keep. Carry it to <b>🌋 Mount Doom</b> and throw it into the fire! 👁️ Hurry: the Eye of Sauron is watching…',
+      done:'The Ring is destroyed! The Eye of Sauron goes dark. Middle-earth is saved!'}},
+  hp:{name:'Harry Potter',icon:'⚡',sky:'#8f9cff',about:'The village is now a wizarding world! Hogwarts castle stands on the hill, there are Quidditch hoops and Hagrid\'s hut, and the sea is full of magical creatures.',
+    mons:[['🐍','basilisk'],['🕷️','Aragog'],['🐉','Hungarian Horntail'],['🧜','grindylow'],['👻','dementor'],['🦑','giant squid']],
+    q:{type:'catch',em:'🟡',thing:'the Golden Snitch',fly:true,speed:.2,reward:'back:broom',hint:'It zooms around the village. Jump (Space) when it flies low!',
+      done:'You caught the Golden Snitch! 150 points to your house!'}},
+  sw:{name:'Star Wars',icon:'🌌',sky:'#6f7fae',about:'A galaxy far, far away! An X-wing and the Millennium Falcon have landed in the village, the Death Star hangs in the sky, and the sea is full of droids and space creatures.',
+    mons:[['🛸','TIE fighter'],['🤖','battle droid'],['🐙','sarlacc'],['🦂','krayt dragon'],['👾','probe droid'],['🐗','Gamorrean guard']],
+    q:{type:'carry',em:'💾',n:3,thing:'the Death Star plans',goal:'the X-wing',go:'🚀 Give the plans to the pilot',reward:'hand:lightsaber',
+      found:'You found part of the Death Star plans!',done:'The plans are safe with the rebel pilot! The Death Star has a weak spot… May the Force be with you!'}},
+  jp:{name:'Jurassic Park',icon:'🦖',sky:'#9fe08a',about:'Welcome to Jurassic Park! Dinosaurs are loose in the village, there\'s a giant park gate and a hatchery lab, and prehistoric monsters swim in the sea.',
+    mons:[['🦖','T. rex'],['🦕','mosasaur'],['🐊','sarcosuchus'],['🦈','megalodon'],['🦎','velociraptor'],['🐢','archelon']],
+    q:{type:'carry',em:'🥚',n:5,thing:'dinosaur eggs',goal:'the hatchery lab',go:'🧪 Bring the eggs to the lab',reward:'hat:safarihat',
+      found:'A dinosaur egg! Keep it warm…',done:'All the eggs are safe in the hatchery lab! Life finds a way.'}},
+  alice:{name:'Alice in Wonderland',icon:'🎩',sky:'#ffb3e6',about:'Down the rabbit hole! Giant mushrooms, the Mad Hatter\'s tea party and the Queen\'s card soldiers have taken over the village.',
+    mons:[['🃏','card soldier'],['🐛','caterpillar'],['🐱','Cheshire Cat'],['🐉','Jabberwock'],['🦩','flamingo'],['🐇','March Hare']],
+    q:{type:'catch',em:'🐇',thing:'the White Rabbit',fly:false,speed:.35,reward:'hat:madhat',hint:'He\'s late, he\'s late! He runs away when you get close, so be quick.',
+      done:'You caught the White Rabbit! "Oh my ears and whiskers, how late it\'s getting!"'}}};
+const MOD_ROT=['lotr','hp','sw','none','jp','alice'];
 let MOD_PICK=null;   // the teacher's pick: {mod, until}
 const modNow=()=>MOD_PICK&&MOD_PICK.until>Date.now()&&MODS[MOD_PICK.mod]?MOD_PICK.mod:MOD_ROT[Math.floor(Date.now()/3600000)%MOD_ROT.length];
 const modEnds=()=>MOD_PICK&&MOD_PICK.until>Date.now()&&MODS[MOD_PICK.mod]?MOD_PICK.until:(Math.floor(Date.now()/3600000)+1)*3600000;
 function modSet(m){const was=modNow();MOD_PICK=m&&m.mod&&m.until>Date.now()?m:null;if(modNow()!==was)modApply()}
-const MOD_SKY=new THREE.Color('#ffb58a');
 G.mod='none';G.modG={};
-const modSolid=(x,z,r)=>SOLIDS.push({x,z,r,mod:'lotr'});   // only solid while the mod is on
-function buildMods(){const rng=mulberry(777),g=new THREE.Group();g.visible=false;G.scene.add(g);G.modG.lotr=g;
-  const lab=(t,p,y,s=.6)=>{const l=labelSprite(t,'#fff3dcee');l.position.copy(p).setY(y);l.scale.multiplyScalar(s);g.add(l)};
-  // 🏰 Minas Tirith: a tall white tower with a flag
-  {const p=freeSpot(64,homeAng(1)+.5,3.4),t=new THREE.Group();t.position.copy(p);
-    [[3.2,3.6,4,0],[2.6,3,4,4],[2,2.4,4,8]].forEach(([a,b,h,y])=>t.add(mesh(CYL(a,b,h,10),mat('#f4f1ea'),0,y+h/2,0)));t.add(mesh(CONE(2.2,3.5,10),mat('#e8e4da'),0,13.7,0),mesh(CYL(.06,.06,2.4,4),mat('#5a4636'),0,16.6,0));
-    const fl=mesh(BOX(1.4,.8,.05),new THREE.MeshLambertMaterial({color:'#2b2b33',side:THREE.DoubleSide}),.7,17.3,0);t.add(fl);g.add(t);modSolid(p.x,p.z,3.6);lab('🏰 Minas Tirith',p,19.5);G.anim.push(tt=>{if(g.visible)fl.rotation.y=Math.sin(tt*2)*.4})}
-  // 🌋 Mount Doom and the dark tower of Barad-dûr with the Eye of Sauron on top
-  const doom=freeSpot(88,homeAng(5)+.5,7);G.doom=doom;
-  {const v=mesh(CONE(7,10,12),mat('#3a2a2a'),doom.x,5,doom.z);g.add(v);const lava=mesh(CYL(1.8,1.8,.4,12),new THREE.MeshBasicMaterial({color:'#ff5a1a'}),doom.x,9.9,doom.z);g.add(lava);
-    const glow=new THREE.PointLight('#ff6a2a',1.4,40);glow.position.set(doom.x,12,doom.z);g.add(glow);modSolid(doom.x,doom.z,6.2);lab('🌋 Mount Doom',doom,14);
-    G.anim.push(tt=>{if(!g.visible)return;lava.material.color.setHSL(.04+.03*Math.sin(tt*3),1,.5);glow.intensity=1.2+.5*Math.sin(tt*4)});
-    G.staticTriggers.push({id:'m-doom',mod:'lotr',kind:'vfun',go:'🌋 Throw the One Ring into the fire',fn:doomFire,pos:doom.clone().add(polar(8.2,angTo(doom,PLZ))),r:2.2})}
-  {const p=freeSpot(84,homeAng(5)+.8,3),t=new THREE.Group();t.position.copy(p);t.add(mesh(CYL(1.6,2.6,16,6),mat('#1c1a22'),0,8,0));[-1,1].forEach(s=>{const h=mesh(CONE(.5,3,4),mat('#1c1a22'),s*1.1,17.2,0);h.rotation.z=-s*.25;t.add(h)});
-    const eye=sprite('👁️',3.2);eye.position.set(0,17.4,0);eye.material.color.set('#ffb070');t.add(eye);g.add(t);modSolid(p.x,p.z,2.7);lab('🗼 Barad-dûr',p,21.5);G.eye=eye;
-    G.anim.push(tt=>{if(!g.visible)return;const s=(S.modq&&S.modq.has&&!S.modq.done)?4.4+Math.sin(tt*6)*.5:3.2;eye.scale.set(s,s,1)})}
-  // 🚪 Bag End: a grassy hill with a round green door
-  {const p=freeSpot(62,homeAng(7)+.55,4),h=new THREE.Group();h.position.copy(p);h.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);
-    const hill=mesh(new THREE.SphereGeometry(4,16,10,0,Math.PI*2,0,Math.PI/2),mat('#6fbf4f'),0,0,0);hill.scale.y=.75;h.add(hill);
-    const door=mesh(CYL(1.1,1.1,.2,20),mat('#2f8f3a'),0,1.2,3.75);door.rotation.x=Math.PI/2;h.add(door);h.add(mesh(ICO(.12,0),mat('#ffd166'),0,1.2,3.88));
-    [-1,1].forEach(s=>{const w=mesh(CYL(.45,.45,.15,14),new THREE.MeshBasicMaterial({color:'#ffe9a8'}),s*2.1,1.4,3.3);w.rotation.x=Math.PI/2;h.add(w)});
-    g.add(h);modSolid(p.x,p.z,4);lab('🚪 Bag End',p,5.2,.55)}
-  // a dragon over the village, and elven sparkles
-  const dr=sprite('🐉',9);g.add(dr);const sparks=[];for(let k=0;k<26;k++){const s=sprite('✨',.9);s.position.copy(polar(10+rng()*85,rng()*7).add(PLZ)).setY(2+rng()*5);s.userData.ph=rng()*6;g.add(s);sparks.push(s)}
-  const big=labelSprite('💍 Middle-earth','#fff3dcee');big.position.set(PLZ.x,16,PLZ.z);big.scale.multiplyScalar(1.1);g.add(big);
-  G.anim.push(tt=>{if(!g.visible)return;dr.position.copy(polar(70,tt*.15).add(PLZ)).setY(42+Math.sin(tt*.7)*4);sparks.forEach(s=>{s.material.opacity=.5+.5*Math.sin(tt*2+s.userData.ph)})});
-  // 💍 the One Ring: hidden somewhere new in the village every hour
-  G.ring=sprite('💍',1.4);G.ring.visible=false;G.scene.add(G.ring);
-  G.anim.push(tt=>{const q=ringQ();if(G.mod!=='lotr'||!G.P||q.has||q.done){G.ring.visible=false;return}G.ring.visible=inVillage();if(!G.ring.visible)return;G.ring.position.y=.9+Math.sin(tt*3)*.2;
-    const P=G.P.position;if(Math.hypot(P.x-G.ring.position.x,P.z-G.ring.position.z)<1.8){q.has=1;G.ring.visible=false;beep(220,.4,'sine',.12);beep(330,.5,'sine',.08,.2);save(true);
-      openModal(`<div class="center"><div class="big">💍</div><h2 style="margin:0">You found the One Ring!</h2><p>It is far too dangerous to keep. Carry it to <b>🌋 Mount Doom</b> and throw it into the fire!</p><p class="dim">👁️ Hurry: the Eye of Sauron is watching…</p><button class="btn gold" id="orOk">I will take the Ring! 🌋</button></div>`);$('#orOk').onclick=()=>closeModal()}})}
-function ringQ(){const k='o'+Math.floor(Date.now()/3600000);if(!S.modq||S.modq.k!==k){S.modq={k,has:0,done:0}}
-  if(G.ring&&G.ring.placed!==k){const rr=mulberry(hashStr(k));G.ring.position.copy(freeSpot(15+rr()*70,rr()*Math.PI*2,.8));G.ring.placed=k}return S.modq}
-function doomFire(){const q=ringQ();if(G.mod!=='lotr'){toast('🌋 The volcano is quiet.');return}
-  if(q.done){toast('🌋 The Ring is already destroyed! A new one turns up next hour…');return}
-  if(!q.has){toast('💍 Find the One Ring in the village first! Look around Minas Tirith, Bag End and the plaza.');return}
-  q.done=1;q.has=0;const had=S.owned['hand:elfbow'];if(had)S.gems+=40;else S.owned['hand:elfbow']=true;S.gems+=20;save(true);renderHeader();
-  puff(G.doom,10,'🔥',12,6);beep(80,.8,'sawtooth',.16);beep(60,1,'square',.12,.2);G.shake=.6;confetti(40,['💍','🔥','🌋','✨']);setTimeout(()=>jingle([523,659,784,1047,1319]),800);
-  openModal(`<div class="center"><div class="big">🌋</div><h2 style="margin:0">The Ring is destroyed!</h2><p>The Eye of Sauron goes dark. Middle-earth is saved! +20 💎</p><p style="font-size:18px">${had?'You already have Legolas\'s bow, so here are <b>+40 💎</b> more!':'🏹 You earned <b>Legolas\'s bow</b>! Wear it from the 👕 Wardrobe. It\'s yours forever.'}</p><button class="btn" id="dfOk">Hooray!</button></div>`);$('#dfOk').onclick=()=>closeModal()}
+const modSolid=(x,z,r,mod)=>SOLIDS.push({x,z,r,mod});   // only solid while that mod is on
+function buildMods(){const rng=mulberry(777);
+  Object.keys(MODS).forEach(id=>{if(id==='none')return;const g=new THREE.Group();g.visible=false;G.scene.add(g);G.modG[id]=g;
+    const lab=(t,p,y,s=.6)=>{const l=labelSprite(t,'#fff3dcee');l.position.copy(p).setY(y);l.scale.multiplyScalar(s);g.add(l)};
+    const sol=(p,r)=>modSolid(p.x,p.z,r,id),goal=(p,r=2.2)=>G.staticTriggers.push({id:'m-goal-'+id,mod:id,kind:'vfun',go:MODS[id].q.go,fn:modDeliver,pos:p,r});
+    const anim=f=>G.anim.push(tt=>{if(g.visible)f(tt)}),face=p=>Math.atan2(PLZ.x-p.x,PLZ.z-p.z);
+    const big=labelSprite(MODS[id].icon+' '+MODS[id].name,'#fff3dcee');big.position.set(PLZ.x,16,PLZ.z);big.scale.multiplyScalar(1.1);g.add(big);
+    if(id==='lotr'){
+      {const p=freeSpot(64,homeAng(1)+.5,3.4),t=new THREE.Group();t.position.copy(p);
+        [[3.2,3.6,4,0],[2.6,3,4,4],[2,2.4,4,8]].forEach(([a,b,h,y])=>t.add(mesh(CYL(a,b,h,10),mat('#f4f1ea'),0,y+h/2,0)));t.add(mesh(CONE(2.2,3.5,10),mat('#e8e4da'),0,13.7,0),mesh(CYL(.06,.06,2.4,4),mat('#5a4636'),0,16.6,0));
+        const fl=mesh(BOX(1.4,.8,.05),new THREE.MeshLambertMaterial({color:'#2b2b33',side:THREE.DoubleSide}),.7,17.3,0);t.add(fl);g.add(t);sol(p,3.6);lab('🏰 Minas Tirith',p,19.5);anim(tt=>fl.rotation.y=Math.sin(tt*2)*.4)}
+      const doom=freeSpot(88,homeAng(5)+.5,7);
+      {const v=mesh(CONE(7,10,12),mat('#3a2a2a'),doom.x,5,doom.z);g.add(v);const lava=mesh(CYL(1.8,1.8,.4,12),new THREE.MeshBasicMaterial({color:'#ff5a1a'}),doom.x,9.9,doom.z);g.add(lava);
+        const glow=new THREE.PointLight('#ff6a2a',1.4,40);glow.position.set(doom.x,12,doom.z);g.add(glow);sol(doom,6.2);lab('🌋 Mount Doom',doom,14);G.doom=doom;
+        anim(tt=>{lava.material.color.setHSL(.04+.03*Math.sin(tt*3),1,.5);glow.intensity=1.2+.5*Math.sin(tt*4)});goal(doom.clone().add(polar(8.2,angTo(doom,PLZ))))}
+      {const p=freeSpot(84,homeAng(5)+.8,3),t=new THREE.Group();t.position.copy(p);t.add(mesh(CYL(1.6,2.6,16,6),mat('#1c1a22'),0,8,0));[-1,1].forEach(s=>{const h=mesh(CONE(.5,3,4),mat('#1c1a22'),s*1.1,17.2,0);h.rotation.z=-s*.25;t.add(h)});
+        const eye=sprite('👁️',3.2);eye.position.set(0,17.4,0);eye.material.color.set('#ffb070');t.add(eye);g.add(t);sol(p,2.7);lab('🗼 Barad-dûr',p,21.5);
+        anim(tt=>{const q=modQ(),s=q.got&&!q.done?4.4+Math.sin(tt*6)*.5:3.2;eye.scale.set(s,s,1)})}
+      {const p=freeSpot(62,homeAng(7)+.55,4),h=new THREE.Group();h.position.copy(p);h.rotation.y=face(p);
+        const hill=mesh(new THREE.SphereGeometry(4,16,10,0,Math.PI*2,0,Math.PI/2),mat('#6fbf4f'),0,0,0);hill.scale.y=.75;h.add(hill);
+        const door=mesh(CYL(1.1,1.1,.2,20),mat('#2f8f3a'),0,1.2,3.75);door.rotation.x=Math.PI/2;h.add(door);h.add(mesh(ICO(.12,0),mat('#ffd166'),0,1.2,3.88));
+        [-1,1].forEach(s=>{const w=mesh(CYL(.45,.45,.15,14),new THREE.MeshBasicMaterial({color:'#ffe9a8'}),s*2.1,1.4,3.3);w.rotation.x=Math.PI/2;h.add(w)});g.add(h);sol(p,4);lab('🚪 Bag End',p,5.2,.55)}
+      const dr=sprite('🐉',9);g.add(dr);anim(tt=>dr.position.copy(polar(70,tt*.15).add(PLZ)).setY(42+Math.sin(tt*.7)*4))}
+    if(id==='hp'){
+      {const p=freeSpot(88,homeAng(2)+.5,8),c=new THREE.Group();c.position.copy(p);c.rotation.y=face(p);c.add(mesh(BOX(9,6,5),mat('#8d8a96'),0,3,0));
+        [[-4.5,-2.5,11],[4.5,-2.5,9],[-4.5,2.5,8],[4.5,2.5,12],[0,-1,14]].forEach(([x,z,h])=>{c.add(mesh(CYL(1.2,1.3,h,8),mat('#9b98a4'),x,h/2,z));c.add(mesh(CONE(1.6,3,8),mat('#2f3f8f'),x,h+1.5,z))});
+        for(let k=0;k<6;k++)c.add(mesh(BOX(.6,1,.1),new THREE.MeshBasicMaterial({color:'#ffe9a8'}),-3+k*1.2,3.6,2.55));g.add(c);sol(p,7.2);lab('🏰 Hogwarts',p,19)}
+      {const p=freeSpot(62,homeAng(4)+.5,4),h=new THREE.Group();h.position.copy(p);[-3,0,3].forEach((x,k)=>{const ht=[7,9,6][k];h.add(mesh(CYL(.12,.15,ht,6),mat('#c9a64a'),x,ht/2,0));
+          const r=mesh(new THREE.TorusGeometry(1.1,.12,6,20),mat('#ffd166'),x,ht+1,0);h.add(r)});h.rotation.y=face(p)+Math.PI/2;g.add(h);{const ax=v3(Math.cos(h.rotation.y),0,-Math.sin(h.rotation.y));[-3,0,3].forEach(x=>sol(p.clone().addScaledVector(ax,x),.35))}lab('🏟️ Quidditch hoops',p,12,.55)}
+      {const p=freeSpot(60,homeAng(6)+.5,3),h=new THREE.Group();h.position.copy(p);h.add(mesh(CYL(2.4,2.6,2.8,12),mat('#8a6a4a'),0,1.4,0),mesh(CONE(3.1,2.4,12),mat('#5a3a22'),0,4,0),mesh(CYL(.3,.3,1.4,6),mat('#4a4a4a'),1,4.6,0));g.add(h);sol(p,2.7);lab('🛖 Hagrid\'s hut',p,6.4,.5)}
+      for(let k=0;k<14;k++){const c=sprite('🕯️',1.1);c.position.copy(polar(8+rng()*60,rng()*7).add(PLZ)).setY(5+rng()*4);c.userData.ph=rng()*6;g.add(c);anim(tt=>c.position.y+=Math.sin(tt*1.4+c.userData.ph)*.006)}}
+    if(id==='sw'){
+      {const p=freeSpot(62,homeAng(3)+.5,4.5),x=new THREE.Group();x.position.copy(p).setY(1.2);x.rotation.y=face(p);
+        x.add(mesh(BOX(1.1,1,6),mat('#e8e8ee'),0,0,0));const nose=mesh(CONE(.55,1.8,6),mat('#e8e8ee'),0,0,3.9);nose.rotation.x=Math.PI/2;x.add(nose);x.add(mesh(BOX(.7,.5,1.2),new THREE.MeshLambertMaterial({color:'#2b3b5a'}),0,.6,.8));
+        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>{const w=mesh(BOX(3.2,.12,1.4),mat('#dcdce4'),sx*2,sy*.35,-1.5);w.rotation.z=sx*sy*.3;x.add(w);x.add(mesh(BOX(.25,.25,.3),mat('#e84a5f'),sx*3.5,sy*.85,-1.2));x.add(mesh(CYL(.3,.3,1.6,8),mat('#9a9aa6'),sx*.9,sy*.35,-2.2).rotateX(Math.PI/2))});
+        g.add(x);sol(p,3.2);lab('🚀 X-wing',p,4.6);goal(p.clone().add(polar(4.4,angTo(p,PLZ))))}
+      {const p=freeSpot(70,homeAng(0)+.5,6),f=new THREE.Group();f.position.copy(p).setY(1);f.add(mesh(CYL(4.6,4.6,.9,24),mat('#c9c9d0'),0,0,0));
+        [[1,1],[-1,1]].forEach(([s])=>f.add(mesh(BOX(1.1,.8,3),mat('#c9c9d0'),s*1.2,0,5)));f.add(mesh(CYL(.7,.7,2.4,10),mat('#c9c9d0'),3.7,.3,2.6).rotateX(Math.PI/2));
+        f.add(mesh(CYL(1.2,1.2,.2,12),new THREE.MeshBasicMaterial({color:'#7fd4ff'}),0,-.4,-3.2));g.add(f);sol(p,4.6);lab('🛸 Millennium Falcon',p,4.2,.55)}
+      {const ds=new THREE.Group();ds.position.copy(polar(420,1.1).add(PLZ)).setY(170);const sp=mesh(new THREE.SphereGeometry(42,24,16),new THREE.MeshBasicMaterial({color:'#8a8d99'}),0,0,0,false);ds.add(sp);
+        const dish=mesh(new THREE.CircleGeometry(10,20),new THREE.MeshBasicMaterial({color:'#5c5f6b'}),0,14,40,false);ds.add(dish);ds.lookAt(PLZ.x,0,PLZ.z);g.add(ds)}
+      for(let k=0;k<30;k++){const s=sprite('⭐',.7);s.position.copy(polar(10+rng()*90,rng()*7).add(PLZ)).setY(8+rng()*12);s.userData.ph=rng()*6;g.add(s);anim(tt=>s.material.opacity=.4+.6*Math.abs(Math.sin(tt*1.5+s.userData.ph)))}}
+    if(id==='jp'){
+      {const p=freeSpot(74,homeAng(4)+.5,6),gt=new THREE.Group();gt.position.copy(p);gt.rotation.y=face(p)+Math.PI/2;[-4.5,4.5].forEach(x=>{gt.add(mesh(BOX(1.6,10,1.6),mat('#6b4a2b'),x,5,0));const f=sprite('🔥',1.6);f.position.set(x,10.8,0);gt.add(f)});
+        gt.add(mesh(BOX(11,1.4,1),mat('#5a3a22'),0,9.4,0));const sign=labelSprite('🦖 JURASSIC PARK','#ffcf5aee');sign.position.set(0,11.6,0);sign.scale.multiplyScalar(.9);gt.add(sign);g.add(gt);
+        {const ax=v3(Math.cos(gt.rotation.y),0,-Math.sin(gt.rotation.y));[-4.5,4.5].forEach(x=>sol(p.clone().addScaledVector(ax,x),1.1))}}
+      {const p=freeSpot(62,homeAng(8)+.5,4),b=new THREE.Group();b.position.copy(p);b.rotation.y=face(p);b.add(mesh(BOX(6,3.4,4.6),mat('#f4f4f4'),0,1.7,0),mesh(BOX(6.4,.3,5),mat('#8fbf5a'),0,3.55,0));
+        b.add(mesh(BOX(1.4,2.2,.1),mat('#5ab0e0'),0,1.1,2.35));g.add(b);sol(p,3.4);lab('🧪 Hatchery lab',p,5.6,.55);goal(p.clone().add(polar(4.2,angTo(p,PLZ))))}
+      const rex=sprite('🦖',8),bra=sprite('🦕',13);g.add(rex,bra);const rc=freeSpot(56,homeAng(1)+.5,2);
+      anim(tt=>{rex.position.copy(rc).add(v3(Math.sin(tt*.3)*8,4,0));bra.position.copy(polar(96,tt*.04+2).add(PLZ)).setY(6.5);if(G.P&&Math.hypot(G.P.position.x-rex.position.x,G.P.position.z-rex.position.z)<9&&tt-(rex.userData.r||0)>6){rex.userData.r=tt;beep(70,.6,'sawtooth',.14);beep(55,.7,'square',.1,.1);toast('🦖 ROOOAAR!')}})}
+    if(id==='alice'){
+      [[58,0,'#ff5d6c',5],[64,1.3,'#7b5cff',7],[60,3.1,'#ffd166',4.5],[66,5.2,'#5ec8ff',6]].forEach(([r,a,c,h])=>{const p=freeSpot(r,a,2.5);g.add(mesh(CYL(.6,.8,h,10),mat('#fff3e0'),p.x,h/2,p.z));
+        g.add(mesh(new THREE.SphereGeometry(3,16,8,0,Math.PI*2,0,Math.PI/2),mat(c),p.x,h,p.z));for(let k=0;k<5;k++){const d=mesh(ICO(.35,0),mat('#ffffff'),0,0,0,false);d.position.setFromSphericalCoords(2.95,.6+(k%2)*.4,k*1.25);d.position.add(v3(p.x,h,p.z));g.add(d)}sol(p,1)});
+      {const p=freeSpot(56,homeAng(6)+.5,4.5),t=new THREE.Group();t.position.copy(p);t.add(mesh(BOX(6,.2,2.4),mat('#ffffff'),0,1.4,0));[[-2.6,-1],[2.6,-1],[-2.6,1],[2.6,1]].forEach(([x,z])=>t.add(mesh(CYL(.1,.1,1.4,5),mat('#8a5a33'),x,.7,z)));
+        ['🫖','☕','🍰','☕','🧁'].forEach((e,k)=>{const s=sprite(e,.9);s.position.set(-2.2+k*1.1,1.9,0);t.add(s)});g.add(t);sol(p,3);lab('🎩 Mad Hatter\'s tea party',p,4.2,.55)}
+      [0,1,2,3].forEach(k=>{const p=freeSpot(40+k*3,homeAng(2*k+1)+.6,1.2),c=new THREE.Group();c.position.copy(p);c.rotation.y=face(p);c.add(mesh(BOX(1.6,2.4,.12),mat('#ffffff'),0,1.6,0));
+        const s=sprite(['♥️','♠️','♦️','♣️'][k],.9);s.position.set(0,1.6,.1);c.add(s);g.add(c);sol(p,.9)})}
+  });
+  // the quest things: hidden items to carry, or something to catch
+  G.qthings=[];for(let k=0;k<5;k++){const s=sprite('💍',1.4);s.visible=false;G.scene.add(s);G.qthings.push(s)}
+  G.anim.push(modQuestTick)}
+function modQ(){const m=G.mod,k=m+Math.floor(Date.now()/3600000);if(!S.modq||S.modq.k!==k)S.modq={k,got:0,f:[],done:0};return S.modq}
+function modQuestTick(tt){const dt=Math.min(.1,tt-(G.mqT||tt));G.mqT=tt;const m=G.mod,M=MODS[m];if(!M||!M.q||!G.P){(G.qthings||[]).forEach(s=>s.visible=false);return}const q=modQ(),Q=M.q,P=G.P.position,here=inVillage();
+  if(G.qthings.placed!==q.k){const rr=mulberry(hashStr(q.k));G.qthings.forEach((s,k)=>{s.material.map=emojiTex(Q.em);s.material.needsUpdate=true;s.position.copy(freeSpot(15+rr()*70,rr()*Math.PI*2,.8));s.userData.home=s.position.clone()});G.qthings.placed=q.k}
+  if(Q.type==='carry'){G.qthings.forEach((s,k)=>{s.visible=here&&k<Q.n&&!q.f[k]&&!q.done;if(!s.visible)return;s.position.y=.9+Math.sin(tt*3+k)*.2;
+      if(Math.hypot(P.x-s.position.x,P.z-s.position.z)<1.8){q.f[k]=1;q.got=q.f.filter(Boolean).length;beep(988,.08);beep(1318,.12,'triangle',.08,.06);save(true);modBar();
+        if(Q.n===1){openModal(`<div class="center"><div class="big">${Q.em}</div><h2 style="margin:0">${M.icon} Quest!</h2><p>${Q.found}</p><button class="btn gold" id="mqOk">Let's go!</button></div>`);$('#mqOk').onclick=()=>closeModal()}
+        else toast(`${Q.em} ${Q.found} ${q.got}/${Q.n}${q.got>=Q.n?` Now take them to <b>${Q.goal}</b>!`:''}`)}})}
+  else{const s=G.qthings[0];G.qthings.forEach((x,k)=>x.visible=false);if(q.done||!here)return;s.visible=true;const h=s.userData.home;
+    if(Q.fly){const a=tt*Q.speed;s.position.set(PLZ.x+Math.sin(a*1.7)*55,1.6+Math.abs(Math.sin(a*2.3))*4.5,PLZ.z+Math.cos(a*1.1)*55)}
+    else{const d=Math.hypot(s.position.x-P.x,s.position.z-P.z);let mv;if(d<9){mv=v3(s.position.x-P.x,0,s.position.z-P.z).normalize().multiplyScalar(10*dt)}else{if(!s.userData.goal||s.position.distanceTo(s.userData.goal)<1)s.userData.goal=freeSpot(20+Math.random()*60,Math.random()*Math.PI*2,1);mv=s.userData.goal.clone().sub(s.position).setY(0);if(mv.length()>3*dt)mv.setLength(3*dt)}
+      const nx=s.position.clone().add(mv);const rr=Math.hypot(nx.x-PLZ.x,nx.z-PLZ.z);if(rr<HUB_R-8&&rr>8&&!solidAt(nx,.3))s.position.copy(nx);else s.userData.goal=null;s.position.y=.75+(d<9?Math.abs(Math.sin(tt*14))*.5:0)}
+    const head=P.y+(G.jy||0)+1;if(Math.hypot(P.x-s.position.x,P.z-s.position.z)<2.4&&Math.abs(s.position.y-head)<2.2)modReward()}}
+function modDeliver(){const M=MODS[G.mod];if(!M||!M.q||M.q.type!=='carry')return;const q=modQ();
+  if(q.done){toast(`${M.icon} Quest done this hour! A new one starts next hour.`);return}
+  if(q.got<M.q.n){toast(`${M.q.em} Find ${M.q.n>1?`all ${M.q.n} of ${M.q.thing}`:M.q.thing} in the village first! (${q.got}/${M.q.n})`);return}
+  modReward()}
+function modReward(){const M=MODS[G.mod],q=modQ();if(q.done)return;q.done=1;const [slot,id]=M.q.reward.split(':'),it=WARDROBE[slot].find(x=>x[0]===id),had=S.owned[M.q.reward];
+  if(had)S.gems+=40;else S.owned[M.q.reward]=true;S.gems+=20;save(true);renderHeader();modBar();
+  if(G.mod==='lotr'&&G.doom){puff(G.doom,10,'🔥',12,6);G.shake=.6}beep(80,.5,'sawtooth',.12);confetti(40,[M.q.em,M.icon,'✨']);setTimeout(()=>jingle([523,659,784,1047,1319]),500);
+  openModal(`<div class="center"><div class="big">${M.icon}</div><h2 style="margin:0">Quest complete!</h2><p>${M.q.done} +20 💎</p><p style="font-size:18px">${had?`You already have ${it[2]} ${it[1]}, so here are <b>+40 💎</b> more!`:`${it[2]} You earned <b>${it[1]}</b>! Wear it from the 👕 Wardrobe. It's yours forever.`}</p><button class="btn" id="mrOk">Hooray!</button></div>`);$('#mrOk').onclick=()=>closeModal()}
 function modApply(){const m=modNow();if(!G.scene||m===G.mod)return;G.mod=m;
   Object.entries(G.modG).forEach(([k,g])=>g.visible=k===m);
   const list=MODS[m].mons;(G.mons||[]).forEach((x,k)=>{if(!x.base)x.base=[x.em,x.name];const [em,name]=list?list[k%list.length]:x.base;x.em=em;x.name=name;x.sp.material.map=emojiTex(em);x.sp.material.needsUpdate=true});
-  G.triggers=G.staticTriggers.filter(t=>(t.w===undefined||isOpen(t.w))&&(!t.mod||t.mod===G.mod));
+  G.triggers=G.staticTriggers.filter(t=>(t.w===undefined||isOpen(t.w))&&(!t.mod||t.mod===G.mod));if(G.qthings)G.qthings.placed=null;
   modBar();
-  if(m!=='none'){jingle([392,523,659,784]);toast(`${MODS[m].icon} The <b>${MODS[m].name}</b> mod is on! Tap the ${MODS[m].icon} button to see what's new.`)}}
+  if(m!=='none'){jingle([392,523,659,784]);toast(`${MODS[m].icon} The <b>${MODS[m].name}</b> mod is on! Tap the ${MODS[m].icon} button to see the quest.`)}}
 function modBar(){let b=$('#modBar');const m=G.mod;if(!m||m==='none'){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='modBar';document.body.appendChild(b);b.onclick=openModInfo}
-  const left=Math.max(0,Math.round((modEnds()-Date.now())/60000)),q=ringQ();b.innerHTML=`${MODS[m].icon} <b>${MODS[m].name}</b> <span>${q.has&&!q.done?'💍 → 🌋 · ':''}${left} min</span>`}
+  const M=MODS[m],left=Math.max(0,Math.round((modEnds()-Date.now())/60000)),q=modQ();
+  b.innerHTML=`${M.icon} <b>${M.name}</b> <span>${q.done?'✅ · ':M.q.type==='carry'&&q.got?`${M.q.em} ${q.got}/${M.q.n} · `:''}${left} min</span>`}
 setInterval(()=>{modApply();modBar()},5000);
-function openModInfo(){const m=G.mod,M=MODS[m];if(!M||m==='none')return;const items=Object.entries(WARDROBE).flatMap(([slot,l])=>l.filter(it=>it[3]&&it[3].mod===m).map(it=>[slot,it]));const q=ringQ();
-  openModal(`<div class="center"><div class="big">${M.icon}</div><h2 style="margin:0">${M.name} mod</h2><p>${M.about}</p><p class="dim">It changes in ${Math.max(0,Math.round((modEnds()-Date.now())/60000))} minutes. Mods take turns every hour, and your teacher can switch one on.</p></div>
-    <div class="card"><b>💍 Quest: destroy the One Ring.</b> ${q.done?'✅ Done this hour! A new Ring turns up next hour.':q.has?'You have the Ring! Take it to 🌋 Mount Doom.':'The Ring is hidden somewhere in the village.'} Destroy it to win 🏹 Legolas's bow!</div>
+function openModInfo(){const m=G.mod,M=MODS[m];if(!M||m==='none')return;const items=Object.entries(WARDROBE).flatMap(([slot,l])=>l.filter(it=>it[3]&&it[3].mod===m).map(it=>[slot,it]));const q=modQ(),Q=M.q;
+  const [rs,ri]=Q.reward.split(':'),rit=WARDROBE[rs].find(x=>x[0]===ri);
+  const status=q.done?'✅ Done this hour! A new quest starts next hour.':Q.type==='carry'?(q.got>=Q.n?`You have ${Q.n>1?'them all':'it'}! Take ${Q.n>1?'them':'it'} to <b>${Q.goal}</b>.`:`${Q.n>1?`Find all ${Q.n} ${Q.thing}`:`Find ${Q.thing}`} (hidden in the village)${Q.n>1?`: ${q.got}/${Q.n}`:''}, then take ${Q.n>1?'them':'it'} to <b>${Q.goal}</b>.`):`Catch ${Q.thing}! ${Q.hint}`;
+  openModal(`<div class="center"><div class="big">${M.icon}</div><h2 style="margin:0">${M.name} mod</h2><p>${M.about}</p><p class="dim">It changes in ${Math.max(0,Math.round((modEnds()-Date.now())/60000))} minutes. A different book or movie world comes every hour!</p></div>
+    <div class="card"><b>${Q.em} Quest:</b> ${status} Prize: ${rit[2]} <b>${rit[1]}</b>.</div>
     <div class="card"><b>🎁 Mod items</b> (only while this mod is on, but you keep them forever):<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">${items.map(([s,it])=>`<span class="pillb">${it[2]} ${it[1]} ${S.owned[s+':'+it[0]]?'✔':`· ${it[3].gems} 💎`}</span>`).join('')}</div><p class="dim" style="margin:6px 0 0">Get them in the 👕 Wardrobe.</p></div>
     <div class="center"><button class="btn" id="miOk">Cool!</button></div>`);$('#miOk').onclick=()=>closeModal()}
 

@@ -26,12 +26,12 @@ const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gem
 const LOOK_ITEMS = {
   hairStyle: ['short','spiky','long','curly','bun','mohawk','afro','pigtails','ponytail','none'],
   mouth: ['smile','grin','open','tongue','cool'], cheeks: ['none','blush','freckles'], height: ['small','normal','tall'], pattern: ['none','stripes','dots','star','heart'],
-  hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut'],
+  hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut','madhat','sortinghat','safarihat'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],
-  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel','elfcloak'],
+  back: ['none','backpack','scarf','cape','wings','jetpack','umbrella','surfboard','shell','kite','balloons','butterfly','dragonwings','angel','elfcloak','broom','gryffscarf','jedirobe'],
   ship: ['dinghy','duck','sail','pirate','viking','speed','yacht'],
   trail: ['none','sparkle','hearts','bubbles','notes','rainbow','paws','leaves','snow','stars','confetti','zap','mapdust','compass','lanterns','goldstar','shells','vipgold'],
-  hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy','elfbow','glowsword','crystalstaff'],
+  hand: ['none','book','icecream','flowerhand','flag','balloon','paintbrush','lantern','telescope','wand','trophy','elfbow','glowsword','crystalstaff','elderwand','lightsaber','ambercane','pocketwatch'],
 };
 // the class list (only salted hashes) from the website, refreshed every 10 minutes
 const ACC_URL = process.env.ACCOUNTS_URL || 'https://djkdjkm.github.io/school/accounts.js';

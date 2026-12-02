@@ -79,7 +79,7 @@ label{display:block;font-weight:600;margin:12px 0 4px}
         <button class="btn" id="gkGo">🎮 Share the code</button><button class="btn alt" id="gkEnd">End</button></div><div class="dim" id="gkMsg" style="margin-top:6px"></div></div>
     <div class="card"><h3 style="margin-top:0">🎭 Mods</h3>
       <p class="dim" style="margin-top:0">A mod turns the game into a book or movie world, with its own monsters, quests and items to collect (students keep the items forever). Normally the mods take turns every hour. Switch one on here for everyone.</p>
-      <div class="tools"><select class="inp" id="modSel" style="width:auto"><option value="auto">🔄 Take turns every hour</option><option value="none">🌍 Normal (no mod)</option><option value="lotr">💍 Lord of the Rings</option></select>
+      <div class="tools"><select class="inp" id="modSel" style="width:auto"><option value="auto">🔄 Take turns every hour</option><option value="none">🌍 Normal (no mod)</option><option value="lotr">💍 Lord of the Rings</option><option value="hp">⚡ Harry Potter</option><option value="sw">🌌 Star Wars</option><option value="jp">🦖 Jurassic Park</option><option value="alice">🎩 Alice in Wonderland</option></select>
         <select class="inp" id="modMin" style="width:auto"><option value="30">for 30 min</option><option value="60" selected>for 1 hour</option><option value="120">for 2 hours</option><option value="480">for the whole day</option></select>
         <button class="btn" id="modGo">🎭 Switch</button></div><div class="dim" id="modMsg" style="margin-top:6px"></div></div>
     <div class="card"><h3 style="margin-top:0">📬 Messages</h3>
@@ -201,7 +201,7 @@ function csv(){
   a.download='questlings-class-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
 $('#anG').innerHTML=(GRADE_LIST.length>1?'<option value="0">📢 All grades</option>':'')+GRADE_LIST.map(g=>`<option value="${g}">📢 ${gName(g)}</option>`).join('');
-const MODN={none:'🌍 Normal (no mod)',lotr:'💍 Lord of the Rings'};
+const MODN={none:'🌍 Normal (no mod)',lotr:'💍 Lord of the Rings',hp:'⚡ Harry Potter',sw:'🌌 Star Wars',jp:'🦖 Jurassic Park',alice:'🎩 Alice in Wonderland'};
 function modStatus(m){const e=$('#modMsg');if(!e)return;e.textContent=m&&m.mod?`🟢 ${MODN[m.mod]||m.mod} is on for everyone until ${new Date(m.until).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.`:'🔄 The mods are taking turns every hour.'}
 $('#modGo').onclick=async()=>{const e=$('#modMsg');e.textContent='Switching…';try{const o=await (await fetch($('#url').value.trim(),{method:'POST',body:JSON.stringify({type:'mod',key:$('#key').value,mod:$('#modSel').value,mins:+$('#modMin').value})})).json();
   if(o.ok)modStatus(o.mod);else e.textContent='⚠️ '+o.error}catch(err){e.textContent='⚠️ Could not reach the class sheet.'}};

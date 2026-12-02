@@ -24,7 +24,9 @@ const ANIMAL = ['Otter','Fox','Panda','Koala','Falcon','Tiger','Gecko','Owl','Do
 const EMOTES = 10;
 const PETS = new Set('sealy puffy flora bunbun buzzle prickles foxglove echo gemsnail clacky cavewyrm dune slinky rexie nutty bandit breezy flutter hootsie glimmer cliff tallie prismo waddles otto frosty scorchy ladyspark magmashell blaze antler finn inky splash leviathan bookworm pumpkat gobbles rudy zippy snuggles chirp puddles shelly sunny chickpea piglet whiskers bamboo goldie'.split(' '));
 const LOOK_ITEMS = {
-  hairStyle: ['short','spiky','long','curly','bun','mohawk','afro','pigtails','ponytail','none'],
+  hairStyle: ['short','spiky','long','curly','bun','mohawk','afro','pigtails','ponytail','none','wavy','bangs','bob','spacebuns','topknot','braids','dreads','sidepart','mullet','buzz'],
+  top: ['tee','tank','hoodie','jacket','sweater','suit','dress','armor'], bottom: ['pants','shorts','skirt'],
+  ride: ['none','broom','eagle','xwing','speeder','jeep','teacup'],
   mouth: ['smile','grin','open','tongue','cool'], cheeks: ['none','blush','freckles'], height: ['small','normal','tall'], pattern: ['none','stripes','dots','star','heart'],
   hat: ['none','cap','beanie','headphones','cowboy','flower','wizard','pirate','grad','hard','crown','apple','witch','leafcrown','santa','party','bunnyears','sunhat','bandana','beret','catears','mushroom','chef','antlerband','tophat','tiara','propeller','viking','halo','astronaut','madhat','sortinghat','safarihat'],
   glasses: ['none','round','sun','star','heart','nerd','goggles','monocle','aviator','pixel'],

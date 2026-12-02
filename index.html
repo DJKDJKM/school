@@ -1893,7 +1893,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -2431,6 +2431,7 @@ function segDist(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.
 // where is a point? plaza, a grade's home island, a topic island, a treasure islet, a cave, or the open sea
 function areaAt(p){
   if(G.inDream&&G.dreamC){return Math.hypot(p.x-G.dreamC.x,p.z-G.dreamC.z)<DREAM_R?{dream:1,key:'dream'}:null}
+  if(G.inHome){return Math.abs(p.x-HOME_C.x)<HOME_W/2-.8&&Math.abs(p.z-HOME_C.z)<HOME_D/2-.6?{home:1,key:'home'}:null}
   if(p.y<CAVE_Y/2){if(p.y<ROOM_Y/2+20)for(const r of (G.rooms||[]))if(Math.abs(p.x-r.x)<r.w/2-.6&&Math.abs(p.z-r.z)<r.d/2-.6)return{room:1,r,key:'room'+r.k};
     for(const c of G.caves)if(Math.hypot(p.x-c.c.x,p.z-c.c.z)<CAVE_R-.6)return{cave:1,i:c.i,z:c.z,key:`c${c.i}-${c.z}`};return null}
   if(Math.hypot(p.x-PLZ.x,p.z-PLZ.z)<HUB_R-.5)return{plaza:1,key:'plaza'};
@@ -2438,7 +2439,7 @@ function areaAt(p){
   for(const s of G.islAll){if(Math.abs(p.x-s.c.x)>s.r||Math.abs(p.z-s.c.z)>s.r)continue;if(Math.hypot(p.x-s.c.x,p.z-s.c.z)<s.r-.8)return s.islet?{i:s.i,z:s.z,islet:1,pk:s.pk,key:`l${s.i}-${s.z}`}:{i:s.i,z:s.z,isl:s,key:`t${s.i}-${s.z}`}}
   const rr=Math.hypot(p.x,p.z);if(rr>SEA_LIMIT+30){if(Math.abs(rr-VIP_R)<VIP_W/2)return{vip:1,key:'vip'};return{sea:1,ocean:1,far:rr,key:'ocean'+Math.floor((rr-SEA_LIMIT)/((VIP_R-SEA_LIMIT)/8))}}
   return{sea:1,key:'sea'+gradeAt(p)}}
-const areaOpen=a=>!a||a.dream||a.plaza||a.room||a.sea||a.vip||a.cave||isOpen(a.i);
+const areaOpen=a=>!a||a.dream||a.home||a.plaza||a.room||a.sea||a.vip||a.cave||isOpen(a.i);
 const lockTxt=i=>`${gName(WORLDS[i].grade)}: beat the ${WORLDS[i-1].boss[1]} to open`;
 const lockMsg=a=>`🔒 ${WORLDS[a.i].title} opens when you beat the ${WORLDS[a.i-1].boss[1]}!`;
 function refreshWorld(){
@@ -2467,6 +2468,7 @@ function renderZone(force){
   if(!G.P)return;const a=areaAt(G.P.position);if(!a)return;
   if(!force&&a.key===G.zone)return;G.zone=a.key;
   const Z=$('#zone');
+  if(a.home){Z.innerHTML='🏡 <b>My house</b> <span class="dim">· walk to the middle to 🛠️ decorate · 🛏️ sleep in your bed to dream · 🚪 door to go out</span>';return}
   if(a.dream){Z.innerHTML='🌙 <b>Dreamland</b> <span class="dim">· collect ⭐ dream stars · bounce on the pink clouds · count the 🐑 sheep · press N or 😴 to wake up</span>';return}
   if(a.room){const V=a.r.v;Z.innerHTML=`🏠 <b>${V.name}'s ${V.place}</b><br><span class="dim">${V.name} ${V.title} lives here · walk to the 🚪 door to go back outside</span>`;return}
   if(a.plaza){Z.innerHTML='🏠 Hatchery Plaza <span class="dim">· walk off the beach to sail · signposts point to every grade · 🗺️ map: tap it or press M</span>';return}
@@ -2758,7 +2760,7 @@ function buildDream(){const C=G.dreamC=v3(0,0,-5200),rng=mulberry(31337),g=new T
       if(Math.hypot(s.position.x-lx,s.position.z-lz)<1.8&&t-(s.userData.c||0)>4){s.userData.c=t;G.sheepN=(G.sheepN||0)+1;beep(500,.15,'square',.04);beep(420,.2,'square',.04,.12);
         toast(`🐑 ${G.sheepN} sheep… ${G.sheepN>=6?'so… sleepy… 😪':'baa!'}`);if(G.sheepN===6&&!V.sheep){V.sheep=1;S.gems+=5;renderHeader();toast('🐑 You counted 6 sheep! +5 💎')}}});
     D.bounce.forEach(b=>{if(Math.hypot(b.position.x-lx,b.position.z-lz)<2&&!G.hop){G.hop=t;beep(330,.08);beep(660,.15,'sine',.12,.06);b.scale.y=.3;setTimeout(()=>b.scale.y=.55,180)}})})}
-function enterDream(){if(G.inDream||!G.dreamC)return;G.dreamFrom=G.P.position.clone();G.sleep=0;$('#sleepShade')?.classList.remove('on');G.model.rotation.set(0,0,0);G.inDream=true;G.sheepN=0;netSend({t:'sl',on:0});
+function enterDream(){if(G.inDream||!G.dreamC)return;G.dreamFrom=G.P.position.clone();G.sleep=0;G.onBed=0;$('#sleepShade')?.classList.remove('on');G.model.rotation.set(0,0,0);G.inDream=true;G.sheepN=0;netSend({t:'sl',on:0});
   const d=today();if(S.sleptDay!==d){S.sleptDay=d;petsXP(5);warm(1);save(true)}jingle([523,659,784,988,1175]);
   warp(G.dreamC.clone().add(v3(0,0,18)),'🌙 You drift off into <b>Dreamland</b>… Collect dream stars, bounce on the pink clouds and count the sheep! Press <b>N</b> or 😴 to wake up.')}
 function wakeDream(){if(!G.inDream)return;G.inDream=false;G.hop=0;warp(G.dreamFrom||v3(0,0,12),'☀️ You wake up. What a dream!')}
@@ -2768,11 +2770,11 @@ function rollTick(dt){if(!G.roll)return;G.roll=Math.max(0,G.roll-dt*1.8);const r
 G.sleep=0;
 function toggleSleep(force){if(G.inDream&&force===undefined){wakeDream();return}const on=force!==undefined?force:!G.sleep;if(on===!!G.sleep)return;if(on&&(modalOpen()||G.ride||G.jumps))return;
   G.sleep=on?G.clock.elapsedTime:0;G.target=null;let sh=$('#sleepShade');if(!sh){sh=document.createElement('div');sh.id='sleepShade';document.body.appendChild(sh)}sh.classList.toggle('on',on);
-  if(on){[392,330,262,330,392,330].forEach((f,k)=>beep(f,.5,'sine',.06,k*.55));toast('😴 Zzz… Keep still and you\'ll start to dream… (move to wake up)')}else{G.model.rotation.set(0,0,0);beep(660,.1);beep(880,.12,'triangle',.08,.1)}
+  if(on){[392,330,262,330,392,330].forEach((f,k)=>beep(f,.5,'sine',.06,k*.55));toast('😴 Zzz… Keep still and you\'ll start to dream… (move to wake up)')}else{G.onBed=0;G.model.rotation.set(0,0,0);beep(660,.1);beep(880,.12,'triangle',.08,.1)}
   netSend({t:'sl',on:on?1:0})}
 function sleepTick(t,dt,moving){if(!G.sleep)return;if(moving||G.ride){toggleSleep(false);return}
-  G.model.rotation.x=-Math.PI/2;G.model.position.y+=.35;if(t-(G.zzT||0)>.9){G.zzT=t;const z=sprite('💤',1);z.position.set(.3,1.2,0);z.userData.t=1.2;G.P.add(z);(G.emotes||(G.emotes=[])).push(z)}
-  if(t-G.sleep>6&&!G.inDream&&G.P.position.y>-5)enterDream()}
+  G.model.rotation.x=-Math.PI/2;G.model.position.y+=.35+(G.onBed||0);if(t-(G.zzT||0)>.9){G.zzT=t;const z=sprite('💤',1);z.position.set(.3,1.2,0);z.userData.t=1.2;G.P.add(z);(G.emotes||(G.emotes=[])).push(z)}
+  if(t-G.sleep>6&&!G.inDream)enterDream()}
 // ---- 🛹 rides: broom, eagle, X-wing, speeder bike, jeep, teacup. V (or the ride button) hops on and off ----
 G.alt=0;
 const flyingRide=()=>{const r=rideOn();return !!(r&&RIDES[r].fly)};
@@ -2899,7 +2901,7 @@ function tick(){
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
   G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;
   G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
-  {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600&&!G.inDream){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
+  {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600&&!G.inDream&&!G.inHome){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
     if(rr>VIP_R-1200)vipNear(rr)}
   G.sun.position.set(P.position.x+25,P.position.y+55,P.position.z+20);G.sun.target.position.copy(P.position);
@@ -3921,7 +3923,7 @@ function doUse(R,it){const k=R.k+':'+it.name,V=R.v,once=(f,already)=>{if(useDail
     case'saw':toast('🪚 You measured twice and sawed a plank exactly in half!');break;
     case'pot':toast('🏺 You made a pot! It\'s a little wobbly, but it\'s yours.');break;
     case'camp':toast('🔥 Cosy! You roast a marshmallow. It\'s perfect.');break;
-    case'nap':once(()=>{warm(2);toast('😴 You took a little nap… Your eggs got +2 warmth')},'😴 You already had a nap today.');break;
+    case'nap':if(useDaily(k)){warm(2);toast('😴 You climb into bed… Your eggs got +2 warmth. Keep still to dream!')}sleepInBed(v3(it.x,0,it.z),0);break;
     case'snack':once(()=>{petsXP(5);warm(1);toast('🍽️ You had a snack at the table. Pets +5 XP, eggs +1 warmth')});break}
   save();renderHeader()}
 function useTick(){if(!G.rooms||!G.P)return;const P=G.P.position;let best=null,bd=2.6;
@@ -4314,7 +4316,7 @@ function buildWorldMod(){G.mprops=[];const rng=mulberry(99);
   G.mamb=[];for(let k=0;k<26;k++){const s=sprite('✨',1.1);s.visible=false;s.userData={ph:rng()*6,r:4+rng()*22,a:rng()*7,y:1+rng()*8};G.scene.add(s);G.mamb.push(s)}
   G.anim.push(tt=>{if(!G.P||!G.mod||G.mod==='none')return;const P=G.P.position;
     G.mprops.forEach(sp=>{if(!sp.visible)return;const d=Math.abs(sp.position.x-P.x)+Math.abs(sp.position.z-P.z);if(d<160)sp.position.y=sp.userData.y+Math.sin(tt*1.5+sp.userData.ph)*.3});
-    const a=G.mambMode,here=inVillage(),show=!here&&P.y>-5&&!G.inDream;G.mamb.forEach(s=>{s.visible=show;if(!show)return;const u=s.userData;
+    const a=G.mambMode,here=inVillage(),show=!here&&P.y>-5&&!G.inDream&&!G.inHome;G.mamb.forEach(s=>{s.visible=show;if(!show)return;const u=s.userData;
       if(a==='circle')s.position.set(P.x+Math.sin(u.a+tt*.3)*u.r,P.y+8+u.y+Math.sin(tt+u.ph),P.z+Math.cos(u.a+tt*.3)*u.r);
       else if(a==='fall'||a==='rise'){const c=((tt*(a==='fall'?-1.4:1)+u.ph*3)%12+12)%12;s.position.set(P.x+Math.sin(u.a)*u.r,P.y+(a==='fall'?12-c:c),P.z+Math.cos(u.a)*u.r)}
       else s.position.set(P.x+Math.sin(u.a+tt*.05)*u.r,P.y+u.y+Math.sin(tt*1.2+u.ph)*.8,P.z+Math.cos(u.a+tt*.05)*u.r)})})}
@@ -4323,6 +4325,52 @@ function worldModApply(m){if(!G.mprops)return;const props=modProps(m),on=m&&m!==
   const a=on?((MOD_EXTRA[m]&&MOD_EXTRA[m].amb)||MODS[m].amb||{em:['✨'],mode:'float'}):null;G.mambMode=a?a.mode:'float';
   G.mamb.forEach((s,k)=>{s.visible=false;if(a){s.material.map=emojiTex(a.em[k%a.em.length]);s.material.needsUpdate=true}});
   if(G.seaMesh){const base=new THREE.Color('#4fb3ee'),x=on&&MOD_EXTRA[m]&&MOD_EXTRA[m].sea?new THREE.Color(MOD_EXTRA[m].sea):on&&MODS[m].sky?base.clone().lerp(new THREE.Color(MODS[m].sky),.3):base;G.seaMesh.material.color.copy(x);if(G.ocean)G.ocean.material.color.copy(x)}}
+// ================= 🛏️ beds you can sleep in, and 🏡 your own house =================
+function makeBed(col='#7b5cff'){const g=new THREE.Group(),A=(geo,c,x,y,z)=>{const m=mesh(geo,mat(c),x,y,z);g.add(m);return m};
+  A(BOX(2.2,.45,3.2),'#8a5a33',0,.22,0);A(BOX(2,.28,3),'#ffffff',0,.58,0);A(BOX(1.3,.22,.55),'#f4f1ea',0,.82,-1.1);A(BOX(2.06,.14,1.9),col,0,.76,.5);A(BOX(2.2,1.3,.16),'#8a5a33',0,.65,-1.62);return g}
+// lie down on a bed and fall asleep (keep still and you'll dream)
+function sleepInBed(pos,yaw=0,h=.62){if(G.ride)return;if(S.look&&S.look.ride)G.walk=true;G.P.position.set(pos.x,G.P.position.y,pos.z);G.P.rotation.y=yaw;G.onBed=h;toggleSleep(true)}
+// the nap garden: three beds out in the village
+function buildNapGarden(){const p=freeSpot(48,homeAng(3)+.45,5);const g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);G.scene.add(g);
+  [-3,0,3].forEach((x,k)=>{const b=makeBed(['#ff7ac3','#5ec8ff','#ffd166'][k]);b.position.set(x,0,0);g.add(b);const w=v3(x,0,0).applyAxisAngle(v3(0,1,0),g.rotation.y).add(p);
+    G.staticTriggers.push({id:'nap'+k,kind:'vfun',go:'😴 Sleep in the bed',fn:()=>sleepInBed(w,g.rotation.y+Math.PI),pos:w.clone().add(polar(2.2,g.rotation.y)),r:1.6});addSolid(w.x,w.z,1.1)});
+  const l=labelSprite('🛏️ Nap garden: sleep to dream!');l.position.copy(p).setY(3.4);l.scale.multiplyScalar(.6);G.scene.add(l)}
+// ---- 🏡 your own house: a cottage door in the village, and a room of your own you can decorate ----
+const FURN=[['bed','Cozy bed','🛏️',0],['sofa','Sofa','🛋️',80],['tv','TV','📺',150],['plant','Big plant','🪴',40],['fishtank','Fish tank','🐠',200],['piano','Piano','🎹',250],['teddy','Giant teddy','🧸',90],
+  ['trophy','Trophy shelf','🏆',180],['books','Bookshelf','📚',100],['lamp','Lava lamp','🪔',60],['games','Games corner','🎮',220],['poster','Rocket poster','🖼️',50],['cat','Pet cat','🐈',300],['cake','Birthday cake','🎂',70],['globe','Globe','🌍',120],['robot','Robot friend','🤖',350]];
+const HOME_C=v3(6000,0,0),HOME_W=18,HOME_D=14,HSLOTS=[[-6,-5],[-2,-5.6],[2,-5.6],[6,-5],[-7.6,0],[7.6,0],[-6,4.5],[6,4.5]];
+const myHome=()=>S.home||(S.home={own:{bed:1},slots:['bed','plant','','','sofa','','','']});
+function buildMyHouse(){const g=new THREE.Group();g.position.copy(HOME_C);G.scene.add(g);G.homeG=g;const A=(geo,c,x,y,z)=>{const m=mesh(geo,mat(c),x,y,z,false);g.add(m);return m};
+  A(BOX(HOME_W,.3,HOME_D),'#d9b98a',0,-.15,0);A(BOX(HOME_W,5,.3),'#ffe9c8',0,2.5,-HOME_D/2);[-1,1].forEach(s=>A(BOX(.3,5,HOME_D),'#ffe9c8',s*HOME_W/2,2.5,0));
+  A(BOX(HOME_W-6,.05,HOME_D-5),'#ff9fc0',0,.02,0);A(BOX(3,.06,1.4),'#6b4a2b',0,.03,HOME_D/2-1.2);
+  for(let x=-7;x<=7;x+=3.5){const w=A(BOX(1.6,1.2,.1),'#bfe9ff',x,3,-HOME_D/2+.2)}
+  const l=labelSprite('🏡 My house · 🛠️ Decorate · 🚪 door to go out','#fff3dcee');l.position.set(0,5.6,0);l.scale.multiplyScalar(.6);g.add(l);
+  G.homeSlots=HSLOTS.map(([x,z])=>{const s=new THREE.Group();s.position.set(x,0,z);g.add(s);return s});
+  G.staticTriggers.push({id:'home-out',kind:'vfun',go:'🚪 Go back outside',fn:leaveHome,pos:HOME_C.clone().add(v3(0,0,HOME_D/2-1.2)),r:1.6});
+  G.staticTriggers.push({id:'home-deco',kind:'vfun',go:'🛠️ Decorate my house',fn:openDecorate,pos:HOME_C.clone().add(v3(0,0,1.5)),r:1.8});
+  // the front door out in the village
+  const p=freeSpot(92,homeAng(1)+.2,4),c=new THREE.Group();c.position.copy(p);c.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);G.scene.add(c);G.homeDoor=p;
+  c.add(mesh(BOX(4.4,3,3.6),mat('#ffe9c8'),0,1.5,0),mesh(BOX(1.1,1.9,.1),mat('#ff5d6c'),0,.95,1.82));const rf=mesh(CONE(3.6,2.2,4),mat('#ff7ac3'),0,4.1,0);rf.rotation.y=Math.PI/4;c.add(rf);addSolid(p.x,p.z,2.6);
+  const dl=labelSprite('🏡 My house');dl.position.copy(p).setY(6);dl.scale.multiplyScalar(.55);G.scene.add(dl);
+  G.staticTriggers.push({id:'home-in',kind:'vfun',go:'🏡 Go into my house',fn:enterHome,pos:p.clone().add(polar(2.8,c.rotation.y)),r:1.6});
+  drawHome()}
+function drawHome(){if(!G.homeSlots)return;const H=myHome();G.homeSlots.forEach((s,k)=>{while(s.children.length)s.remove(s.children[0]);const id=H.slots[k];if(!id)return;
+  if(id==='bed'){const b=makeBed('#7b5cff');s.add(b)}else{const it=FURN.find(f=>f[0]===id);if(!it)return;const sp=sprite(it[2],2.6);sp.position.y=1.4;s.add(sp)}});
+  G.staticTriggers=G.staticTriggers.filter(t=>!String(t.id).startsWith('home-bed'));
+  H.slots.forEach((id,k)=>{if(id!=='bed')return;const w=G.homeSlots[k].position.clone().add(HOME_C);G.staticTriggers.push({id:'home-bed'+k,kind:'vfun',go:'😴 Sleep in my bed',fn:()=>sleepInBed(w,Math.PI),pos:w.clone().add(v3(0,0,2.4)),r:1.6})});
+  if(G.inHome)G.triggers=G.staticTriggers.filter(t=>(t.w===undefined||isOpen(t.w))&&(!t.mod||t.mod===G.mod))}
+function enterHome(){if(G.inHome)return;G.homeFrom=G.P.position.clone();G.inHome=true;if(S.look&&S.look.ride)G.walk=true;drawHome();warp(HOME_C.clone().add(v3(0,0,HOME_D/2-3)),'🏡 Welcome home! Walk to the middle to 🛠️ decorate.')}
+function leaveHome(){if(!G.inHome)return;G.inHome=false;warp(G.homeDoor.clone().add(polar(4,Math.atan2(PLZ.x-G.homeDoor.x,PLZ.z-G.homeDoor.z))),'☀️ Back outside')}
+function openDecorate(){const H=myHome(),slotName=['Back left','Back middle-left','Back middle-right','Back right','Left wall','Right wall','Front left','Front right'];
+  const opt=(k)=>`<select class="inp" data-slot="${k}"><option value="">(empty)</option>${FURN.filter(f=>H.own[f[0]]).map(f=>`<option value="${f[0]}" ${H.slots[k]===f[0]?'selected':''}>${f[2]} ${f[1]}</option>`).join('')}</select>`;
+  openModal(`<div class="panelhead"><h2 style="font-size:20px">🛠️ Decorate my house</h2><button class="x" id="dx" title="Close">✕</button></div>
+    <h4 style="margin:6px 0">Where things go</h4>${HSLOTS.map((s,k)=>`<label class="setrow"><span>${slotName[k]}</span>${opt(k)}</label>`).join('')}
+    <h4 style="margin:12px 0 6px">🛒 Furniture shop</h4><div class="witems">${FURN.map(f=>`<button class="witem ${H.own[f[0]]?'on':''}" data-buy="${f[0]}"><span class="wi">${f[2]}</span><b>${f[1]}</b><small>${H.own[f[0]]?'Owned':f[3]+' 💎'}</small></button>`).join('')}</div>`);
+  $('#dx').onclick=()=>closeModal();
+  document.querySelectorAll('[data-slot]').forEach(el=>el.onchange=()=>{H.slots[+el.dataset.slot]=el.value;save(true);drawHome();beep(660,.06)});
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const f=FURN.find(x=>x[0]===b.dataset.buy);if(H.own[f[0]]){toast(`${f[2]} You already have it. Pick a spot for it above!`);return}
+    if(S.gems<f[3]){toast(`You need ${f[3]-S.gems} more 💎.`);return}S.gems-=f[3];H.own[f[0]]=1;const free=H.slots.indexOf('');if(free>=0)H.slots[free]=f[0];save(true);renderHeader();drawHome();jingle([660,880,1175]);toast(`${f[2]} ${f[1]} is in your house!`);openDecorate()})}
+
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();

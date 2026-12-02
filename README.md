@@ -106,7 +106,7 @@ To test locally: `cd server && npm install && node server.js`, then open the gam
 This uses a Google Sheet that the **teacher owns**. Each student's game sends its progress there, and saves then follow the student to any computer.
 
 1. Make a new Google Sheet (e.g. "Questlings – Class 5B"). Open **Extensions → Apps Script**.
-2. Delete what's there, paste in everything from `google-sheet-sync.gs`, and change `TEACHER_KEY = 'CHANGE-ME'` to a secret word. Click 💾 Save.
+2. Delete what's there, paste in everything from `google-sheet-sync.gs`, and put the passcodes from the 👩‍🏫 Teacher cards into `TEACHER_KEYS = ['CHANGE-ME']` (for example `['maple-otter-42', 'sunny-fox-17']`). Click 💾 Save. The teacher then just logs in to the game with a Teacher card and the teacher view opens by itself.
 3. Click **Deploy → New deployment → ⚙ Select type: Web app**.
    *Execute as:* **Me**, *Who has access:* **Anyone**. Click **Deploy**, allow the permissions, and copy the **Web app URL** (ends in `/exec`).
 4. Connect the game to it, then upload the new `accounts.js`:
@@ -124,7 +124,7 @@ The teacher page has: **📬 Messages** (read everything, hide/show, reply to no
 ## After updating
 
 - **Render (multiplayer server):** the server changed (much bigger sea, caves). Open the Blueprint on Render and press **Manual sync** (or *Manual Deploy* on the service) so it runs the new code. If you set `WORLD_LIMIT` yourself on Render, change it to `1600` or remove it.
-- **Google Sheet (teacher view):** the Apps Script changed (spawned islands + message center). Paste the new `google-sheet-sync.gs`, keep your `TEACHER_KEY`, then **Deploy → Manage deployments → ✏ Edit → New version → Deploy**. The old "closed islands" setting is replaced: pick islands again in `teacher.html` (until then every grade shows its default 6).
+- **Google Sheet (teacher view):** the Apps Script changed (spawned islands + message center). Paste the new `google-sheet-sync.gs`, keep your `TEACHER_KEYS` (the Teacher card passcodes), then **Deploy → Manage deployments → ✏ Edit → New version → Deploy**. The old "closed islands" setting is replaced: pick islands again in `teacher.html` (until then every grade shows its default 6).
 
 ## Good to know
 

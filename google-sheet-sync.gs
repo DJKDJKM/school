@@ -4,7 +4,11 @@
  * readable "Progress" tab for the teacher, the teacher's island choices, and the class message center
  * ("Messages" tab). Setup steps are in README.md.
  */
-const TEACHER_KEY = 'CHANGE-ME'; // ← pick a secret word. You type it into teacher.html to see the class.
+const TEACHER_KEYS = ['CHANGE-ME']; // ← the passcodes from the teacher login cards (make-codes.py fills these in for you)
+function teacherOk_(k) {
+  const n = String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return !!n && TEACHER_KEYS.some(x => x !== 'CHANGE-ME' && x.toLowerCase().replace(/[^a-z0-9]/g, '') === n);
+}
 const CLASS_GRADES = [6];       // only students in these grades are saved here and can use messages (9 = Kindergarten). [] = everyone
 
 const PROGRESS_COLS = ['Name', 'Grade', 'Last played', 'Minutes played', 'Questions answered', '% right',
@@ -46,12 +50,12 @@ function doPost(e) {
     if (d.type === 'msg') return out_(postMsg_(d));
     if (d.type === 'report') return out_(reportMsg_(d));
     if (['announce', 'reply', 'hide', 'unhide', 'gimkit', 'mod'].includes(d.type)) {
-      if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
+      if (!teacherOk_(d.key)) return out_({ ok: false, error: 'wrong teacher key' });
       return out_(teacherMsg_(d));
     }
     // teacher.html: which topics are spawned as islands for each grade (up to 10 per grade)
     if (d.type === 'settings') {
-      if (TEACHER_KEY === 'CHANGE-ME' || d.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
+      if (!teacherOk_(d.key)) return out_({ ok: false, error: 'wrong teacher key' });
       const spawned = {};
       Object.keys(d.spawned || {}).forEach(g => {
         if (!/^[1-9]$/.test(g) || !Array.isArray(d.spawned[g])) return;
@@ -127,12 +131,12 @@ function doGet(e) {
   }
   if (p.type === 'inbox') return out_(inbox_(p));
   if (p.type === 'msgs') {
-    if (TEACHER_KEY === 'CHANGE-ME' || p.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
+    if (!teacherOk_(p.key)) return out_({ ok: false, error: 'wrong teacher key' });
     return out_(allMsgs_());
   }
   if (p.type === 'class') {
-    if (TEACHER_KEY === 'CHANGE-ME') return out_({ ok: false, error: 'Set TEACHER_KEY in the Apps Script first.' });
-    if (p.key !== TEACHER_KEY) return out_({ ok: false, error: 'wrong teacher key' });
+    if (TEACHER_KEYS.includes('CHANGE-ME')) return out_({ ok: false, error: 'Put the teacher card passcodes into TEACHER_KEYS in the Apps Script first.' });
+    if (!teacherOk_(p.key)) return out_({ ok: false, error: 'wrong teacher key' });
     const sv = sheet_('Saves', SAVE_COLS);
     const rows = sv.getLastRow() < 2 ? [] : sv.getRange(2, 3, sv.getLastRow() - 1, 4).getValues();
     return out_({ ok: true, students: rows.map(v => {

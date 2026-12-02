@@ -267,7 +267,7 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
 <script src="config.js"></script>
 <script src="story.js?v=1"></script>
 <script src="topics.js?v=kg1"></script>
-<script src="accounts.js?v=fresh3"></script>
+<script src="accounts.js?v=fresh4"></script>
 <script>
 "use strict";
 // ================= helpers =================
@@ -4294,7 +4294,7 @@ function showLogin(){
   $('#login').onsubmit=async(e,retried)=>{if(e)e.preventDefault();const err=$('#lerr'),raw=$('#lu').value,n=normName(raw);
     if(!window.crypto||!crypto.subtle){err.style.display='';err.textContent='Open the game from its https:// link (GitHub Pages) to log in.';return}
     const id=await sha256(`${ACCOUNTS.salt}:name:${n}`),h=await sha256(`${ACCOUNTS.salt}:${n}:${normCode($('#lc').value)}`);
-    if(n&&(ACCOUNTS.teachers||[]).includes(id)&&(np||ACCOUNTS.users[id]===h)){beep(784);try{if(ACCOUNTS.sync&&!localStorage.getItem('qt.url'))localStorage.setItem('qt.url',ACCOUNTS.sync);localStorage.setItem('qt.teacher',niceName(raw))}catch(e){}
+    if(n&&(ACCOUNTS.teachers||[]).includes(id)&&(np||ACCOUNTS.users[id]===h)){beep(784);try{if(ACCOUNTS.sync&&!localStorage.getItem('qt.url'))localStorage.setItem('qt.url',ACCOUNTS.sync);localStorage.setItem('qt.teacher',niceName(raw));localStorage.setItem('qt.key',$('#lc').value.trim())}catch(e){}
       err.className='fb info';err.style.display='';err.textContent='👩‍🏫 Hi, teacher! Opening the teacher view…';setTimeout(()=>location.href='teacher.html',600);return}
     if(n&&ACCOUNTS.users[id]===h){beep(784);enterAs(id,niceName(raw),await sha256(`${ACCOUNTS.salt}:sync:${n}:${normCode($('#lc').value)}`))}
     else if(!retried&&await freshAccounts())return $('#login').onsubmit(null,true);   // maybe this browser has an old copy of the login list

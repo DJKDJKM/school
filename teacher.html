@@ -62,10 +62,10 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 <main>
   <div class="card" id="login">
     <h2 style="margin-top:0">See your class</h2>
-    <p class="dim">Type the teacher key you set in the Google Sheet's Apps Script (<code>TEACHER_KEY</code>). This page remembers it on this computer.</p>
+    <p class="dim">Log in to the game with your <b>👩‍🏫 Teacher card</b> and this page opens by itself. Or type the <b>passcode from your Teacher card</b> below. This page remembers it on this computer.</p>
     <p class="dim" id="nosync" style="display:none">⚠️ The class Google Sheet isn't connected yet, so there's no sync address. Set it up first (README → "Class logins + teacher view"), then paste its <code>/exec</code> address below.</p>
     <label for="url">Class sync address</label><input class="inp" id="url" placeholder="https://script.google.com/macros/s/…/exec">
-    <label for="key">Teacher key</label><input class="inp" id="key" type="password">
+    <label for="key">Teacher card passcode</label><input class="inp" id="key" type="password">
     <div style="margin-top:14px"><button class="btn" id="go">Show my class</button></div>
     <div class="err" id="lerr" style="display:none"></div>
   </div>
@@ -100,7 +100,7 @@ label{display:block;font-weight:600;margin:12px 0 4px}
     </div>
   </div>
 </main>
-<script src="accounts.js?v=fresh3"></script>
+<script src="accounts.js?v=fresh4"></script>
 <script src="topics.js?v=kg1"></script>
 <script>
 "use strict";
@@ -156,7 +156,7 @@ async function load(){
   const url=$('#url').value.trim(),key=$('#key').value;const err=$('#lerr');err.style.display='none';
   if(!/^https:\/\//.test(url)&&!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)){err.style.display='';err.textContent='Paste the Apps Script web app address (it starts with https://script.google.com/…).';return}
   try{const r=await fetch(`${url}?type=class&key=${encodeURIComponent(key)}`);const o=await r.json();
-    if(!o.ok)throw new Error(o.error==='wrong teacher key'?'That teacher key is not right.':o.error);
+    if(!o.ok)throw new Error(o.error==='wrong teacher key'?'That is not a teacher card passcode. Check the 👩‍🏫 Teacher card.':o.error);
     store.set('qt.url',url);store.set('qt.key',key);
     DATA=o.students.map(s=>({...s.summary,name:s.name||s.summary.name||'?',updated:s.updated}));
     $('#login').style.display='none';$('#dash').style.display='';['#refresh','#csv','#out'].forEach(b=>$(b).style.display='');

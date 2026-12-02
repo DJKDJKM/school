@@ -91,6 +91,14 @@ function nickFor(seed) {
 
 const players = new Map(); // id → player
 const DUNGEON = { day: '', runs: new Map() };
+// 🏁 class races, 🐲 raid boss, 👀 hide & seek, 🎣 fishing contest (all in memory, nicknames only)
+let RACE = null, raceSeq = 0, HSR = null;
+let RAID = { key: '', hp: 0, max: 0, hitters: new Set(), won: false };
+const FISHC = { day: '', best: new Map() };
+const raidKeyNow = () => { const d = new Date(); return d.getMinutes() >= 30 && d.getMinutes() < 40 ? d.toISOString().slice(0, 13) : ''; };
+const raidMax = () => 40 + 20 * Math.min(30, players.size);
+function fishTop() { const day = new Date().toISOString().slice(0, 10); if (FISHC.day !== day) return []; return [...FISHC.best].sort((a, b) => b[1].cm - a[1].cm).slice(0, 5).map(([n, f]) => ({ n, cm: f.cm, e: f.e })); }
+const EMOJI = /^[\p{Extended_Pictographic}‍️]{1,8}$/u;
 function dungeonTop() { const day = new Date().toISOString().slice(0, 10); if (DUNGEON.day !== day) return []; return [...DUNGEON.runs].sort((a, b) => a[1] - b[1]).slice(0, 5).map(([n, ms]) => ({ n, ms })); }
 // Grade team challenge: each device reports its own right answers this month for its grade.
 // Stored in memory by a hashed device id (never a name). Growth is limited so nobody can fake big numbers.
@@ -171,6 +179,41 @@ wss.on('connection', (ws, req) => {
     // 🏰 maths dungeon: today's fastest runs (kept in memory, by nickname only)
     else if (m.t === 'dg') { const ms = Math.round(+m.ms); if (!(ms >= 15000 && ms <= 3600000)) return; const day = new Date().toISOString().slice(0, 10);
       if (DUNGEON.day !== day) { DUNGEON.day = day; DUNGEON.runs = new Map(); } const old = DUNGEON.runs.get(me.nick); if (!old || ms < old) DUNGEON.runs.set(me.nick, ms); send(ws, { t: 'dgl', top: dungeonTop() }); }
+    else if (m.t === 'rq') { const now = Date.now();
+      if (RACE && now < RACE.at + 120000) { send(ws, { t: 'rs', id: RACE.id, at: RACE.at, from: RACE.from }); return; }
+      RACE = { id: ++raceSeq, at: now + 10000, from: me.nick, joined: new Set([me.id]), res: [] };
+      broadcast({ t: 'rs', id: RACE.id, at: RACE.at, from: me.nick, starter: me.id }); }
+    else if (m.t === 'rj') { if (RACE && m.id === RACE.id && Date.now() < RACE.at) RACE.joined.add(me.id); }
+    else if (m.t === 'rf') { const now = Date.now(), ms = Math.round(+m.ms);
+      if (!RACE || m.id !== RACE.id || !RACE.joined.has(me.id) || RACE.res.some(r => r.id === me.id)) return;
+      if (!(ms >= 2500 && Math.abs(ms - (now - RACE.at)) < 4000)) return;
+      RACE.res.push({ id: me.id, n: me.nick, ms }); RACE.res.sort((a, b) => a.ms - b.ms);
+      const out = { t: 'rr', id: RACE.id, res: RACE.res.map(r => ({ n: r.n, ms: r.ms })) };
+      for (const p of players.values()) if (RACE.joined.has(p.id)) send(p.ws, out); }
+    else if (m.t === 'rh') { const now = Date.now(); if (now - (me.lastRh || 0) < 1200) return; me.lastRh = now;
+      const key = raidKeyNow(); if (!key) return;
+      if (RAID.key !== key) RAID = { key, max: raidMax(), hp: raidMax(), hitters: new Set(), won: false };
+      if (RAID.won) return; RAID.hp -= 2; RAID.hitters.add(me.nick);
+      broadcast({ t: 'rhp', hp: Math.max(0, RAID.hp), max: RAID.max });
+      if (RAID.hp <= 0) { RAID.won = true; broadcast({ t: 'rwin', hitters: [...RAID.hitters].slice(0, 40) }); } }
+    else if (m.t === 'rhq') { const key = raidKeyNow(); if (!key) return;
+      if (RAID.key === key) send(ws, RAID.won ? { t: 'rwin', hitters: [...RAID.hitters].slice(0, 40) } : { t: 'rhp', hp: RAID.hp, max: RAID.max });
+      else send(ws, { t: 'rhp', hp: raidMax(), max: raidMax() }); }
+    else if (m.t === 'hq') { const now = Date.now(); if (HSR && now < HSR.end) return;
+      HSR = { seeker: me.id, nick: me.nick, at: now + 20000, end: now + 140000, found: new Set() };
+      broadcast({ t: 'hs', seeker: me.id, nick: me.nick, at: HSR.at, end: HSR.end }); }
+    else if (m.t === 'hf') { const now = Date.now(), tg = players.get(m.target);
+      if (!HSR || me.id !== HSR.seeker || now < HSR.at || now > HSR.end || !tg || HSR.found.has(tg.id)) return;
+      if (Math.hypot(tg.x - me.x, tg.z - me.z) > 8) return;
+      HSR.found.add(tg.id); broadcast({ t: 'hfd', target: tg.id, tnick: tg.nick, seeker: me.id, snick: me.nick }); }
+    else if (m.t === 'sb') { const now = Date.now(); if (now - (me.lastSb || 0) < 500) return; me.lastSb = now;
+      broadcast({ t: 'sb', x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), r: num(m.r, 7) }, ws); }
+    else if (m.t === 'sh') { const now = Date.now(), tg = players.get(m.target); if (now - (me.lastSh || 0) < 400 || !tg) return; me.lastSh = now;
+      if (Math.hypot(tg.x - me.x, tg.z - me.z) > 35) return; broadcast({ t: 'shit', target: tg.id, from: me.nick }); }
+    else if (m.t === 'fc') { const cm = Math.round(+m.cm); if (!(cm >= 5 && cm <= 400) || typeof m.e !== 'string' || !EMOJI.test(m.e)) return;
+      const day = new Date().toISOString().slice(0, 10); if (FISHC.day !== day) { FISHC.day = day; FISHC.best = new Map(); }
+      const old = FISHC.best.get(me.nick); if (!old || cm > old.cm) FISHC.best.set(me.nick, { cm, e: m.e }); send(ws, { t: 'fcl', top: fishTop() }); }
+    else if (m.t === 'fcq') { send(ws, { t: 'fcl', top: fishTop() }); }
     else if (m.t === 'dgq') { send(ws, { t: 'dgl', top: dungeonTop() }); }
     else if (m.t === 'fw') { const now = Date.now(); if (now - (me.lastFw || 0) < 2000) return; me.lastFw = now; broadcast({ t: 'fw', x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), s: (m.s | 0) & 0x3fffffff }, ws); }
     else if (m.t === 'sl') { const now = Date.now(); if (now - (me.lastSleep || 0) < 500) return; me.lastSleep = now; broadcast({ t: 'sl', id: me.id, on: m.on ? 1 : 0 }, ws); }

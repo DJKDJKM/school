@@ -45,6 +45,10 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 #flyBtns{position:fixed;right:16px;bottom:220px;z-index:7;display:flex;flex-direction:column;gap:10px}#flyBtns button{width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#ffffffdd;font-size:26px;touch-action:none;box-shadow:0 4px 12px #2b235044}
 #diveBtn{position:fixed;left:12px;bottom:240px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;background:#5ec8ffee;color:#05324a;box-shadow:0 4px 14px #2b235044;cursor:pointer}
 #rideBtn{position:fixed;left:12px;bottom:196px;z-index:6;border:0;border-radius:16px;padding:7px 12px;font:inherit;font-size:14px;background:#ffffffee;color:#2b2350;box-shadow:0 4px 14px #2b235044;cursor:pointer}#rideBtn span{opacity:.6}
+#mpBars{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.mpBar{pointer-events:auto;background:linear-gradient(90deg,#2b2350ee,#5a3fb0ee);color:#fff;border-radius:14px;padding:7px 12px;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px #2b235055}.mpBar .btn{padding:4px 10px;font-size:13px}
+.hpw{display:inline-block;width:110px;height:10px;background:#ffffff44;border-radius:6px;overflow:hidden}.hpw i{display:block;height:100%;background:linear-gradient(90deg,#ff5d6c,#ffd166)}
+#splat{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:40vmin;background:radial-gradient(circle,#ffffffcc,#ffffff00 70%);opacity:0;transition:opacity .6s}#splat.on{opacity:1;transition:none}
 #goBtn{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:7;font-size:19px;padding:12px 22px;box-shadow:0 6px 20px #2b235055;animation:goPop .25s ease-out}@keyframes goPop{from{transform:translateX(-50%) scale(.6)}}
 #castBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
 #talkBtn{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;font-size:17px;box-shadow:0 6px 20px #2b235044}
@@ -58,7 +62,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .panelhead h2{margin:0}
 #mini{position:fixed;right:12px;top:72px;z-index:4;width:180px;height:180px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #2b235033;cursor:pointer;transition:width .2s,height .2s}
 #mini.big{width:min(420px,80vw);height:min(420px,80vw)}
-#fwBtn,#sleepBtn{width:46px;height:46px;border-radius:50%;border:0;background:#ffffffee;font-size:24px;box-shadow:0 4px 12px #2b235033;cursor:pointer}
+#snowBtn,#fwBtn,#sleepBtn{width:46px;height:46px;border-radius:50%;border:0;background:#ffffffee;font-size:24px;box-shadow:0 4px 12px #2b235033;cursor:pointer}
 #sleepShade{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,#1a1440 10%,#0a0820ee 90%);opacity:0;transition:opacity 1.2s}#sleepShade.on{opacity:.55}
 #emotes{position:fixed;left:12px;bottom:14px;z-index:4;display:flex;align-items:center;gap:6px}
 #emoteBtn{width:52px;height:52px;border-radius:50%;border:0;background:#ffffffe6;font-size:26px;box-shadow:0 6px 20px #2b235033}
@@ -260,8 +264,8 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="placeBtn"><span>🧭</span>Level check</button>
   <button id="moreBtn"><span>☰</span>More</button>
 </div>
-<div id="emotes"><button id="fwBtn" class="roundb" title="Firework (F)">🎆</button><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>F</b> = firework 🎆, <b>B</b> = dive 🤿 (at sea), <b>K</b> = selfie 🤳, <b>T</b> = pet trick, <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="emotes"><button id="snowBtn" title="Throw a snowball (G)" style="display:none">❄️</button><button id="fwBtn" class="roundb" title="Firework (F)">🎆</button><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>F</b> = firework 🎆, <b>B</b> = dive 🤿 (at sea), <b>G</b> = snowball ❄️ (when it's snowy), <b>K</b> = selfie 🤳, <b>T</b> = pet trick, <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -1321,6 +1325,15 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
+  else if(m.t==='rs'){classRaceStart(m,m.starter===NET.id)}
+  else if(m.t==='rr'){raceResults(m)}
+  else if(m.t==='rhp'){RAID.hp=m.hp;RAID.max=m.max}
+  else if(m.t==='rwin'){raidWin(m)}
+  else if(m.t==='hs'){hsStart(m)}
+  else if(m.t==='hfd'){hsFound(m)}
+  else if(m.t==='sb'){snowball(m.x,m.z,m.r,false)}
+  else if(m.t==='shit'){snowHit(m)}
+  else if(m.t==='fcl'){FC_TOP=Array.isArray(m.top)?m.top:[];const fb=$('#fcB');if(fb)fb.innerHTML=fcBoard()}
   else if(m.t==='dgl'){DG_TOP=Array.isArray(m.top)?m.top.slice(0,5):[];drawDgBoard()}
   else if(m.t==='fw'){if(typeof m.x==='number'&&typeof m.z==='number')fireworkAt(v3(m.x,0,m.z),m.s|0)}
   else if(m.t==='sl'){const o=NET.others.get(m.id);if(o){o.sleep=!!m.on;if(o.model&&!o.sleep)o.model.rotation.x=0}}
@@ -1896,7 +1909,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildRainbow();buildNight();buildDive();buildDungeon();buildLemonade();{let l=0;G.anim.push(t=>{const dt=Math.min(.1,t-(l||t));l=t;diveTick(t,dt)})}buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildRainbow();buildNight();buildDive();buildDungeon();buildLemonade();buildClassRace();buildRaid();buildHide();{let l=0;G.anim.push(t=>{const dt=Math.min(.1,t-(l||t));l=t;ballTick(t,dt);const sb=$('#snowBtn');if(sb)sb.style.display=snowy()?'':'none'})}{let l=0;G.anim.push(t=>{const dt=Math.min(.1,t-(l||t));l=t;diveTick(t,dt)})}buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -1915,7 +1928,7 @@ function initWorld(){
     v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);plane.constant=-G.P.position.y;
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
-  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(!e.repeat){const kk=e.key.toLowerCase();if(kk==='f')launchFirework();if(kk==='b')diveToggle();if(kk==='k')selfie();if(kk==='t')petTrick()}if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(!e.repeat){const kk=e.key.toLowerCase();if(kk==='f')launchFirework();if(kk==='b')diveToggle();if(kk==='g')throwSnow();if(kk==='k')selfie();if(kk==='t')petTrick()}if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
     if(e.key===' '&&!e.repeat)doJump();if(e.key.toLowerCase()==='p'&&!e.repeat)takePhoto();if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
@@ -3363,8 +3376,8 @@ function finishAdv(){const A=Q.adv,k=A.key;let h='',win=false;
     if(sc>best)S.adv[k+':s']=sc;if(sc>=5){S.ct.speed=(S.ct.speed||0)+1;dayBump('speed')}
     h=`<div class="big">${medal||'⏱️'}</div><h2 style="margin:0">Speed run: ${sc} right!</h2><p>${sc>best&&best?'🎉 <b>New personal best!</b> ':''}Best: <b>${Math.max(sc,best)}</b> · 🥉 5 · 🥈 8 · 🥇 12</p><p>Speed bonus: +${bonus} 💎</p>`;if(medal)confetti(30);jingle([523,659,784])}
   else if(A.kind==='fish'){win=Q.right>=2;
-    if(win){const f=catchFish(),first=!(S.fish=S.fish||{})[f[0]];S.fish[f[0]]=(S.fish[f[0]]||0)+1;dayBump('fish');const g=f[3]*(first?2:1);S.gems+=g;Q.gems+=g;
-      h=`<div class="big pop">${f[0]}</div><h2 style="margin:0">You caught a ${f[1]}!</h2><p><b style="color:var(--${f[2]})">${f[2]}</b>${first?' · 🆕 first one: double gems!':''}</p><p>+${g} 💎</p><p class="dim">${Object.keys(S.fish).length} of ${FISH.length} kinds caught${f[2]==='legendary'?' · WOW, what a catch!':''}</p>`;
+    if(win){const f=catchFish(),cm=fishSize(f[2]),first=!(S.fish=S.fish||{})[f[0]];S.bigFish=Math.max(S.bigFish||0,cm);netSend({t:'fc',cm,e:f[0]});S.fish[f[0]]=(S.fish[f[0]]||0)+1;dayBump('fish');const g=f[3]*(first?2:1);S.gems+=g;Q.gems+=g;
+      h=`<div class="big pop">${f[0]}</div><h2 style="margin:0">You caught a ${f[1]}!</h2><p><b style="color:var(--${f[2]})">${f[2]}</b>${first?' · 🆕 first one: double gems!':''}</p><p>+${g} 💎</p><p style="font-size:18px">📏 <b>${cm} cm</b>${cm>=(S.bigFish||0)?' · your biggest yet!':''}</p><p class="dim">${Object.keys(S.fish).length} of ${FISH.length} kinds caught${f[2]==='legendary'?' · WOW, what a catch!':''}</p><div id="fcB">${fcBoard()}</div>`;
       confetti(f[2]==='common'?15:50,[f[0],'💦']);jingle(f[2]==='common'?[523,659]:[523,659,784,1047])}
     else h=`<div class="big">🎣</div><h2 style="margin:0">It got away!</h2><p>You need both answers right to reel it in. Cast again?</p>`}
   else if(A.kind==='bottle'){win=Q.right>=2;
@@ -4529,6 +4542,73 @@ function openLemonade(){const gr=S.grade===9?0:(S.grade||1),cust=['🧒','👵',
     openModal(`<div class="center"><div class="big">🍋</div><h2 style="margin:0">Stand closed!</h2><p style="font-size:18px">You served <b>${L.right}/${L.n}</b> customers the right change.</p><p>${g?`+${g} 💎`:'No more gems from lemonade today, but great maths practice!'}</p><button class="btn" id="lmOk">Done</button></div>`);$('#lmOk').onclick=()=>closeModal();if(L.right>=5)confetti(25,['🍋','💎'])};
   serve()}
 
+// ================= 🏁 class races, 🐲 team boss raid, 👀 hide & seek, ❄️ snowball fights, 🎣 fishing contest =================
+// These all go through the multiplayer server and only ever show nicknames. Most also work on your own if nobody else is online.
+const online=()=>!!(NET.ws&&NET.id);
+function banner(id,html,ms){let b=$('#'+id);if(!html){if(b)b.remove();return}if(!b){let c=$('#mpBars');if(!c){c=document.createElement('div');c.id='mpBars';document.body.appendChild(c)}b=document.createElement('div');b.id=id;b.className='mpBar';c.appendChild(b)}b.innerHTML=html;if(ms){clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),ms)}return b}
+function mpPad(id,label,go,fn,r0,a0){const p=freeSpot(r0,a0,2.5),g=new THREE.Group();g.position.copy(p);G.scene.add(g);g.add(mesh(CYL(2,2.2,.35,16),mat('#ffd166'),0,.17,0),mesh(CYL(1.7,1.7,.05,16),mat('#ffffff'),0,.37,0));
+  const l=labelSprite(label);l.position.copy(p).setY(3);l.scale.multiplyScalar(.6);G.scene.add(l);G.staticTriggers.push({id,kind:'vfun',go,fn,pos:p,r:2});return p}
+// ---- 🏁 class race: 10 gates around the village ring road ----
+const RCP=[...Array(10)].map((_,k)=>polar(38,k/10*Math.PI*2+.2).add(PLZ));let CR=null;
+function buildClassRace(){mpPad('crace','🏁 Class race','🏁 Start a race for everyone',raceRequest,44,homeAng(4)+.05);G.rgates=RCP.map((p,k)=>{const r=mesh(new THREE.TorusGeometry(3.2,.3,8,24),new THREE.MeshLambertMaterial({color:'#ff5d6c',emissive:'#ff5d6c',emissiveIntensity:.4}),p.x,3.2,p.z,false);r.rotation.y=Math.atan2(p.x-PLZ.x,p.z-PLZ.z)+Math.PI/2;r.visible=false;G.scene.add(r);return r});
+  G.anim.push(raceTick2)}
+function raceRequest(){if(CR&&!CR.done){toast('🏁 A race is already on!');return}if(online())netSend({t:'rq'});else classRaceStart({id:'solo',at:Date.now()+4000,from:'you'},true)}
+function classRaceStart(m,join){if(CR&&CR.id===m.id)return;if(join){CR={id:m.id,at:m.at,cp:0,done:false,start:true};banner('raceBar',null);toast('🏁 Get ready! You\'ll be taken to the start line.');return}
+  const secs=Math.max(1,Math.round((m.at-Date.now())/1000));const b=banner('raceBar',`🏁 <b>${mesc(m.from)}</b> started a class race! <button class="btn gold" id="rjBtn">Join (${secs}s)</button>`,secs*1000);
+  b.querySelector('#rjBtn').onclick=()=>{netSend({t:'rj',id:m.id});classRaceStart(m,true)}}
+function raceTick2(){if(!CR||!G.P)return;const now=Date.now();
+  if(CR.start&&now>=CR.at-3000){CR.start=false;const s=RCP[0].clone().add(polar(6,Math.atan2(RCP[0].x-PLZ.x,RCP[0].z-PLZ.z)-1.2));if(G.inDream)wakeDream();if(G.inHome)leaveHome();warp(s,'🏁 3… 2… 1…');[0,1,2].forEach(k=>setTimeout(()=>beep(600,.12,'square',.08),k*1000));setTimeout(()=>{beep(1200,.3,'square',.1);toast('🏁 GO! Race through the red gates!')},3000)}
+  G.rgates.forEach((r,k)=>{r.visible=!CR.done&&now>=CR.at-3000;r.material.color.set(k===CR.cp%10?'#2fbf71':'#ff5d6c');r.material.emissive.set(k===CR.cp%10?'#2fbf71':'#ff5d6c');r.rotation.z+=.01});
+  if(now<CR.at||CR.done)return;if(now-CR.at>120000){CR.done=true;toast('🏁 Time\'s up for the race!');return}
+  const g=RCP[CR.cp%10],P=G.P.position;if(Math.hypot(P.x-g.x,P.z-g.z)<4.5){CR.cp++;beep(880+CR.cp*30,.08,'triangle',.08);
+    if(CR.cp>10){CR.done=true;const ms=now-CR.at;if(CR.id==='solo'){S.raceSolo=Math.min(S.raceSolo||1e9,ms);toast(`🏁 Finished in ${(ms/1000).toFixed(1)} s! (best ${(S.raceSolo/1000).toFixed(1)} s)`)}else{netSend({t:'rf',id:CR.id,ms});toast(`🏁 Finished in ${(ms/1000).toFixed(1)} s! Waiting for the others…`)}
+      const V=vf();if(!V.crace){V.crace=1;S.gems+=15;renderHeader();save(true)}confetti(30,['🏁','🏆'])}}}
+function raceResults(m){if(!CR||CR.id!==m.id)return;const me=NET.nick;
+  openModal(`<div class="center"><div class="big">🏆</div><h2 style="margin:0">Race results</h2><div class="card" style="font-size:18px;text-align:left">${m.res.map((r,k)=>`${['🥇','🥈','🥉'][k]||(k+1)+'.'} <b>${mesc(r.n)}</b>${r.n===me?' (you)':''} · ${(r.ms/1000).toFixed(1)} s`).join('<br>')}</div><button class="btn" id="rrOk">GG! 🤝</button></div>`);$('#rrOk').onclick=()=>closeModal()}
+// ---- 🐲 team boss raid: every hour from :30 to :40 a giant boss lands on the plaza. Everyone answers questions together ----
+let RAID={hp:0,max:0,key:''};
+const raidKey=()=>{const d=new Date();return d.getMinutes()>=30&&d.getMinutes()<40?d.toISOString().slice(0,13):''};
+function buildRaid(){const b=sprite('🐲',16);b.visible=false;b.position.set(PLZ.x,15,PLZ.z);G.scene.add(b);G.raidB=b;
+  G.anim.push(t=>{const k=raidKey(),on=!!k&&RAID.key!=='won'+k;b.visible=on&&!G.inDream&&!G.inHome;if(on){const m=MODS[G.mod]&&MODS[G.mod].mons;const em=m?m[0][0]:'🐲';if(b.userData.em!==em){b.userData.em=em;b.material.map=emojiTex(em);b.material.needsUpdate=true}b.position.y=15+Math.sin(t)*1.5}
+    if(on&&k!==G.raidAnn){G.raidAnn=k;RAID={hp:0,max:0,key:RAID.key};toast('🐲 A RAID BOSS has landed on the plaza! Everyone, go and fight it together!')}
+    if(on&&online()&&RAID.asked!==k+NET.id){RAID.asked=k+NET.id;netSend({t:'rhq'})}
+    if(on&&inVillage()&&!modalOpen()){if(!RAID.max&&!online()){RAID.max=20;RAID.hp=20}banner('raidBar',`${b.userData.em||'🐲'} <b>Raid boss</b> <span class="hpw"><i style="width:${RAID.max?Math.max(0,RAID.hp/RAID.max*100):100}%"></i></span> ${RAID.max?`${Math.max(0,RAID.hp)}/${RAID.max}`:'…'} <button class="btn gold" id="raidGo">⚔️ Fight!</button>`);const bb=$('#raidGo');if(bb&&!bb.onclick)bb.onclick=raidFight}
+    else banner('raidBar',null)})}
+function raidFight(){const k=raidKey();if(!k)return;let hits=0;const ask=()=>{const q=gradeQ();
+    openModal(`<div class="qtop"><span>🐲 Raid boss</span><span class="dim">${RAID.max?`❤️ ${Math.max(0,RAID.hp)}/${RAID.max}`:''} · your hits: ${hits}</span></div><div class="card">${exampleHtml(q)}<div class="choices" style="margin-top:10px">${q.choices.map((c,j)=>`<button class="ch" data-rd="${j}">${c}</button>`).join('')}</div><div id="rdfb"></div></div>
+      <div class="center"><button class="btn alt" id="rdStop">Take a break</button></div>`);$('#rdStop').onclick=()=>closeModal();
+    document.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const ok=q.choices[+b.dataset.rd]===String(q.ans);document.querySelectorAll('[data-rd]').forEach(x=>{x.disabled=true;if(q.choices[+x.dataset.rd]===String(q.ans))x.classList.add('right')});if(!ok)b.classList.add('wrong');
+      if(ok){hits++;S.raidHit=k;beep(140,.12,'square',.12);puff(G.raidB.position,-G.raidB.position.y+12,'💥',8,5);if(online())netSend({t:'rh'});else{RAID.hp-=2;if(RAID.hp<=0)raidWin({hitters:[NET.nick||'you']})}}else beep(200,.2,'sawtooth',.05);
+      if(RAID.key==='won'+k)return;$('#rdfb').innerHTML=`<div class="fb ${ok?'good':'bad'}">${ok?'💥 HIT! −2':'The boss dodges!'} ${q.explain||''}</div><div class="center"><button class="btn" id="rdNext">Attack again ⚔️</button></div>`;$('#rdNext').onclick=ask})};ask()}
+function raidWin(m){const k=raidKey();if(!k||RAID.key==='won'+k)return;RAID.key='won'+k;banner('raidBar',null);const helped=S.raidHit===k;
+  if(helped&&S.raidWon!==k){S.raidWon=k;S.gems+=30;save(true);renderHeader()}confetti(60,['🐲','💥','🏆']);jingle([523,659,784,1047,1319]);
+  openModal(`<div class="center"><div class="big">🏆</div><h2 style="margin:0">The raid boss is beaten!</h2><p>${helped?'You helped! +30 💎':'Your class beat it! Next time, jump in and help for a prize.'}</p><p class="dim">Heroes: ${(m.hitters||[]).slice(0,20).map(mesc).join(', ')}</p><button class="btn" id="rwOk">Hooray!</button></div>`);$('#rwOk').onclick=()=>closeModal()}
+// ---- 👀 hide & seek ----
+let HS=null;
+function buildHide(){mpPad('hseek','👀 Hide & seek','👀 Be the seeker',()=>{if(!online()){toast('👀 Hide & seek needs other explorers online.');return}if(HS&&Date.now()<HS.end){toast('👀 A round is already on!');return}netSend({t:'hq'})},44,homeAng(7)+.05);
+  G.anim.push(()=>{if(!HS||!G.P)return;const now=Date.now();if(now>HS.end){banner('hsBar',null);if(HS.me)toast(`👀 Round over! You found ${HS.found.size} explorer${HS.found.size===1?'':'s'}.`);HS=null;$('#sleepShade')?.classList.remove('on');return}
+    if(HS.me){const shade=$('#sleepShade')||(()=>{const d=document.createElement('div');d.id='sleepShade';document.body.appendChild(d);return d})();shade.classList.toggle('on',now<HS.at);
+      banner('hsBar',now<HS.at?`👀 You're the seeker! Counting… <b>${Math.ceil((HS.at-now)/1000)}</b>`:`👀 Find the others! Found: <b>${HS.found.size}</b> · ${Math.ceil((HS.end-now)/1000)}s left`);
+      if(now>=HS.at)NET.others.forEach(o=>{if(HS.found.has(o.id)||!o.shown)return;if(Math.hypot(o.g.position.x-G.P.position.x,o.g.position.z-G.P.position.z)<3){HS.found.add(o.id);netSend({t:'hf',target:o.id})}})}
+    else banner('hsBar',now<HS.at?`👀 <b>${mesc(HS.nick)}</b> is the seeker! Hide in <b>${Math.ceil((HS.at-now)/1000)}</b>s!`:`🤫 Stay hidden from <b>${mesc(HS.nick)}</b>! ${Math.ceil((HS.end-now)/1000)}s left`)})}
+function hsStart(m){HS={me:m.seeker===NET.id,nick:m.nick,at:m.at,end:m.end,found:new Set()};toast(HS.me?'👀 You are the seeker! Close your eyes and count to 20…':`👀 ${mesc(m.nick)} is the seeker! Quick, hide!`)}
+function hsFound(m){const V=vf();if(m.target===NET.id){toast(`👀 ${mesc(m.snick)} found you!`);if((V.hs||0)<5){V.hs=(V.hs||0)+1;S.gems+=3;renderHeader()}}
+  else if(HS&&HS.me&&m.seeker===NET.id){toast(`👀 Found ${mesc(m.tnick)}! +3 💎`);beep(880,.1);if((V.hs||0)<5){V.hs=(V.hs||0)+1;S.gems+=3;renderHeader()}}}
+// ---- ❄️ snowball fights (in snowy mods and snowy weather): G or ❄️ to throw ----
+const snowy=()=>['frozen','iceage','narnia'].includes(G.mod)||weatherNow()==='snow'||G.inDream;
+G.balls=[];
+function throwSnow(){if(!snowy()){toast('❄️ Snowball fights are for snowy times: the Frozen, Ice Age and Narnia mods, or when it snows!');return}if(modalOpen()||!G.P)return;const now=performance.now();if(now-(G.sbT||0)<600)return;G.sbT=now;
+  const r=G.P.rotation.y,p=G.P.position;snowball(p.x,p.z,r,true);netSend({t:'sb',x:p.x,z:p.z,r});beep(500,.06,'triangle',.06)}
+function snowball(x,z,r,mine){const s=sprite('⚪',.8);s.position.set(x,1.6,z);G.scene.add(s);G.balls.push({s,x,z,vx:Math.sin(r)*26,vz:Math.cos(r)*26,t:0,mine,hit:false})}
+function ballTick(t,dt){G.balls=G.balls.filter(b=>{b.t+=dt;b.s.position.x+=b.vx*dt;b.s.position.z+=b.vz*dt;b.s.position.y=1.6+b.t*4-b.t*b.t*9;
+  if(b.mine&&!b.hit)NET.others.forEach(o=>{if(b.hit||!o.shown)return;if(Math.hypot(o.g.position.x-b.s.position.x,o.g.position.z-b.s.position.z)<1.5&&b.s.position.y<3){b.hit=true;netSend({t:'sh',target:o.id});puff(b.s.position,0,'❄️',6,3);beep(300,.08,'square',.06);const V=vf();if((V.sb||0)<10){V.sb=(V.sb||0)+1;S.gems+=1;renderHeader()}}});
+  if(b.t>1||b.hit||b.s.position.y<0){G.scene.remove(b.s);if(!b.hit)puff(b.s.position,0,'❄️',4,2);return false}return true})}
+function snowHit(m){if(m.target!==NET.id)return;let d=$('#splat');if(!d){d=document.createElement('div');d.id='splat';document.body.appendChild(d)}d.className='on';d.textContent='❄️';setTimeout(()=>d.className='',1300);beep(200,.15,'square',.06);toast(`❄️ SPLAT! ${mesc(m.from)} got you with a snowball!`)}
+// ---- 🎣 fishing contest: today's biggest catches ----
+let FC_TOP=[];
+function fishSize(tier){const r={common:[10,40],rare:[30,80],epic:[60,150],legendary:[120,300]}[tier]||[10,40];return Math.round(r[0]+Math.random()*(r[1]-r[0]))}
+function fcBoard(){return FC_TOP.length?`<div class="card" style="text-align:left"><b>🎣 Today's biggest catches</b><br>${FC_TOP.map((r,k)=>`${['🥇','🥈','🥉'][k]||(k+1)+'.'} ${mesc(r.n)} · ${r.e} ${r.cm} cm`).join('<br>')}</div>`:''}
+
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -4567,7 +4647,7 @@ $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))ret
 
 // ================= boot =================
 $('#emoteRow').innerHTML=EMOTE_LIST.map((e,k)=>`<button data-em="${k}" title="Key ${k+1}">${e}</button>`).join('');
-$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');$('#sleepBtn').onclick=e=>{toggleSleep();e.currentTarget.blur()};$('#fwBtn').onclick=e=>{launchFirework();e.currentTarget.blur()};
+$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');$('#sleepBtn').onclick=e=>{toggleSleep();e.currentTarget.blur()};$('#fwBtn').onclick=e=>{launchFirework();e.currentTarget.blur()};$('#snowBtn').onclick=e=>{throwSnow();e.currentTarget.blur()};
 document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.dataset.em));
 const NICK_ADJ=['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];

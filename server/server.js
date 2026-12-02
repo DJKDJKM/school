@@ -166,6 +166,7 @@ wss.on('connection', (ws, req) => {
       const r = ROOMS.get(me.room); if (r) for (const p of r) if (p !== me) send(p.ws, { t: 'bh', k: me.room, from: me.nick, c: !!m.c }); }
     else if (m.t === 'k') { me.look = cleanLook(m.look); me.pets = cleanPets(m.pets); broadcast({ t: 'k', id: me.id, look: me.look, pets: me.pets }, ws); }
     // jumps and stunts (f = which stunt, 0-7): only shown, never trusted for anything. ('j' means someone joined.)
+    else if (m.t === 'fw') { const now = Date.now(); if (now - (me.lastFw || 0) < 2000) return; me.lastFw = now; broadcast({ t: 'fw', x: num(m.x, WORLD_LIMIT), z: num(m.z, WORLD_LIMIT), s: (m.s | 0) & 0x3fffffff }, ws); }
     else if (m.t === 'sl') { const now = Date.now(); if (now - (me.lastSleep || 0) < 500) return; me.lastSleep = now; broadcast({ t: 'sl', id: me.id, on: m.on ? 1 : 0 }, ws); }
     else if (m.t === 'jp') { const now = Date.now(); if (now - (me.lastJump || 0) < 100) return; me.lastJump = now; broadcast({ t: 'jp', id: me.id, f: Math.max(0, Math.min(7, m.f | 0)) }, ws); }
     else if (m.t === 'e' && Number.isInteger(m.e) && m.e >= 0 && m.e < EMOTES) {

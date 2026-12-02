@@ -57,7 +57,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;background:#ffffffee;backdr
 .panelhead h2{margin:0}
 #mini{position:fixed;right:12px;top:72px;z-index:4;width:180px;height:180px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #2b235033;cursor:pointer;transition:width .2s,height .2s}
 #mini.big{width:min(420px,80vw);height:min(420px,80vw)}
-#sleepBtn{width:46px;height:46px;border-radius:50%;border:0;background:#ffffffee;font-size:24px;box-shadow:0 4px 12px #2b235033;cursor:pointer}
+#fwBtn,#sleepBtn{width:46px;height:46px;border-radius:50%;border:0;background:#ffffffee;font-size:24px;box-shadow:0 4px 12px #2b235033;cursor:pointer}
 #sleepShade{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,#1a1440 10%,#0a0820ee 90%);opacity:0;transition:opacity 1.2s}#sleepShade.on{opacity:.55}
 #emotes{position:fixed;left:12px;bottom:14px;z-index:4;display:flex;align-items:center;gap:6px}
 #emoteBtn{width:52px;height:52px;border-radius:50%;border:0;background:#ffffffe6;font-size:26px;box-shadow:0 6px 20px #2b235033}
@@ -259,8 +259,8 @@ body.simple #hud .hudc:not(#zone):not(#goals){display:none}body.simple.hudopen #
   <button id="placeBtn"><span>🧭</span>Level check</button>
   <button id="moreBtn"><span>☰</span>More</button>
 </div>
-<div id="emotes"><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
-<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
+<div id="emotes"><button id="fwBtn" class="roundb" title="Firework (F)">🎆</button><button id="sleepBtn" title="Sleep (N)">😴</button><button id="emoteBtn" title="Emotes (keys 1–8)">😀</button><div id="emoteRow"></div></div>
+<div id="help">Click the ground to walk (or WASD / arrows, <b>Shift</b> to run). Walk off a beach to sail ⛵. Walk into a glowing spot to start a challenge. <b>Space</b> = jump (again in the air = flip, 3rd = ground pound; run + jump = long jump; on a flying ride: hold to fly up, <b>C</b> to fly down), <b>P</b> = photo, <b>N</b> = sleep 😴 (and dream!), <b>F</b> = firework 🎆, <b>K</b> = selfie 🤳, <b>T</b> = pet trick, <b>R</b> = barrel roll on a ride, <b>M</b> = map, <b>1–9, 0</b> = emotes (9 = dance!). ⚙️ = settings.</div>
 <div id="fps" style="display:none"></div><div id="joy"><div id="joyK"></div></div><button id="jumpBtn" title="Jump">⤴️</button><button id="runBtn" title="Run">🏃</button><div id="zoomBtns"><button id="zin" title="Zoom in">＋</button><button id="zout" title="Zoom out">－</button></div>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toasts"></div>
@@ -1320,6 +1320,7 @@ function netMsg(m){
   else if(m.t==='c'){setOnline(m.n)}
   else if(m.t==='s'){m.d.forEach(([id,x,z,r,mv])=>{const o=NET.others.get(id);if(o){o.tx=x;o.tz=z;o.tr=r;o.mv=mv}})}
   else if(m.t==='k'){const o=NET.others.get(m.id);if(o){o.look=m.look||{};o.pets=m.pets||[];o.dirty=true}}
+  else if(m.t==='fw'){if(typeof m.x==='number'&&typeof m.z==='number')fireworkAt(v3(m.x,0,m.z),m.s|0)}
   else if(m.t==='sl'){const o=NET.others.get(m.id);if(o){o.sleep=!!m.on;if(o.model&&!o.sleep)o.model.rotation.x=0}}
   else if(m.t==='jp'){const o=NET.others.get(m.id);if(o){const f=m.f|0;if(f===5){o.jv=-34;o.flip=0;o.model&&o.model.rotation.set(0,0,0)}else if(f>=1&&f<=4){o.jv=11.5;o.flip=1;o.flipK=f}else{o.jv=f===7?19:12;o.jy=Math.max(o.jy||0,.001);if(f===7){o.flip=1;o.flipK=7}}}}
   else if(m.t==='e'){const o=NET.others.get(m.id);if(o&&o.shown){showEmote(o.g,m.e);if(m.e===8){o.dance=performance.now()+3400;o.danceSt=pick(DANCES)}}}
@@ -1335,7 +1336,7 @@ function removeOther(o){G.scene.remove(o.g);o.petObjs.forEach(x=>G.scene.remove(
 function setOnline(n){const c=$('#online');if(!c)return;c.style.display=n==null?'none':'';c.textContent=`🌍 ${n}`;c.title=NET.nick?`${n} explorers online`:'Connecting to the world…'}
 function showEmote(g,e){const x=sprite(EMOTE_LIST[e]||'👋',1.7);x.position.y=4.2;x.userData.t=0;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
 function showNote(g){const x=sprite(pick(['🎵','🎶','✨','🎵']),.9);x.position.set((Math.random()-.5)*2,3,(Math.random()-.5)*2);x.userData.t=1.4;g.add(x);(G.emotes||(G.emotes=[])).push(x)}
-function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);if(e===8){if(G.dance)danceEnd(G.model);G.dance=performance.now()+3400;G.danceSt=danceStyle();danceBeat();toast(`💃 ${{party:'Party dance!',robot:'Robot dance! Beep boop.',spin:'Super spin!',wave:'The wave!'}[G.danceSt]}`)}netSend({t:'e',e});$('#emotes').classList.remove('open')}
+function doEmote(e){const now=performance.now();if(now-NET.lastEmote<1200)return;NET.lastEmote=now;showEmote(G.P,e);if(e===8){if(G.dance)danceEnd(G.model);G.dance=performance.now()+3400;G.danceSt=danceStyle();danceBeat();toast(`💃 ${{party:'Party dance!',robot:'Robot dance! Beep boop.',spin:'Super spin!',wave:'The wave!',disco:'Disco fever! 🪩',floss:'The floss!',chicken:'Chicken dance! Bawk bawk!'}[G.danceSt]}`)}netSend({t:'e',e});$('#emotes').classList.remove('open')}
 function updateEmotes(dt){G.emotes=(G.emotes||[]).filter(x=>{x.userData.t+=dt;x.position.y=4.2+x.userData.t*.7;x.material.opacity=Math.max(0,1-Math.max(0,x.userData.t-2));if(x.userData.t>3){x.parent&&x.parent.remove(x);return false}return true})}
 function netTick(t,dt){
   if(!NET.id)return;
@@ -1893,7 +1894,7 @@ function initWorld(){
     const l=labelSprite('⚓ Shipyard');l.position.set(q.x,6,q.z);l.scale.multiplyScalar(.7);G.scene.add(l);
     addSolid(q.x,q.z,1.8);G.staticTriggers.push({id:'shipyard',kind:'shipyard',pos:q.clone().add(polar(1.8,a+Math.PI)),r:1.6})}
   G.anim.push(skyTick,raceTick);
-  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
+  buildLife();buildVillage();villageFun();villageFun2();buildNapGarden();buildMyHouse();buildTalentStage();G.anim.push(petTrickTick);buildMods();buildRings();buildDream();setTimeout(()=>{buildWorldMod();G.mod=null;modApply()},0);   // after the islands (and their sea monsters) are builtG.anim.push(villageTick,useTick);{let lc=0;G.anim.push(t=>{const dt=Math.min(.1,t-lc);lc=t;castTick(t,dt)})}
   buildEvent(rng);
   // every grade: a home island + the topic islands the teacher spawned
   WORLDS.forEach((w,i)=>buildHome(w,i,rng));
@@ -1912,7 +1913,7 @@ function initWorld(){
     v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v2,cam);plane.constant=-G.P.position.y;
     if(ray.ray.intersectPlane(plane,hit)){G.target=hit.clone();G.marker.position.set(hit.x,hit.y+.12,hit.z);G.marker.visible=true;G.markerT=1}});
   R.domElement.addEventListener('wheel',e=>{G.zoom=Math.min(2.2,Math.max(.6,G.zoom*(e.deltaY>0?1.1:.9)));e.preventDefault()},{passive:false});
-  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
+  addEventListener('keydown',e=>{if(modalOpen()||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;G.keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow')||e.key===' '){e.preventDefault();if(e.target.tagName==='BUTTON')e.target.blur()}if(e.key.toLowerCase()==='n'&&!e.repeat)toggleSleep();if(!e.repeat){const kk=e.key.toLowerCase();if(kk==='f')launchFirework();if(kk==='k')selfie();if(kk==='t')petTrick()}if(e.key.toLowerCase()==='r'&&!e.repeat&&rideOn()&&!G.roll){G.roll=1;beep(700,.08,'triangle',.07);beep(1050,.1,'triangle',.06,.08);puff(G.P.position,(G.model?G.model.position.y:0),'💨',6,3)}
     if(e.key===' '&&!e.repeat)doJump();if(e.key.toLowerCase()==='p'&&!e.repeat)takePhoto();if(e.key.toLowerCase()==='m')$('#mini').classList.toggle('big');if(/^[0-9]$/.test(e.key))doEmote(e.key==='0'?9:+e.key-1)});
   addEventListener('keyup',e=>{G.keys[e.key.toLowerCase()]=false});
   addEventListener('blur',()=>G.keys={});
@@ -2843,7 +2844,7 @@ function takePhoto(){if(!G.R)return;try{G.R.render(G.scene,G.cam);const url=G.R.
   const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#fff;z-index:90;pointer-events:none;transition:opacity .5s';document.body.appendChild(f);setTimeout(()=>f.style.opacity=0,40);setTimeout(()=>f.remove(),600);
   beep(1400,.05,'square',.06);beep(900,.08,'square',.05,.06);toast('📸 Snap! Your photo was saved to your Downloads.')}catch(e){toast('📸 Photos don\'t work in this browser, sorry!')}}
 // ---- dances: 9 (or 💃) starts one. Party, robot, spin or wave, with a beat and floating notes ----
-const DANCES=['party','robot','spin','wave'];
+const DANCES=['party','robot','spin','wave','disco','floss','chicken'];
 function danceBeat(){const bass=[110,110,147,131],mel=[523,659,784,659,880,784,659,523];for(let b=0;b<8;b++){beep(bass[b%4],.18,'sine',.16,b*.42);beep(mel[b],.12,'triangle',.07,b*.42+.21)}}
 function danceStyle(){return SET.dance==='random'||!DANCES.includes(SET.dance)?pick(DANCES):SET.dance}
 function danceAnim(model,st,t,dt,base){const arms=model.userData.arms||[],beat=t*2.38,b=Math.floor(beat),ph=beat-b;
@@ -2851,6 +2852,9 @@ function danceAnim(model,st,t,dt,base){const arms=model.userData.arms||[],beat=t
   if(st==='party'){model.position.y=base+Math.abs(Math.sin(beat*Math.PI))*.45;model.rotation.y=Math.sin(beat*Math.PI/2)*.9;arms.forEach((a,k)=>{a.rotation.z=side(k)*(b%2===k?2.6:1.2);a.rotation.x=0})}
   else if(st==='robot'){model.position.y=base;model.rotation.y=Math.round(Math.sin(b*1.3)*2)*Math.PI/4;arms.forEach((a,k)=>{a.rotation.x=(b+k)%2?-1.57:0;a.rotation.z=side(k)*((b+k)%3===0?1.57:0)})}
   else if(st==='spin'){model.rotation.y+=dt*14;model.position.y=base+Math.abs(Math.sin(t*10))*.3+(ph<.5?ph:1-ph)*.6;arms.forEach((a,k)=>{a.rotation.z=side(k)*1.5;a.rotation.x=0})}
+  else if(st==='disco'){model.position.y=base+Math.abs(Math.sin(beat*Math.PI))*.2;model.rotation.y=Math.sin(beat*Math.PI/2)*.5;arms.forEach((a,k)=>{const up=(b+k)%2;a.rotation.z=side(k)*(up?2.7:.3);a.rotation.x=up?0:-.8})}
+  else if(st==='floss'){model.position.y=base;model.rotation.y=0;const sw=Math.sin(beat*Math.PI*2);model.rotation.z=-sw*.12;arms.forEach((a,k)=>{a.rotation.z=sw*.9+side(k)*.2;a.rotation.x=(k?1:-1)*sw*.6})}
+  else if(st==='chicken'){model.position.y=base+Math.abs(Math.sin(beat*Math.PI*2))*.15;model.rotation.y=Math.sin(beat*Math.PI)*.3;arms.forEach((a,k)=>{a.rotation.z=side(k)*(.9+Math.abs(Math.sin(beat*Math.PI*2))*.8);a.rotation.x=-.4});if(b!==G.chk){G.chk=b;if(model===G.model&&b%2)beep(800+Math.random()*200,.05,'square',.03)}}
   else{model.position.y=base+Math.sin(beat*Math.PI)*.12;model.rotation.y=0;model.rotation.z=Math.sin(beat*Math.PI)*.15;arms.forEach((a,k)=>{a.rotation.z=side(k)*(2.2+Math.sin(beat*Math.PI*2+k*Math.PI)*.6);a.rotation.x=0})}}
 function danceEnd(model){model.rotation.y=0;model.rotation.z=0;(model.userData.arms||[]).forEach(a=>a.rotation.z=0)}
 function tick(){
@@ -2899,8 +2903,8 @@ function tick(){
   if(G.marker.visible){G.markerT=Math.max(.3,G.markerT-dt);G.marker.scale.setScalar(.6+G.markerT*.6)}
   G.anim.forEach(f=>f(t));
   const look=performance.now()<(G.lookUntil||0),zm=G.zoom*(look?2.6:1)*(boat?1.2:1)*(cave?.8:1);
-  G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;
-  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
+  G.camUp=(G.camUp||0)+((flyingRide()?G.alt*.75:0)-(G.camUp||0))*Math.min(1,dt*1.5);const camUp=G.camUp,want=P.position.clone().add(v3(0,12.5,17).multiplyScalar(zm));want.y+=camUp;const sfy=G.selfieT&&performance.now()<G.selfieT;if(sfy){const fw=v3(Math.sin(P.rotation.y),0,Math.cos(P.rotation.y));want.copy(P.position).addScaledVector(fw,5.5);want.y=P.position.y+2.6+camUp}
+  G.cam.position.lerp(want,1-Math.exp(-(look?2:({snappy:12,normal:5,smooth:2.5}[SET.camSmooth]||5))*dt));if(sfy)G.cam.lookAt(P.position.x,P.position.y+1.7+camUp,P.position.z);else G.cam.lookAt(P.position.x,P.position.y+1.6+camUp,P.position.z-2);
   {const rr=Math.hypot(P.position.x,P.position.z);if(rr>SEA_LIMIT+600&&!G.inDream&&!G.inHome){if(!G.ocean){G.ocean=new THREE.Mesh(new THREE.CircleGeometry(1500,48),mat('#4fb3ee'));G.ocean.rotation.x=-Math.PI/2;G.ocean.position.y=-1.72;G.scene.add(G.ocean)}
       G.ocean.visible=true;G.ocean.position.x=P.position.x;G.ocean.position.z=P.position.z}else if(G.ocean)G.ocean.visible=false;
     if(rr>VIP_R-1200)vipNear(rr)}
@@ -3285,7 +3289,7 @@ function openSettings(){panel=null;G.target=null;
     ${H('🏷️ Nickname')}<div class="setrow"><span>Your nickname: <b>${S.nick?mesc(S.nick):'(none yet)'}</b></span><button class="btn alt" id="setNick">✏️ Change nickname</button></div>
     ${H('🔊 Sound')}${chk('sound','Sound effects',S.sound)}
     ${H('🦘 Moves')}${chk('jump','Jump with Space (⤴️ on phones)')}${chk('djump','🤸 Stunts: press again in the air to flip (hold ↑ ↓ ← → for different flips), a 3rd time to ground-pound')}${chk('dust','Dust puffs when you land')}
-      ${sel('dance','Dance (key 9 or 💃)',[['random','🎲 Surprise me'],['party','🎉 Party'],['robot','🤖 Robot'],['spin','🌀 Super spin'],['wave','🌊 The wave']])}
+      ${sel('dance','Dance (key 9 or 💃)',[['random','🎲 Surprise me'],['party','🎉 Party'],['robot','🤖 Robot'],['spin','🌀 Super spin'],['wave','🌊 The wave'],['disco','🪩 Disco'],['floss','🧵 The floss'],['chicken','🐔 Chicken dance']])}
       ${chk('trail','Show my trail behind me')}
       <div class="setrow"><span>📸 Take a photo of the game (key P)</span><button class="btn alt" id="setPhoto">📸 Snap</button></div>
     ${H('🎨 Graphics')}${sel('gfx','Quality',[['low','Low (fastest, for older laptops)'],['med','Medium'],['high','High (sharpest)']])}${chk('shadows','Shadows')}${chk('motion','Animations & effects (confetti, falling leaves)')}
@@ -4371,6 +4375,49 @@ function openDecorate(){const H=myHome(),slotName=['Back left','Back middle-left
   document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const f=FURN.find(x=>x[0]===b.dataset.buy);if(H.own[f[0]]){toast(`${f[2]} You already have it. Pick a spot for it above!`);return}
     if(S.gems<f[3]){toast(`You need ${f[3]-S.gems} more 💎.`);return}S.gems-=f[3];H.own[f[0]]=1;const free=H.slots.indexOf('');if(free>=0)H.slots[free]=f[0];save(true);renderHeader();drawHome();jingle([660,880,1175]);toast(`${f[2]} ${f[1]} is in your house!`);openDecorate()})}
 
+// ================= 🎆 fireworks (F), 🤳 selfies (K), 🐾 pet tricks (T) and the 🎪 pet talent show =================
+const FW_COLS=['#ff5d6c','#ffd166','#5ec8ff','#7be0a8','#ff7ac3','#9b6bff','#ffffff'];
+function fireworkAt(pos,seed){if(!G.scene)return;const rng=mulberry(seed||Math.floor(Math.random()*1e9)),col=FW_COLS[Math.floor(rng()*FW_COLS.length)],h=14+rng()*10;
+  const rk=sprite('🎆',.9);rk.position.copy(pos).setY(pos.y+1);G.scene.add(rk);const t0=G.clock.elapsedTime;beep(300,.5,'sawtooth',.03);
+  const f=t=>{const u=t-t0;if(u<1){rk.position.y=pos.y+1+u*h;return}if(rk.parent){G.scene.remove(rk);const sp=[];beep(90,.35,'square',.12);beep(60,.4,'sine',.14,.05);
+      for(let k=0;k<26;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex('✨'),color:k%3?col:FW_COLS[Math.floor(rng()*FW_COLS.length)],transparent:true,depthWrite:false}));s.scale.setScalar(1.3);
+        const a=rng()*Math.PI*2,e=rng()*Math.PI-Math.PI/2,v=6+rng()*4;s.userData={vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v+2,vz:Math.sin(a)*Math.cos(e)*v};s.position.copy(pos).setY(pos.y+1+h);G.scene.add(s);sp.push(s)}
+      f.sp=sp}
+    if(f.sp){const age=u-1;f.sp.forEach(s=>{const d=s.userData;s.position.x+=d.vx*.016;s.position.y+=(d.vy-age*6)*.016;s.position.z+=d.vz*.016;s.material.opacity=Math.max(0,1-age/1.8)});
+      if(age>1.8){f.sp.forEach(s=>G.scene.remove(s));f.sp=null;f.done=1}}};
+  G.anim.push(t=>{if(!f.done)f(t)})}
+function launchFirework(){if(modalOpen()||!G.P)return;const now=performance.now();if(now-(G.fwT||0)<2500)return;G.fwT=now;const seed=Math.floor(Math.random()*1e9);
+  fireworkAt(G.P.position.clone(),seed);netSend({t:'fw',x:G.P.position.x,z:G.P.position.z,s:seed})}
+// 🤳 selfie: the camera turns around to face you, counts down, then saves a photo
+function selfie(){if(modalOpen()||G.selfieT)return;G.selfieT=performance.now()+3200;toast('🤳 Selfie! Strike a pose… 3… 2… 1…');[0,1,2].forEach(k=>setTimeout(()=>beep(880,.06,'square',.05),k*900));
+  setTimeout(()=>{takePhoto();setTimeout(()=>G.selfieT=0,400)},2900)}
+// 🐾 pet tricks
+const TRICKS=[['spin','🌀 Spin'],['jump','⬆️ Big jump'],['flip','🤸 Backflip'],['dance','💃 Dance'],['roll','🛞 Roll over'],['sparkle','✨ Sparkle']];
+function petTrick(kind){if(!G.pets||!G.pets.length){toast('🐾 You need a pet on your team for tricks!');return}kind=kind||pick(TRICKS)[0];G.petTrick={kind,t0:G.clock.elapsedTime};
+  beep(660,.08);beep(990,.1,'triangle',.08,.08);if(kind==='sparkle')G.pets.forEach(p=>puff(p.position,.5,'✨',8,3));const n=TRICKS.find(x=>x[0]===kind);toast(`🐾 ${n?n[1]:''}!`)}
+function petTrickTick(t){const T=G.petTrick;if(!T||!G.pets)return;const u=(t-T.t0)/1.2;if(u>=1){G.pets.forEach(p=>{p.rotation.x=0;p.rotation.z=0});G.petTrick=null;return}
+  G.pets.forEach((p,k)=>{const v=Math.max(0,Math.min(1,u*1.2-k*.1));
+    if(T.kind==='spin')p.rotation.y+=.35;if(T.kind==='jump')p.position.y+=Math.sin(v*Math.PI)*2.4;if(T.kind==='flip'){p.position.y+=Math.sin(v*Math.PI)*1.6;p.rotation.x=-v*Math.PI*2}
+    if(T.kind==='dance'){p.rotation.z=Math.sin(t*14)*.4;p.position.y+=Math.abs(Math.sin(t*10))*.4}if(T.kind==='roll')p.rotation.z=v*Math.PI*2;if(T.kind==='sparkle')p.position.y+=Math.sin(v*Math.PI)*.5})}
+// 🎪 the pet talent show: pick 3 tricks, the judges give scores
+function buildTalentStage(){const p=freeSpot(60,homeAng(5)+.2,5),g=new THREE.Group();g.position.copy(p);g.rotation.y=Math.atan2(PLZ.x-p.x,PLZ.z-p.z);G.scene.add(g);
+  g.add(mesh(CYL(4,4.3,.7,16),mat('#e84a5f'),0,.35,0),mesh(CYL(4.05,4.05,.08,16),mat('#ffd166'),0,.72,0));[-3.6,3.6].forEach(x=>{g.add(mesh(CYL(.15,.15,5,6),mat('#ffd166'),x,2.5,-2.6))});
+  const cur=mesh(BOX(7.4,.6,.3),mat('#9b1c2c'),0,5,-2.6);g.add(cur);['🧑‍⚖️','🦉','🐱'].forEach((e,k)=>{const j=sprite(e,1.6);j.position.set(-2+k*2,1,5.5);g.add(j)});
+  addSolid(p.x,p.z,4.2);const l=labelSprite('🎪 Pet talent show');l.position.copy(p).setY(7);l.scale.multiplyScalar(.6);G.scene.add(l);
+  G.staticTriggers.push({id:'talent',kind:'vfun',go:'🎪 Enter the pet talent show',fn:openTalent,pos:p.clone().add(polar(5.6,g.rotation.y)),r:2})}
+function openTalent(){if(!S.team||!S.team.length){toast('🐾 Bring a pet! Put one on your team first.');return}const pickd=[];
+  const draw=()=>{openModal(`<div class="center"><div class="big">🎪</div><h2 style="margin:0">Pet talent show</h2><p>Pick <b>3 tricks</b> for your pets' act. Different tricks score higher!</p>
+    <div style="font-size:22px;margin:6px 0">${pickd.map(k=>TRICKS.find(x=>x[0]===k)[1]).join(' → ')||'…'}</div></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;justify-content:center">${TRICKS.map(([k,n])=>`<button class="btn alt" data-tr="${k}" ${pickd.length>=3?'disabled':''}>${n}</button>`).join('')}</div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" id="tsNo">Not now</button><button class="btn gold" id="tsGo" ${pickd.length<3?'disabled':''}>🎬 Perform!</button></div>`);
+    document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{pickd.push(b.dataset.tr);beep(700,.05);draw()});$('#tsNo').onclick=()=>closeModal();
+    $('#tsGo').onclick=()=>{closeModal();pickd.forEach((k,j)=>setTimeout(()=>petTrick(k),j*1500));setTimeout(()=>{const uniq=new Set(pickd).size,lv=S.team.reduce((a,id)=>a+((S.pets&&S.pets[id]&&S.pets[id].lv)||1),0);
+      const sc=[0,1,2].map(()=>Math.min(10,4+uniq+Math.floor(Math.random()*3)+Math.min(2,Math.floor(lv/6)))),tot=sc.reduce((a,b)=>a+b,0),V=vf(),first=!V.talent;
+      if(first){V.talent=1;S.gems+=tot;save(true);renderHeader()}confetti(tot>=27?40:20,['⭐','🐾','🎉']);jingle([523,659,784,1047]);
+      openModal(`<div class="center"><div class="big">🧑‍⚖️🦉🐱</div><h2 style="margin:0">The judges say…</h2><div style="font-size:40px;font-weight:900;margin:8px 0">${sc.join(' · ')}</div><p style="font-size:18px">Total: <b>${tot}/30</b> ${tot>=27?'🏆 A star act!':tot>=21?'👏 Great show!':'😊 Nice try!'}</p>
+        <p>${first?`+${tot} 💎 for today's show!`:'You already won gems today. Perform again just for fun!'}</p><button class="btn" id="tsOk">Bow 🙇</button></div>`);$('#tsOk').onclick=()=>closeModal()},4800)}};
+  draw()}
+
 // ================= login (student names + passcodes) =================
 // accounts.js never contains names or passcodes: only salted SHA-256 hashes of them.
 const normName=n=>String(n).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
@@ -4409,7 +4456,7 @@ $('#who').onclick=()=>{if(!confirm('Switch player? Your progress is saved.'))ret
 
 // ================= boot =================
 $('#emoteRow').innerHTML=EMOTE_LIST.map((e,k)=>`<button data-em="${k}" title="Key ${k+1}">${e}</button>`).join('');
-$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');$('#sleepBtn').onclick=e=>{toggleSleep();e.currentTarget.blur()};
+$('#emoteBtn').onclick=()=>$('#emotes').classList.toggle('open');$('#sleepBtn').onclick=e=>{toggleSleep();e.currentTarget.blur()};$('#fwBtn').onclick=e=>{launchFirework();e.currentTarget.blur()};
 document.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>doEmote(+b.dataset.em));
 const NICK_ADJ=['Brave','Clever','Sunny','Swift','Lucky','Mighty','Cosmic','Fuzzy','Jolly','Sparky','Witty','Bouncy','Zippy','Gentle','Bold',
   'Starry','Misty','Rocket','Pixel','Turbo','Happy','Speedy','Shiny','Cozy','Daring','Epic','Groovy','Mellow','Nifty','Peppy','Quirky','Snazzy'];

@@ -1,0 +1,19 @@
+{
+  "name": "hatchlands",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hatchlands: a maths adventure game for the class.",
+  "scripts": {
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "serve": "node tests/serve.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "vitest": "^3.2.7"
+  }
+}

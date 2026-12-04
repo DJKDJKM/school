@@ -138,6 +138,16 @@ The teacher page has: **📬 Messages** (read everything, hide/show, reply to no
 - If you give a student a **new passcode**, delete their row in the Sheet's **Saves** tab, or their cloud save stays locked to the old passcode.
 - If you change the Apps Script later, use **Deploy → Manage deployments → ✏ Edit → New version** so the URL stays the same.
 
+## Tests (run before every change)
+
+You need [Node.js](https://nodejs.org) 22 once: `npm install`, then `npx playwright install chromium`.
+
+- `npm test` checks every question maker at every level, about 200 questions each: the answer is one of the choices, no choice repeats, and nothing shows `NaN` or `undefined`. It also checks the class message filter.
+- `npm run test:e2e` opens the game in a real browser, picks Grade 6, answers a question, reloads, and checks that the progress is still there.
+- `npm run lint` looks for typos and undefined names.
+
+GitHub runs all three on every pull request (the `ci` check in `.github/workflows/ci.yml`). The question makers live in `src/questions.js`; the next steps are in `docs/PLAN.md`.
+
 ## After updating
 
 - **Render (multiplayer server):** the server changed (much bigger sea, caves). Open the Blueprint on Render and press **Manual sync** (or *Manual Deploy* on the service) so it runs the new code. If you set `WORLD_LIMIT` yourself on Render, change it to `1600` or remove it.
